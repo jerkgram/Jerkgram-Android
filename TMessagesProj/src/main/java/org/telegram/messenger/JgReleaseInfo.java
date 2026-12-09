@@ -5,13 +5,11 @@ import android.os.Build;
 
 public class JgReleaseInfo {
 
-    // JG: OWNER APPROVAL REQUIRED (canonical version) — канонической версии Jerkgram
-    // не существует; временная версия до решения владельца
-    // JG: distinguish this Ghost test build in About without changing Telegram/package identity.
-    public static final String JERKGRAM_VERSION = "0.1.0-dev-ghost.1";
+    // JG: owner-approved Android release label; Telegram keeps its own base version.
+    public static final String JERKGRAM_VERSION = "1.0.0 Stable";
 
-    // JG: OWNER APPROVAL REQUIRED (release policy) — номер сборки Jerkgram временный
-    public static final int JERKGRAM_BUILD = 2;
+    // JG: release counter, independent from the monotonically increasing Android versionCode.
+    public static final int JERKGRAM_BUILD = 3;
 
     public static String jerkgramVersion() {
         return JERKGRAM_VERSION;

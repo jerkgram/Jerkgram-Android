@@ -6,7 +6,9 @@ build tooling. It is not the iOS client.
 
 Current source base: Telegram **13.4.0**, upstream commit
 [`378037ad3c81fe838d8e16fbf3af0b4b58e9f0df`](https://github.com/DrKLO/Telegram/commit/378037ad3c81fe838d8e16fbf3af0b4b58e9f0df).
-The initial public snapshot includes the latest Jerkgram performance changes.
+The owner-approved Android release label is **Jerkgram 1.0.0 Stable · Build 3**.
+This names the prepared source release; no matching APK has been verified or
+published yet. The initial public snapshot includes the latest Jerkgram performance changes.
 See [source provenance](docs/SOURCE_PROVENANCE.md) for its exact origin and limits.
 
 ## Source and builds
