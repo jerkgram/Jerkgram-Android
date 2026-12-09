@@ -1,0 +1,42 @@
+.idea/
+.gradle/
+build/
+obj/
+*.iml
+local.properties
+TMessagesProj/.cxx/
+TMessagesProj/jniLibs/
+TMessagesProj/jniRes/
+**/.DS_Store
+TMessagesProj/afat/
+TMessagesProj_App/afat/
+TMessagesProj_AppHockeyApp/afat/
+TMessagesProj_AppStandalone/afat/
+TMessagesProj_AppHuawei/afat/
+TMessagesProj/jni/ffmpeg/build_android
+
+# JG: native third-party dirs (huge, not merged from upstream)
+
+# Signing keys
+*.keystore
+*.jks
+
+# API credentials (local, filled with real api_id/api_hash)
+TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+
+# JG: cloud credentials and generated private configuration
+.cloud/
+**/google-services.json
+**/agconnect-services.json
+.env
+.env.*
+*.apk
+*.aab
+*.log
+dist/
+*.jg-private-tmp
+
+# Independent developer configuration and Python caches.
+.local/
+__pycache__/
+*.pyc

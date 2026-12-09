@@ -1,0 +1,190 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.telegram.build-app-plugin'
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+configurations {
+    compile.exclude module: 'support-v4'
+}
+
+configurations.all {
+    exclude group: 'com.google.firebase', module: 'firebase-core'
+    exclude group: 'androidx.recyclerview', module: 'recyclerview'
+}
+
+dependencies {
+    implementation project(':TMessagesProj')
+    implementation 'androidx.fragment:fragment:1.8.9'
+    implementation 'androidx.core:core:1.16.0'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
+}
+
+android {
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    // JG: EXPERIMENT (not production) — effective applicationId for Jerkgram Firebase test
+    defaultConfig.applicationId = rootProject.ext.jgSelfBuild ? "com.jerkgram.android.selfbuild" : "com.jerkgram.android"
+
+
+    lint {
+        disable += ['MissingTranslation', 'ExtraTranslation', 'BlockedPrivateApi']
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+
+        coreLibraryDesugaringEnabled true
+    }
+
+    androidResources {
+        noCompress += "pack"
+        localeFilters += ["zz"]
+    }
+
+    signingConfigs {
+        // JG: AGP's normal local debug keystore is used only for explicit self-builds.
+        if (!rootProject.ext.jgSelfBuild) {
+            debug {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
+        }
+
+        release {
+            storeFile file("../TMessagesProj/config/release.keystore")
+            storePassword RELEASE_STORE_PASSWORD
+            keyAlias RELEASE_KEY_ALIAS
+            keyPassword RELEASE_KEY_PASSWORD
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            jniDebuggable true
+            signingConfig signingConfigs.debug
+            // JG: EXPERIMENT — .web suffix temporarily removed so afatDebug == com.jerkgram.android
+            minifyEnabled false
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
+            ndk.debugSymbolLevel = 'FULL'
+        }
+        standalone {
+            matchingFallbacks = ['release']
+            debuggable false
+            jniDebuggable false
+            signingConfig signingConfigs.release
+            applicationIdSuffix ".web"
+            minifyEnabled true
+            shrinkResources true
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
+            ndk.debugSymbolLevel = 'FULL'
+        }
+    }
+
+    sourceSets.debug {
+        manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+    }
+    sourceSets.standalone {
+        manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+    }
+
+    flavorDimensions = ["minApi"]
+
+    productFlavors {
+        afat {
+            ndk {
+                // JG: match the library ABI selection; ordinary builds stay universal.
+                abiFilters(*rootProject.ext.jgBuildAbis)
+            }
+            sourceSets.standalone {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+            }
+        }
+    }
+
+    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+
+    defaultConfig {
+        // JG: service credentials come from the encrypted build configuration.
+        manifestPlaceholders += rootProject.ext.jgManifestKeys
+        minSdkVersion 23
+        targetSdkVersion 36
+        versionName APP_VERSION_NAME
+        ndkVersion "27.2.12479018"
+
+        multiDexEnabled true
+
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+
+        externalNativeBuild {
+            cmake {
+                version '3.22.1'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                targets 'tmessages.49', 'twidget'
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+    namespace 'org.telegram.messenger.web'
+
+    lint {
+        checkReleaseBuilds = false
+    }
+}
+
+// Version code digit by flavor and the variant filter are in TelegramBuildAppPlugin.
+telegramApp {
+    apkName = "app.apk"
+}
+
+// JG: fail before compiling if the private bundle cannot sign an in-place update.
+def apkSigning = android.signingConfigs.debug
+def pinnedCertificate = rootProject.file('.github/signing-certificate.sha256')
+tasks.register('verifyJerkgramApkSigning') {
+    doLast {
+        if (!apkSigning.storeFile?.isFile() || !apkSigning.storePassword || !apkSigning.keyAlias || !apkSigning.keyPassword) {
+            throw new GradleException('Missing original APK signing configuration in JG_BUILD_CONFIG.')
+        }
+        def certificate
+        try {
+            def keyStore = java.security.KeyStore.getInstance(apkSigning.storeFile, apkSigning.storePassword.toCharArray())
+            def key = keyStore.getKey(apkSigning.keyAlias, apkSigning.keyPassword.toCharArray())
+            if (key instanceof java.security.PrivateKey) {
+                certificate = keyStore.getCertificate(apkSigning.keyAlias)
+            }
+        } catch (java.io.IOException | java.security.GeneralSecurityException ignored) {
+            throw new GradleException('Unable to open the original APK signing key. Check JG_BUILD_CONFIG.')
+        }
+        if (certificate == null) {
+            throw new GradleException('JG_BUILD_CONFIG does not name a private APK signing key with a certificate.')
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256').digest(certificate.encoded)
+        if (java.util.HexFormat.of().formatHex(digest) != pinnedCertificate.text.trim()) {
+            throw new GradleException('APK signing certificate differs from the original Jerkgram certificate. Restore the original key in JG_BUILD_CONFIG.')
+        }
+    }
+}
+
+// JG: Firebase is optional for self-build; never invent service credentials.
+if (!rootProject.ext.jgSelfBuild || file('google-services.json').isFile()) {
+    apply plugin: 'com.google.gms.google-services'
+}

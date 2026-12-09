@@ -1,0 +1,60 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+        maven { url 'https://developer.huawei.com/repo/' }
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.5.2'
+        classpath 'com.google.gms:google-services:4.5.0'
+        classpath 'com.huawei.agconnect:agcp:1.9.6.301'
+        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10"
+    }
+}
+repositories {
+    google()
+}
+
+// JG: explicit opt-in; official build configuration remains unchanged.
+ext.jgSelfBuild = providers.gradleProperty('JG_SELF_BUILD').map { it.toBoolean() }.getOrElse(false)
+
+// JG: credentials are restored from GitHub Secrets into an ignored local file.
+def jgSigning = new Properties()
+def jgSigningFile = rootProject.file('.cloud/signing.properties')
+if (jgSigningFile.isFile()) {
+    jgSigningFile.withInputStream { jgSigning.load(it) }
+}
+['RELEASE_STORE_PASSWORD', 'RELEASE_KEY_ALIAS', 'RELEASE_KEY_PASSWORD'].each { name ->
+    rootProject.ext.set(name, jgSigning.getProperty(name, ''))
+}
+ext.jgManifestKeys = jgSigning.findAll { key, value -> key.toString().startsWith('JG_MAPS_KEY_') }
+if (jgSelfBuild) {
+    // JG: an empty key disables Maps; a developer may provide their own key.
+    ext.jgManifestKeys = [JG_MAPS_KEY_1: providers.environmentVariable('JG_SELF_MAPS_KEY').getOrElse('')]
+}
+// JG: default remains universal; cloud builds can explicitly select ARM64.
+ext.jgBuildAbis = (findProperty('JG_BUILD_ABIS') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64').split(',') as List
+if (!ext.jgBuildAbis.every { it in ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'] }) {
+    throw new GradleException('Unsupported JG_BUILD_ABIS value')
+}
+
+// Strip JLatexMath fonts we don't ship (transitive AAR assets from
+// io.noties.markwon:ext-latex -> ru.noties:jlatexmath-android, ~764 KB total under
+// assets/org/scilab/forge/jlatexmath/fonts/). Has to live in the APK modules — a
+// library's androidResources.ignoreAssetsPattern doesn't filter packaging in apps
+// that consume it. Using subprojects keeps it in one place.
+//   keep:  base/, latin/, maths/, euler/  (\mathbb, \mathcal, \mathfrak still work)
+//   drop:  latin/optional/, maths/optional/  (~290 KB; \textbf/\textit/\mathds fall back)
+// JG: retain license notices in packaged assets.
+subprojects {
+    plugins.withId('com.android.application') {
+        android {
+            androidResources {
+                ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~:!optional:!*stmary*:!*eufb*'
+            }
+        }
+    }
+
+}

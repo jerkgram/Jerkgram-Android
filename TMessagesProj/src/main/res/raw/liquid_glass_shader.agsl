@@ -1,0 +1,78 @@
+uniform shader img;
+
+uniform float2 center;
+uniform float2 size;
+uniform float4 radius;
+uniform float thickness;
+uniform float refract_index;
+uniform float refract_intensity;
+uniform float4 foreground_color_premultiplied;
+// JG: interaction coordinates and spring displacement, not a time-based flashing effect.
+uniform float2 touch_point;
+uniform float2 motion;
+uniform float pressure;
+uniform float transition_strain;
+
+half sdfRect(half2 p, half4 r) {
+  r.xy = (p.x > 0.0) ? r.xy : r.zw;
+  r.x  = (p.y > 0.0) ? r.x  : r.y;
+  // JG: as the native surface expands its shoulders relax from a capsule.
+  r.x = mix(r.x, min(size.x, size.y), transition_strain * 0.42);
+  half2 q = abs(p) - size + r.x;
+  float distance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r.x;
+  float2 touch = (touch_point * 2.0 - 1.0) * size;
+  float span = max(24.0, min(size.x, size.y) * 0.8);
+  float2 delta = (p - touch - motion * thickness * 0.25) / span;
+  // Local inward dent stays inside the native outline and preserves hit targets.
+  return distance + pressure * min(3.0, thickness * 0.2) * exp(-dot(delta, delta));
+}
+
+half4 srcOver(half4 src, half4 dst) {
+    half3 outRGB = (src.rgb + dst.rgb * (1.0 - src.a));
+    float outA = src.a + (1.0 - src.a) * dst.a;
+    return half4(outRGB, outA);
+}
+
+half4 main(in float2 fragCoord) {
+  half2 p = fragCoord - center;
+  half sdRaw = sdfRect(p, radius);
+  half2 uv = fragCoord;
+  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
+  half sd = min(sdRaw, 0.0);
+  half sdX = sdfRect(p + half2(1.0, 0.0), radius);
+  half sdY = sdfRect(p + half2(0.0, 1.0), radius);
+
+  half n_cos = max(thickness + sd, 0.0) / thickness;
+  half n_cos2 = n_cos * n_cos;
+  half n_sin = sqrt(1.0 - n_cos2);
+  half3 normal = normalize(half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin));
+  float2 gradient = float2(sdX - sdRaw, sdY - sdRaw);
+  float strain = max(abs(pressure), transition_strain);
+
+  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
+  half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
+  half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
+
+  uv += refract_vec.xy * refract_length * refract_intensity * (1.0 + 0.22 * strain);
+  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
+  uv = clamp(uv, center - size + 0.5, center + size - 0.5);
+
+  // JG: a local lens bends the interior too; motion is tied to the touch spring.
+  float2 touch = (touch_point * 2.0 - 1.0) * size;
+  float span = max(24.0, min(size.x, size.y));
+  float2 delta = (p - touch) / span;
+  float influence = exp(-dot(delta, delta));
+  float interior = 1.0 - smoothstep(-4.0, 0.0, sd);
+  uv += (delta * 3.0 + motion * 2.0) * pressure * influence * interior;
+  half4 color = srcOver(half4(foreground_color_premultiplied), img.eval(clamp(uv, center - size + 0.5, center + size - 0.5)));
+  if (strain > 0.0001) {
+    float2 normal = gradient / max(length(gradient), 0.001);
+    float2 light = normalize(float2(-0.7, -0.8) + motion * 0.35);
+    float rim = exp(-abs(sd + 1.0) / 2.0);
+    float specular = pow(max(0.0, dot(normal, light)), 4.0) * rim * strain * 0.16;
+    color.rgb += (color.a - color.rgb) * specular;
+
+  }
+  // JG: keep edge coverage continuous as the spring settles, avoiding a flashing rim.
+  return color * (1.0 - smoothstep(-0.8, 0.4, sdRaw));
+}

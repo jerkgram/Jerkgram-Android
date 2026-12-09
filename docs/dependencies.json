@@ -1,0 +1,192 @@
+{
+  "submodules": [
+    {
+      "path": "TMessagesProj/jni/td",
+      "url": "https://github.com/tdlib/td.git",
+      "commit": "022d60202e446ad1287b9fb68e687c8a0760788b",
+      "license_files": [
+        "LICENSE_1_0.txt"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/tgcalls",
+      "url": "https://github.com/TelegramMessenger/tgcalls.git",
+      "commit": "acbf59f0b6108af3afff0d64c7125ac25a27884a",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/absl",
+      "url": "https://github.com/abseil/abseil-cpp.git",
+      "commit": "d9b93ccc244c39cb02fc9a3413dbeeed0ac95e70",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/boost-regex",
+      "url": "https://github.com/boostorg/regex.git",
+      "commit": "4cbcd3078e6ae10d05124379623a1bf03fcb9350",
+      "license_files": []
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/boringssl",
+      "url": "https://github.com/google/boringssl.git",
+      "commit": "2b44a3701a4788e1ef866ddc7f143060a3d196c9",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/dav1d",
+      "url": "https://github.com/videolan/dav1d.git",
+      "commit": "6c7bee685677fd997a431302be4fea8ea4017606",
+      "license_files": [
+        "COPYING"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/ffmpeg",
+      "url": "https://github.com/FFmpeg/FFmpeg.git",
+      "commit": "8dca1586f468bfcbb78ae3ed618af1361d9f140a",
+      "license_files": [
+        "COPYING.GPLv2",
+        "COPYING.GPLv3",
+        "COPYING.LGPLv2.1",
+        "COPYING.LGPLv3",
+        "LICENSE.md"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/libprisma",
+      "url": "https://github.com/TelegramMessenger/libprisma.git",
+      "commit": "94640c63c20eacdf70e37e23198d9ab53c802ebd",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/libsrtp",
+      "url": "https://chromium.googlesource.com/chromium/deps/libsrtp",
+      "commit": "cd5d177bf1fde755ddb4c7f0d9ff7693f8b49e5e",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/libvpx",
+      "url": "https://github.com/webmproject/libvpx.git",
+      "commit": "6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/libyuv",
+      "url": "https://chromium.googlesource.com/libyuv/libyuv",
+      "commit": "1e2e3a35993609da1d89ac170b907719d555f4b3",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/openh264",
+      "url": "https://github.com/cisco/openh264.git",
+      "commit": "1bca62311e447fd9c39fc93de2c4b96cd5ce971c",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/sframe",
+      "url": "https://github.com/cisco/sframe",
+      "commit": "6a37f061f4eda0c6594c91ecf99b5ff498c8c124",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/third_party/sqlite",
+      "url": "https://github.com/sqlite/sqlite.git",
+      "commit": "57520227c95396ce39ba6ecaac8d475b78dd3964",
+      "license_files": [
+        "LICENSE.md"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/tinyasr",
+      "url": "https://github.com/dkaraush/tinyasr.git",
+      "commit": "5ac356bb1e46c1898ae0941f84337c777f76a1a9",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/tinylid",
+      "url": "https://github.com/dkaraush/tinylid.git",
+      "commit": "dc720ee2289ff0cbf5959a888294be1b928ac072",
+      "license_files": []
+    },
+    {
+      "path": "TMessagesProj/jni/twidget/nova",
+      "url": "https://github.com/TelegramMessenger/nova-safe.git",
+      "commit": "a0d05eaabffd719627c9e7304604d60af04acb32",
+      "license_files": [
+        "LICENSE.md"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/twidget/twidget",
+      "url": "https://github.com/TelegramMessenger/twidget.git",
+      "commit": "21f54c13d1764ffacfdb7c528603c73d16cf43af",
+      "license_files": [
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/twidget/widget-sandbox",
+      "url": "https://github.com/TelegramMessenger/widget-sandbox.git",
+      "commit": "8cc07581e844581059269dac79a04144f729117c",
+      "license_files": [
+        "THIRD_PARTY_NOTICES.md"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/voip/webrtc",
+      "url": "https://github.com/ali-fareed/webrtc.git",
+      "commit": "f52456fd658c01de0551d23a44ebfffe0f35c128",
+      "license_files": [
+        "LICENSE",
+        "license_template.txt"
+      ]
+    },
+    {
+      "path": "TMessagesProj/jni/wallet-engine",
+      "url": "https://github.com/dkaraush/wallet-engine.git",
+      "commit": "5c65e47cb8d68727c20d89382d0bc51292486b9a",
+      "license_files": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
+      "path": "TMessagesProj_Modules/jlatexmath",
+      "url": "https://github.com/dkaraush/jlatexmath-android.git",
+      "commit": "7f5bf74af829081093b01155dbdd85acd2ee7c90",
+      "license_files": [
+        "COPYING",
+        "LICENSE"
+      ]
+    },
+    {
+      "path": "TMessagesProj_Modules/media",
+      "url": "https://github.com/Arseny271/media.git",
+      "commit": "393837e1b6f2591d0fa943c176fefeb5952955ad",
+      "license_files": [
+        "LICENSE"
+      ]
+    }
+  ]
+}

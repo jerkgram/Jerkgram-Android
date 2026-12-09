@@ -1,0 +1,26 @@
+# JG: only unchanged upstream cryptographic test vectors and known parser code.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public upstream BoringSSL/WebRTC test vectors and certificates"
+paths = [
+  '''TMessagesProj/jni/boringssl/.*test[^/]*(/|\.)''',
+  '''TMessagesProj/jni/voip/webrtc/.*test[^/]*(/|\.)'''
+]
+
+[[allowlists]]
+description = "Upstream generic key variable/parser matches, not credentials"
+paths = [
+  '''TMessagesProj/jni/boringssl/ssl/ssl_asn1\.cc$''',
+  '''TMessagesProj/jni/boringssl/ssl/handoff\.cc$''',
+  '''TMessagesProj/jni/boringssl/util/fipstools/break-kat\.go$''',
+  '''TMessagesProj/jni/sqlite/sqlite3\.c$'''
+]
+
+[allowlist]
+description = "Cargo dependency names crypto_secretbox and curve25519-dalek, not an API key"
+condition = "AND"
+paths = ['''TMessagesProj/jni/gram-wallet/Cargo\.lock$''']
+regexTarget = "match"
+regexes = ['''crypto_secretbox"[,\s]+"curve25519-dalek''']

@@ -1,0 +1,74 @@
+"""Production non-file reply planning/send exercised with controlled native owners; no real network sends."""
+from pathlib import Path
+import subprocess
+root = Path(__file__).resolve().parents[2]
+fixture = (root/'tests/ghost_media_reply/host_flow.py').read_text().split('# Execute the actual native photo acknowledgement')[0]
+exec(fixture)
+put(m+'JgDeletedStructuredReply.java',(root/('TMessagesProj/src/main/java/'+m+'JgDeletedStructuredReply.java')).read_text())
+p=d/'org/telegram/tgnet/TLRPC.java';s=p.read_text();s=s.replace('public static class User{','public static class User{public String phone,first_name,last_name;public ArrayList<RestrictionReason> restriction_reason=new ArrayList<>();');s=s.replace('public Object action;', 'public org.telegram.tgnet.tl.TL_iv.RichMessage rich_message;public Object action;');s=s.replace('public int ttl_seconds;', 'public GeoPoint geo;public String title,address,first_name,last_name,phone_number,vcard;public long user_id;public int ttl_seconds;');s=s.replace('public static class MessageMedia {','public static class MessageMedia {public int flags;');s=s.replace('public static class TL_messageMediaEmpty', '''public static class TL_user extends User{}
+public static class RestrictionReason{public String text,platform,reason;}
+public static class GeoPoint{public double lat,_long;}
+public static class TL_geoPointEmpty extends GeoPoint{}
+public static class TL_messageMediaGeo extends MessageMedia{}
+public static class TL_messageMediaGeoLive extends MessageMedia{}
+public static class TL_messageMediaVenue extends MessageMedia{}
+public static class TL_messageMediaContact extends MessageMedia{}
+public static class TL_textWithEntities{public String text;public ArrayList<MessageEntity> entities=new ArrayList<>();}
+public static class TodoItem{public int id;public TL_textWithEntities title;}
+public static class TodoCompletion{public int id;}
+public static class TodoList{public TL_textWithEntities title;public ArrayList<TodoItem> list=new ArrayList<>();}
+public static class TL_messageMediaToDo extends MessageMedia{public TodoList todo;public ArrayList<TodoCompletion> completions=new ArrayList<>();}
+public static class TL_messageActionTodoAppendTasks{public ArrayList<TodoItem> list=new ArrayList<>();}
+public static class TL_messageActionTodoCompletions{public ArrayList<Integer> completed=new ArrayList<>(),incompleted=new ArrayList<>();}
+public static class TL_messageMediaEmpty''',1);p.write_text(s)
+put('org/telegram/tgnet/tl/TL_iv.java','''package org.telegram.tgnet.tl;import java.util.*;public class TL_iv{public static class RichMessage{public boolean part;public ArrayList<String> blocks=new ArrayList<>(),photos=new ArrayList<>(),documents=new ArrayList<>();}}''')
+put('org/telegram/ui/iv/RichMessageButtonUsers.java', 'package org.telegram.ui.iv;import java.util.*;import org.telegram.tgnet.*;public class RichMessageButtonUsers{public static ArrayList<TLRPC.InputUser> collect(int a,ArrayList<String> blocks){return new ArrayList<>();}}')
+p=d/(m+'Owners.java');s=p.read_text();s=s.replace('boolean isPremium(){return false;}', 'static boolean premium;boolean isPremium(){return premium;}');s=s.replace('class string{','class string{static int AttachContact=30,AttachLocation=31,JgDeletedReplyStructuredUnavailable=32;');s=s.replace('return \"Unknown author\";', 'return i==30?\"Contact\":i==31?\"Location\":\"Unknown author\";');s=s.replace('class MessagesController{','class MessagesController{static boolean richAllowed=true;boolean richEditorAllowed(){return richAllowed;}int todoTitleLengthMax=32,todoItemLengthMax=64,todoItemsMax=30;');s=s.replace('class MessageObject{','class MessageObject{static CharSequence formatRichMessage(org.telegram.tgnet.tl.TL_iv.RichMessage rich,boolean out,boolean photo,int max){String all=String.join("\\n",rich.blocks);return all.length()<=max?all:all.substring(0,max);}');s=s.replace('class SendMessageParams{','class SendMessageParams{TLRPC.MessageMedia location;TLRPC.User user;TLRPC.TL_messageMediaToDo todo;ArrayList<TLRPC.InputUser> richMessageInputUsers;org.telegram.tgnet.tl.TL_iv.RichMessage richMessage;');i=s.index('static SendMessageParams of(TLRPC.TL_photo');s=s[:i]+'''static SendMessageParams of(TLRPC.MessageMedia location,long peer,MessageObject reply,MessageObject top,Object markup,HashMap<String,String> meta,boolean notify,int date,int repeat){var p=of("",peer,reply,top,null,false,null,markup,meta,notify,date,repeat,null,false);p.location=location;return p;}
+static SendMessageParams of(TLRPC.User user,long peer,MessageObject reply,MessageObject top,Object markup,HashMap<String,String> meta,boolean notify,int date,int repeat){var p=of("",peer,reply,top,null,false,null,markup,meta,notify,date,repeat,null,false);p.user=user;return p;}
+static SendMessageParams ofRichMessage(org.telegram.tgnet.tl.TL_iv.RichMessage rich,long peer,MessageObject reply,MessageObject top,Object markup,HashMap<String,String> meta,boolean notify,int date,int repeat){var p=of("",peer,reply,top,null,false,null,markup,meta,notify,date,repeat,null,false);p.richMessage=rich;return p;}
+'''+s[i:];p.write_text(s)
+p=d/(m+'MediaOwners.java');s=p.read_text().replace('class JgDeletedMessagesStore{','class JgDeletedMessagesStore{DeletedMessage getMediaMessage(long did,int mid){for(var r:rows)if(r.dialogId==did&&r.messageId==mid)return r;return null;}');s += '''
+class ContactsController{static String formatName(String a,String b){return ((a==null?"":a)+" "+(b==null?"":b)).trim();}}
+class MediaDataController{static MediaDataController getInstance(int a){return new MediaDataController();}ArrayList<TLRPC.MessageEntity> getEntities(CharSequence[] a,boolean allowed){return new ArrayList<>();}}
+''';p.write_text(s)
+# Native wire/link tests from the existing media suite still execute alongside the new helper.
+put(m+'TestStructured.java',r'''package org.telegram.messenger;import java.util.*;import org.telegram.tgnet.*;import org.telegram.tgnet.tl.*;public class TestStructured{
+static void check(boolean b){if(!b)throw new AssertionError();}
+static void reset(){SendMessagesHelper.sent.clear();JgDeletedMessagesStore.rows.clear();JgGhostMedia.originals.clear();UserConfig.premium=false;JgSettingsStore.enabled=true;MessagesController.richAllowed=true;}
+static MessageObject add(int id,TLRPC.MessageMedia media,Object action,TL_iv.RichMessage rich){var m=new TLRPC.TL_message();m.id=id;m.dialog_id=77;m.from_id=new TLRPC.Peer();m.from_id.user_id=77;m.media=media;m.action=action;m.rich_message=rich;m.message="";var row=new JgDeletedMessagesStore.DeletedMessage();row.messageId=id;row.dialogId=77;row.raw=new byte[]{(byte)id};JgDeletedMessagesStore.rows.add(row);JgGhostMedia.originals.put(id,m);var o=new MessageObject(0,m,false,false);o.jgDeleted=true;o.messageText="native action text";return o;}
+static JgDeletedStructuredReply.Plan plan(MessageObject o){JgDeletedStructuredReply.Plan[] p={null};JgDeletedStructuredReply.prepare(0,o,(v,e)->p[0]=v);return p[0];}
+static SendMessagesHelper.SendMessageParams answer(){var p=new SendMessagesHelper.SendMessageParams();p.message="answer😀";p.peer=77;p.notify=true;p.payStars=2;p.effect_id=9;p.entities=new ArrayList<>();return p;}
+static TLRPC.TL_textWithEntities text(String t){var s=new TLRPC.TL_textWithEntities();s.text=t;return s;}
+static TLRPC.TL_messageMediaToDo todo(){var m=new TLRPC.TL_messageMediaToDo();m.todo=new TLRPC.TodoList();m.todo.title=text("Original title😀");for(int i=1;i<=4;i++){var t=new TLRPC.TodoItem();t.id=i;t.title=text("Task "+i);m.todo.list.add(t);}var done=new TLRPC.TodoCompletion();done.id=2;m.completions.add(done);return m;}
+public static void main(String[]args){
+var u=new TLRPC.User();u.id=77;u.access_hash=55;u.name="Original author";MessagesController.getInstance(0).users.put(77L,u);
+reset();var live=new TLRPC.TL_messageMediaGeoLive();live.geo=new TLRPC.GeoPoint();live.geo.lat=55.12345678901234;live.geo._long=-179.999999999999;var source=add(1,live,null,null);var p=plan(source);check(p!=null&&p.messageCount("answer")==2);check(p.send(answer())&&!p.send(answer()));var card=SendMessagesHelper.sent.get(0);var caption=SendMessagesHelper.sent.get(1);check(card.location instanceof TLRPC.TL_messageMediaGeo&&card.location.geo.lat==live.geo.lat&&card.location.geo._long==live.geo._long);check(card.replyToMsg==null&&caption.replyToMsg==null&&caption.params.containsKey(JgMediaReplyLink.PARENT));check(caption.message.contains(Double.toString(live.geo.lat))&&caption.message.contains("answer😀"));check(card.payStars==2&&caption.payStars==2&&card.effect_id==9&&caption.effect_id==0);
+// Real production NEW-ID link consumes this helper's contact/location card metadata, not a deleted source ID.
+var anchorMessage=new TLRPC.TL_message();anchorMessage.id=-50;anchorMessage.dialog_id=77;anchorMessage.params=card.params;anchorMessage.random_id=Long.parseLong(caption.params.get(JgMediaReplyLink.PARENT));
+var pendingText=new TLRPC.TL_message();pendingText.id=-51;pendingText.dialog_id=77;pendingText.params=new HashMap<>(caption.params);pendingText.message=caption.message;pendingText.entities=caption.entities;
+var textObject=new MessageObject(0,pendingText,false,false);var request=new TLRPC.TL_messages_sendMessage();request.message=caption.message;request.entities=caption.entities;int[] resumed={0};check(JgMediaReplyLink.prepareRequest(0,request,textObject,()->resumed[0]++,()->{throw new AssertionError("unexpected native send failure");}));
+var canonical=new TLRPC.TL_message();canonical.id=900;canonical.dialog_id=77;JgMediaReplyLink.onMediaSent(0,new MessageObject(0,anchorMessage,false,false),canonical);
+check(resumed[0]==1&&((TLRPC.TL_inputReplyToMessage)request.reply_to).reply_to_msg_id==900&&pendingText.reply_to.reply_to_msg_id==900&&!pendingText.params.containsKey(JgMediaReplyLink.PARENT));
+reset();var venue=new TLRPC.TL_messageMediaVenue();venue.geo=live.geo;venue.title="Venue";venue.address="Address";source=add(2,venue,null,null);p=plan(source);check(p.send(answer()));check(SendMessagesHelper.sent.get(0).location==venue);check(SendMessagesHelper.sent.get(1).message.contains("Venue\nAddress"));
+reset();var contact=new TLRPC.TL_messageMediaContact();contact.first_name="Given";contact.last_name="Family";contact.phone_number="+000000000";contact.user_id=77;contact.vcard="BEGIN:VCARD\nVERSION:3.0\nEND:VCARD";source=add(3,contact,null,null);p=plan(source);check(p.send(answer()));var c=SendMessagesHelper.sent.get(0).user;check(c.id==77&&c.phone.equals(contact.phone_number)&&c.first_name.equals("Given")&&c.last_name.equals("Family"));check(c.restriction_reason.get(0).text.equals(contact.vcard));check(SendMessagesHelper.sent.get(1).message.contains("Given Family\n+000000000"));
+reset();source=add(4,todo(),null,null);p=plan(source);check(p!=null&&!p.needsSeparate());check(p.send(answer())&&SendMessagesHelper.sent.size()==1);check(SendMessagesHelper.sent.get(0).message.contains("☑ Task 2")&&SendMessagesHelper.sent.get(0).message.contains("☐ Task 4"));
+reset();UserConfig.premium=true;source=add(5,todo(),null,null);p=plan(source);check(p.needsSeparate()&&p.send(answer()));check(SendMessagesHelper.sent.get(0).todo.todo.list.size()==4&&SendMessagesHelper.sent.get(0).todo.completions.isEmpty());check(SendMessagesHelper.sent.get(1).message.contains("☑ Task 2"));
+reset();var rich=new TL_iv.RichMessage();rich.blocks.add("article😀 ".repeat(1300));source=add(6,null,null,rich);p=plan(source);check(p!=null&&p.send(answer()));check(SendMessagesHelper.sent.get(0).richMessage==rich);String all="";for(int i=1;i<SendMessagesHelper.sent.size();i++)all+=SendMessagesHelper.sent.get(i).message;check(all.contains(rich.blocks.get(0))&&all.endsWith("answer😀"));
+reset();MessagesController.richAllowed=false;source=add(15,null,null,rich);p=plan(source);check(p!=null&&!p.needsSeparate()&&p.send(answer()));check(SendMessagesHelper.sent.stream().allMatch(x->x.richMessage==null));
+reset();rich.documents.add("old expired document");source=add(7,null,null,rich);p=plan(source);check(p!=null&&!p.needsSeparate()&&p.send(answer()));check(SendMessagesHelper.sent.stream().allMatch(x->x.richMessage==null));
+reset();var appended=new TLRPC.TL_messageActionTodoAppendTasks();appended.list.addAll(todo().todo.list);source=add(8,null,appended,null);p=plan(source);check(p.send(answer()));check(SendMessagesHelper.sent.get(0).message.contains("Task 4")&&SendMessagesHelper.sent.get(0).message.contains("native action text"));
+reset();add(9,todo(),null,null);var done=new TLRPC.TL_messageActionTodoCompletions();done.completed.add(2);done.incompleted.add(3);source=add(10,null,done,null);source.messageOwner.reply_to=new TLRPC.TL_messageReplyHeader();source.messageOwner.reply_to.reply_to_msg_id=9;p=plan(source);check(p.send(answer()));check(SendMessagesHelper.sent.get(0).message.contains("☑ Task 2")&&SendMessagesHelper.sent.get(0).message.contains("☐ Task 3"));
+reset();source=add(11,live,null,null);JgSettingsStore.enabled=false;check(plan(source)==null);JgSettingsStore.enabled=true;check(!JgDeletedStructuredReply.isStructured(1,source));source.contentNeverLoaded=true;check(plan(source)==null);source.contentNeverLoaded=false;p=plan(source);JgDeletedMessagesStore.generation++;check(!p.matches(0,source)&&!p.send(answer())&&SendMessagesHelper.sent.isEmpty());
+reset();live.geo.lat=Double.NaN;source=add(12,live,null,null);check(plan(source)==null&&SendMessagesHelper.sent.isEmpty());
+reset();live.geo.lat=55;source=add(13,live,null,null);p=plan(source);var scheduled=answer();scheduled.scheduleDate=123;check(!p.send(scheduled)&&SendMessagesHelper.sent.isEmpty());
+System.out.println("PASS production structured replies: exact fixed coordinates/venue, contact name-phone-vCard, native NEW-ID link metadata, Premium/text checklist with states, complete long article, stale-reference fallback, task actions/cold exact parent, account/OFF/missing/stale/schedule guards");}}
+''')
+files=[str(p) for p in d.rglob('*.java')]
+subprocess.run(['javac','-encoding','UTF-8','-d',str(d),*files],check=True)
+subprocess.run(['java','-cp',str(d),'org.telegram.messenger.TestStructured'],check=True)
+ui=(root/'TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java').read_text()
+assert ui.index('JgDeletedStructuredReply.prepare(account, source,') < ui.index('final boolean allowConfirmFinal =',ui.index('protected boolean sendMessageInternal('))
+assert 'JgDeletedStructuredReply.Plan structuredPlan = structuredReply ? jgStructuredReplyPlan : null;' in ui
+assert 'structuredReply ? structuredPlan.send(params)' in ui
+assert 'textMentionName' not in (root/'TMessagesProj/src/main/java/org/telegram/messenger/JgDeletedStructuredReply.java').read_text()  # native formatter owns rich text
+print('PASS structured composer wiring: prepare before clear/confirmation, exact identity/ticket/cancel and full outgoing count')

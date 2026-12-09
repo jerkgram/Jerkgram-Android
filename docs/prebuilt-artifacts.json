@@ -1,0 +1,395 @@
+{
+  "note": "Source snapshot inventory; not evidence of an APK build or reproducible binaries.",
+  "files": [
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libavcodec.a",
+      "bytes": 4172660,
+      "sha256": "a8f3e6908aa5287e0f1c553b827470c9759cac96539ccebda073d85f7503372c"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libavformat.a",
+      "bytes": 1195592,
+      "sha256": "e1d55e4158cece929520a5c6d1ecd0642eeafc1723978e5ae67ba45e3e328eef"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libavutil.a",
+      "bytes": 1147604,
+      "sha256": "2f0017850fb4e869f0d2e2a91ce065f376e53f04fe2181ed5289a4216170c86e"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libcrypto.a",
+      "bytes": 4106478,
+      "sha256": "57d80465a3ed3126e6680107d57068bb82588b3145d9e4a357ae4f3088776e6d"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libdav1d.a",
+      "bytes": 1284266,
+      "sha256": "d85b029d8cac06e043511ede13e824cd88471e37a8304fff654d0be789988121"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libnova_embed_ffi.a",
+      "bytes": 17059982,
+      "sha256": "fda2f482ff5e8b4215e24d1b973f80acb17584678b5bc5b55c455667305160af"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libopenh264.a",
+      "bytes": 1704872,
+      "sha256": "769d00cb73dc370564f8938bec5f612f9a39927b438d8eea1f627919b66acc27"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libopus.a",
+      "bytes": 873116,
+      "sha256": "eec9542677b345ef71abcc209279187c52e263d5a5f628cd0eb611f91a9cc666"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libsqlite.a",
+      "bytes": 2267772,
+      "sha256": "c873c19f8bb6341ce070f8ecadc8b074d5c3264ab744d9b78320844204895048"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libssl.a",
+      "bytes": 1495648,
+      "sha256": "a7f6f6b1a8707742b60a7eb2d1e0c2f7b3fda04136655328e1fb71f2a2266103"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libswresample.a",
+      "bytes": 151722,
+      "sha256": "e55ef4f2a75c1acdd42d98338ede7f9720ab11ad83abfd766dde8398f0399d66"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libswscale.a",
+      "bytes": 1280516,
+      "sha256": "544f55bf3e04891ef6273acbc54503a627703cbf71479a5c3103020c5a1e1aa3"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libtde2e.a",
+      "bytes": 2161738,
+      "sha256": "2c44e9b0f52171b1b28610fe02e98a9b87f617267490b8049c3095427ab2d7da"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libtdutils.a",
+      "bytes": 2223056,
+      "sha256": "0904eb6bd99eae21ab4e93cd67658b65cd8adf5771b4f1a802e119de3ee3e2ee"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libtinyasr.a",
+      "bytes": 3662764,
+      "sha256": "00dbc87cc99ab9c5417fd128159f260e405dbfc507fe29cc7c9cbb5e95702d00"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libtinylid.a",
+      "bytes": 1950378,
+      "sha256": "a5c1b3fd376a413366411eaae94dc19e9eb63593e3090ed7d9962c4be3b1043f"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libtlottie.a",
+      "bytes": 2903742,
+      "sha256": "4237d5038394dc253759a94e22ca70f8e9ba20af65f22fe97d2e96f74dc14e68"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libvpx.a",
+      "bytes": 2247974,
+      "sha256": "55b3f541031d56bff799b82bdbbbf75301b7eff93946bfd643e745c39dd15023"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/arm64-v8a/libwallet_engine.a",
+      "bytes": 30309934,
+      "sha256": "a883da60b346f2a3c42881260d4d393399ae860d572e6c86d462a979fadfaf0c"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libavcodec.a",
+      "bytes": 3292676,
+      "sha256": "ca422194dd334102bb1e4eaa9a4db8e99baab278825984dd2a80629edfdb95c1"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libavformat.a",
+      "bytes": 944228,
+      "sha256": "9524a4d0e8b431997def3fe5a85c933f08596a7472a08f0e538180ce16927f3f"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libavutil.a",
+      "bytes": 951310,
+      "sha256": "ee0d7dc4e1d87c74b042a8b81d3db0ef69c264b2be018727a2e1a4204f2cd730"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libcrypto.a",
+      "bytes": 3117430,
+      "sha256": "81e9356db73a38ee9236eed333f77c2e395d5da6b8029bcb4c376f900d5ccd6a"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libdav1d.a",
+      "bytes": 1085986,
+      "sha256": "854ad8ce05cc4ebbd74e3db90add23ef15bba0d6bf7c89c4e2ec9a2533178884"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libnova_embed_ffi.a",
+      "bytes": 15760400,
+      "sha256": "32b629f8a42dc689b4b2f685edd2be0e852301bf9f55c3c725cf5d74a9bba407"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libopenh264.a",
+      "bytes": 1519570,
+      "sha256": "72ba3fb7461c056c35502b63d3b1dd3eeab00e11b7a043b6d1cbd12b65a1f1e6"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libopus.a",
+      "bytes": 714584,
+      "sha256": "2d110a464104a6444f468a00c4650e058dd8478b2db4eb143bea3304bb533e9b"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libsqlite.a",
+      "bytes": 1439916,
+      "sha256": "ddc32ff5c1988da558bc425b47ce94f1ab60d2571075804e01b2c03a1120100d"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libssl.a",
+      "bytes": 1233124,
+      "sha256": "cb4eeabc750192fb08489b609ad780e5b9468c3d25b716ea78a7c31f42a43e51"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libswresample.a",
+      "bytes": 126726,
+      "sha256": "1c80e69f2644b38f66c1da5709ae881970005498fbfb322ec3f1004d9dc6ef34"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libswscale.a",
+      "bytes": 993620,
+      "sha256": "c9358ca58cfeea89c4b86898ec20dcd13cc06f512d5eab36e2d31c191c8491c8"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libtde2e.a",
+      "bytes": 2021700,
+      "sha256": "77c61e3b128f400dd333572ebd2ac621388cef6dd199962407329ae4cc207779"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libtdutils.a",
+      "bytes": 1785792,
+      "sha256": "6c0e149a1e845a3d7aaa936f94d2fc8282acf56eb849b6101c1373d57b7c392e"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libtinyasr.a",
+      "bytes": 3654688,
+      "sha256": "3e1b558178152db36a8a9278cd06b8d1a09bf72ccc37db34a48158e5a678e9f2"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libtinylid.a",
+      "bytes": 2241082,
+      "sha256": "24927158aa449c09eba1daada9bb4c7f7e0ade3ca2b7ca3396997e7be8a04c8f"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libtlottie.a",
+      "bytes": 3007890,
+      "sha256": "56a4cb2a03252b7c586c34dfb0753f7d92afd11cea22bf02358655e11c085b4f"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libvpx.a",
+      "bytes": 2386138,
+      "sha256": "861ba27112b013c87dc2386ad2cd114f334a2d9d11dac34c63a0f51cf59f1783"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/armeabi-v7a/libwallet_engine.a",
+      "bytes": 26384044,
+      "sha256": "ab98f124101b2a5ef28da7c44f66308e76092d6e59c5367be01b47ec2d6c659b"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libavcodec.a",
+      "bytes": 2635742,
+      "sha256": "dabb728e907c113f29f39636a1ee7aac766544bc879799fc7279dc5882b6665d"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libavformat.a",
+      "bytes": 814128,
+      "sha256": "64dff2aff8b35f14450e793cada3a4052d3d3d9f61257e6ee9402e968b5f23f0"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libavutil.a",
+      "bytes": 804542,
+      "sha256": "319aadbd94591d2624f186304f59955bfaeae8ad458147d9a40173d275923b88"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libcrypto.a",
+      "bytes": 2913036,
+      "sha256": "782e8918833007e7b622b298d245054b1006d9818b60f07335c94042ab33b711"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libdav1d.a",
+      "bytes": 1518402,
+      "sha256": "fd7d163352517972ecd1cd99017ecda67ba48aaf731d87c77d72fea391f406bb"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libnova_embed_ffi.a",
+      "bytes": 23483344,
+      "sha256": "9d8bbeed12bab950ffc2e15bd3ad2f90d3e43135eccaf1ebe078352e197dedb8"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libopenh264.a",
+      "bytes": 1703282,
+      "sha256": "4efdd549cbcfdb29a857cc1152187f110ca7f7a6840ade15394cfb3cb97f67cc"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libopus.a",
+      "bytes": 819364,
+      "sha256": "c6a400deddb73aea7d36e4958a9c2425577cd0369c6606ebec49e6168ea061e5"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libsqlite.a",
+      "bytes": 1275788,
+      "sha256": "3afee135ed8e6a9cc8206be3bacf44f8fcfc6d5f548c2644635e1af27aaeeb65"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libssl.a",
+      "bytes": 1165228,
+      "sha256": "bb60f50b5fa47514a23e0c1d7130d315cd88eb857efd99a4af7f267976f0e8bd"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libswresample.a",
+      "bytes": 104122,
+      "sha256": "4c7830929cdcf7ecf80bc7c99f58c5dd394423044f0000103a46b65e9aaa550f"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libswscale.a",
+      "bytes": 886100,
+      "sha256": "1c11ea74fdddc2f5eba27be466cdb3cd2c21edd1d64cc3e5fa07617a49d9d601"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libtde2e.a",
+      "bytes": 1675300,
+      "sha256": "99c125ce4c9c335a18dca66e12df66d9662c16aacc705f0abe7b96db96aa2959"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libtdutils.a",
+      "bytes": 1595426,
+      "sha256": "7a4519e2f5dda8a4f706bffb1efbca9d0c5c42c66c34ef904d9d83830163778d"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libtinyasr.a",
+      "bytes": 3424504,
+      "sha256": "66643b66002ec4c3435ab5bc6f09765002b7b1e2bd56bafdd4c51669abb26250"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libtinylid.a",
+      "bytes": 1988418,
+      "sha256": "f747a4ad2adcd02b1ac001c17c97e2680d6a71c2256f3cbc3d12a926946742a7"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libtlottie.a",
+      "bytes": 2934628,
+      "sha256": "b92f90a020b90320572d7bbed40796b8fe2d0fd271e39aea4f6afddf369334f3"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libvpx.a",
+      "bytes": 2746642,
+      "sha256": "bae4c9cf0cbf352477f94719c60cd2ef1e23afddbed96363580e842238b182cd"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86/libwallet_engine.a",
+      "bytes": 24629758,
+      "sha256": "b884347d4e988f5c3d5e29e36990478f8723ce1475ac116fb62bcd92596198bc"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libavcodec.a",
+      "bytes": 3212534,
+      "sha256": "1f43f40557cd71adc708872e5907b2fb382e5896204f2b34a235b160de95ae00"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libavformat.a",
+      "bytes": 1003744,
+      "sha256": "40661144e657f7f125c06dbb9219d86039a62768cc0e4265bab75d022503ea4b"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libavutil.a",
+      "bytes": 974110,
+      "sha256": "3c0db9977f69d033fc1c4eb74fa5ecc1a78386c61a0cade933a5b12b6abe5b1b"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libcrypto.a",
+      "bytes": 4201658,
+      "sha256": "132bfe4df62d828a370e22586d75ffa1e9785752e148b84b466a9111b255c016"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libdav1d.a",
+      "bytes": 3250130,
+      "sha256": "ff1547b5b0d7a3a5b86104d0f41489375d2106af5ab0b675e6e3aa978eebe793"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libnova_embed_ffi.a",
+      "bytes": 18308864,
+      "sha256": "1a5d90758fedf006b0d25c8db386b69223d2ca7d9d74f59845551243ceb503bc"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libopenh264.a",
+      "bytes": 1926040,
+      "sha256": "f10ee4d364d49bc9222b4f7211ad81cca9bac5be32f2fa8f21350f3cea0f12a4"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libopus.a",
+      "bytes": 972944,
+      "sha256": "91dad507abd3aff1f8411fb40bd940d85722634d86f14231f4caa1c08b5e4db3"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libsqlite.a",
+      "bytes": 1711700,
+      "sha256": "b12af7eb1298bb3370d8eaa0fd5736e488cf65e9378d49edb912ae9418a7fdfa"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libssl.a",
+      "bytes": 1469544,
+      "sha256": "9e8fb8deec470b9d0a64016df7ae865e2d1170f06d05f2590b807d921e95f712"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libswresample.a",
+      "bytes": 126090,
+      "sha256": "8246c70a44d772e07f6a9cb8bd34de41f8be764785b8c9c72d6e44038abd1931"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libswscale.a",
+      "bytes": 1056092,
+      "sha256": "cd0befaff06b0949dfaf1c671b03bcc4425c7e4a35d82494f54dca1ef0ad87c2"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libtde2e.a",
+      "bytes": 2048242,
+      "sha256": "b8b8f3251adb674e1a648a056500709e559b03366897fb81cf0857d4d12f468a"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libtdutils.a",
+      "bytes": 2155782,
+      "sha256": "a364c77e15e29a698298347a95caf4f863093ca852892b354fdce105ed88e53e"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libtinyasr.a",
+      "bytes": 4106836,
+      "sha256": "352543dfab4978b2d823f6897119e775b52b26ff2804a02ea0588c829a7ea62a"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libtinylid.a",
+      "bytes": 2086890,
+      "sha256": "d4f74e05f6b4d7c1b4128ba1c648c00bc9611379c8e09012070b989460893925"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libtlottie.a",
+      "bytes": 3198556,
+      "sha256": "39fd45011442a8c37033d81e8f6cafd6721e50dd6e5909474a22bc9479023fb7"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libvpx.a",
+      "bytes": 3054202,
+      "sha256": "f8eecab43b7261f99626d4ff3fe43294f90e91353dada350d7df17c26a9da5f3"
+    },
+    {
+      "path": "TMessagesProj/jni/prebuild/lib/x86_64/libwallet_engine.a",
+      "bytes": 27248024,
+      "sha256": "8395c17b6b5d13d10f595e7c7fd0730eb2c7ff07f4ae72fcf6eef699b39b47b4"
+    },
+    {
+      "path": "TMessagesProj/libs/libgsaverification-client.aar",
+      "bytes": 75730,
+      "sha256": "fe6fac5a24d8fd576998540fe63c34890818f4b464529729610a3fb3b42d1be4"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar",
+      "bytes": 49154,
+      "sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+    }
+  ]
+}
