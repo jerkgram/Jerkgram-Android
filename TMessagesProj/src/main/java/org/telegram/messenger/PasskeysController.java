@@ -144,7 +144,6 @@ public class PasskeysController {
         );
     }
 
-    // JG: exported debug logs need provider failure categories, never credential payloads.
     private static void logLoginStage(String stage, Exception error) {
         if (BuildVars.DEBUG_VERSION && BuildVars.LOGS_ENABLED) {
             FileLog.d("JGPasskey " + stage + (error == null ? "" : " exception=" + error.getClass().getSimpleName()));
@@ -196,7 +195,6 @@ public class PasskeysController {
                 credentialManager.getCredentialAsync(context, request, cancellationSignal, context.getMainExecutor(), new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override
                     public void onResult(GetCredentialResponse res2) {
-                        // JG: a provider can finish after navigation cancelled this login.
                         if (cancelled[0]) return;
                         logLoginStage("provider.result", null);
                         final Credential credential = res2.getCredential();

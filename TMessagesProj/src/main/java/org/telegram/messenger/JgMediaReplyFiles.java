@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.security.MessageDigest;
 import java.util.Arrays;
 
-// JG: upload staging must never move the retained deleted original. No codecs or bitmap encoding.
 final class JgMediaReplyFiles {
     static void copy(File source, File target) throws Exception {
         File part = new File(target.getPath() + ".part");

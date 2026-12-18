@@ -1,6 +1,6 @@
 package org.telegram.ui.Wallet;
 
-import org.telegram.messenger.JgLocalBalance; // JG
+import org.telegram.messenger.JgLocalBalance;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -3719,7 +3719,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         updateWalletTopPanel();
         sendButton.setEnabled(wallet.isReady() && wallet.canSend());
         if (!wallet.isReady()) {
-            balanceView.setText(JgLocalBalance.enabled(currentAccount, true) ? JgLocalBalance.saved(currentAccount, true) + " GRAM" : loading(0)); // JG
+            balanceView.setText(JgLocalBalance.enabled(currentAccount, true) ? JgLocalBalance.saved(currentAccount, true) + " GRAM" : loading(0));
             usdBalanceView.setText(loading(1));
             return;
         }
@@ -3739,7 +3739,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (account != currentAccount) return;
-        if (id == NotificationCenter.jgLocalBalanceChanged) { // JG: no wallet callbacks or transaction reloads.
+        if (id == NotificationCenter.jgLocalBalanceChanged) {
             if (balanceView != null) updateBalance(GramWallet.getInstance(currentAccount).getBalance());
         } else if (id == NotificationCenter.walletUpdate && balanceView != null) {
             update();
@@ -3776,7 +3776,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         }
         sb.append(gramIcon);
         sb.append(" ");
-        sb.append(JgLocalBalance.enabled(currentAccount, true) ? JgLocalBalance.saved(currentAccount, true) : WalletCardComponent.formatBalance(nanotons)); // JG: presentation only
+        sb.append(JgLocalBalance.enabled(currentAccount, true) ? JgLocalBalance.saved(currentAccount, true) : WalletCardComponent.formatBalance(nanotons));
         sb.append(" ");
         int from = sb.length();
         sb.append(LocaleController.getString(R.string.GramCurrency));
@@ -3994,7 +3994,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
     public boolean onFragmentCreate() {
         WalletCard2DMaterial.prewarm(org.telegram.messenger.ApplicationLoader.applicationContext);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.walletUpdate);
-        getNotificationCenter().addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+        getNotificationCenter().addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.starBalanceUpdated);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.walletTransactionsUpdate);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.didSetOrRemoveTwoStepPassword);
@@ -4086,7 +4086,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
             headerSnapHelper.attachToRecyclerView(null);
         }
         getNotificationCenter().removeObserver(this, NotificationCenter.walletUpdate);
-        getNotificationCenter().removeObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+        getNotificationCenter().removeObserver(this, NotificationCenter.jgLocalBalanceChanged);
         getNotificationCenter().removeObserver(this, NotificationCenter.starBalanceUpdated);
         getNotificationCenter().removeObserver(this, NotificationCenter.walletTransactionsUpdate);
         getNotificationCenter().removeObserver(this, NotificationCenter.didSetOrRemoveTwoStepPassword);

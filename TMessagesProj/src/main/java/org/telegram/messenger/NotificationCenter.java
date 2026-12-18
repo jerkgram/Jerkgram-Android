@@ -177,8 +177,8 @@ public class NotificationCenter {
     public static final int fileUploadFailed = totalEvents++;
     public static final int fileUploadProgressChanged = totalEvents++;
     public static final int fileLoadProgressChanged = totalEvents++;
-    // JG: detached prepared snapshot after original retention; per-account internal UI event.
     public static final int jgDeletedMediaReady = totalEvents++;
+    public static final int jgStoryArchiveChanged = totalEvents++;
     public static final int fileLoaded = totalEvents++;
     public static final int fileLoadFailed = totalEvents++;
     public static final int filePreparingStarted = totalEvents++;
@@ -260,7 +260,7 @@ public class NotificationCenter {
     public static final int starOptionsLoaded = totalEvents++;
     public static final int starGiftOptionsLoaded = totalEvents++;
     public static final int starGiveawayOptionsLoaded = totalEvents++;
-    public static final int jgLocalBalanceChanged = totalEvents++; // JG: presentation only
+    public static final int jgLocalBalanceChanged = totalEvents++;
     public static final int starBalanceUpdated = totalEvents++;
     public static final int starTransactionsLoaded = totalEvents++;
     public static final int starSubscriptionsLoaded = totalEvents++;
@@ -392,14 +392,12 @@ public class NotificationCenter {
     public static final int webBrowserSettingsUpdate = totalEvents++;
     public static final int communityPendingRequestsUpdate = totalEvents++;
     public static final int communitySwitchedCollapsed = totalEvents++;
-    // JG: local appearance changes; preserve upstream notification identifiers.
-    // JG: visibility rules changed; global event carries account index.
-    public static final int jgProtectedChatChanged = totalEvents++; // JG
+    public static final int jgProtectedChatChanged = totalEvents++;
     public static final int jgFilteringChanged = totalEvents++;
-    public static final int jgFilteredMentionsLoaded = totalEvents++; // JG: local display only.
+    public static final int jgFilteredMentionsLoaded = totalEvents++;
     public static final int jgAppearanceChanged = totalEvents++;
-    public static final int jgTimestampSettingsChanged = totalEvents++; // JG: presentation only.
-    public static final int jgLocalPremiumChanged = totalEvents++; // JG: scoped local capabilities, not subscription status.
+    public static final int jgTimestampSettingsChanged = totalEvents++;
+    public static final int jgLocalPremiumChanged = totalEvents++;
     public static final int aiChatStyleUpdated = totalEvents++; // [AI-ALWAYS] args: dialogId
 
     public static boolean alreadyLogged;

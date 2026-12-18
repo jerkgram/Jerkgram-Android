@@ -3,7 +3,6 @@ package org.telegram.messenger;
 import org.telegram.tgnet.TLRPC;
 import java.io.File;
 
-// JG: native round preview and playback have different availability; no invented playable file.
 public final class JgGhostRound {
     public static boolean isGhost(MessageObject message) {
         return message != null && message.jgDeleted && message.isRoundVideo()
@@ -16,8 +15,6 @@ public final class JgGhostRound {
                 && !message.attachPathExists && !message.mediaExists;
     }
 
-    // JG: resolve and retain only complete original MP4 bytes on the existing account queue.
-    // No native player/ChatActivity mutation or file I/O on the UI thread.
     public static void resolve(int account, long dialogId, int messageId,
                                Utilities.Callback<JgGhostMedia> callback) {
         JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);

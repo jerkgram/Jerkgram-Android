@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- JG: native vector tracing of the owner-provided plane/jester mark; no replacement monogram. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="320dp" android:height="320dp" android:viewportWidth="320" android:viewportHeight="320">
     <group android:scaleX="0.22" android:scaleY="0.22" android:translateX="17">
         <path android:fillColor="#F6F5EF" android:pathData="M922,371 C950,360 969,380 958,413 L845,855 C861,858 872,878 862,895 C850,913 826,910 818,894 C810,880 816,864 825,857 C810,820 784,802 755,807 C719,810 689,831 677,870 C691,883 688,904 674,915 C660,926 640,919 633,904 C626,891 632,876 644,869 C638,834 612,800 582,789 C548,777 517,795 505,817 C523,827 525,849 508,861 C493,873 472,864 469,848 C465,833 473,819 485,816 C511,761 537,726 571,694 L796,513 C807,502 800,495 790,501 L487,711 C475,719 461,721 446,716 L367,690 C335,679 331,647 350,628 C355,623 361,620 370,616 Z"/>

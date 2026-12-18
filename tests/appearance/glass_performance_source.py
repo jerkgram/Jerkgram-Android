@@ -28,14 +28,35 @@ assert "recordingCanvas.scale(1f / recordingDownsample, 1f / recordingDownsample
 assert "canvas.scale(recordingDownsample, recordingDownsample)" in source
 assert "radius / recordingDownsample, radius / recordingDownsample" in source
 assert "if (recordingDownsample != 1) return recordingDownsample" in source
-assert "source.setRecordingDownsample(4)" in popup
+policy = read("messenger/JgPerformance.java")
+assert "int next = JgPerformance.downsample()" in popup
+assert "source.setRecordingDownsample(next)" in popup
+assert "tier == HIGH ? 4 : tier == BALANCED ? 6 : 8" in policy
+assert "pressureGeneration" in policy and "getMemoryInfo(info)" in policy
+assert "FrameMetrics.TOTAL_DURATION" in policy and "FrameMetrics.FIRST_DRAW_FRAME" in policy
+assert "removeOnFrameMetricsAvailableListener(this)" in policy
+assert "window.getDecorView().removeCallbacks(pending)" in policy
+assert "JgPerformance.tier() == JgPerformance.EMERGENCY" in popup
+assert "if (!panels.remove(panel) || !panels.isEmpty()) return;" in popup
+assert "existingCapture == null ? new Capture(content) : existingCapture" in popup
+assert popup.count("content.draw(canvas)") == 1
+assert "if (source.inRecording()) return false;" in popup
+glass = read("ui/Components/blur3/drawable/BlurredBackgroundDrawable.java")
+assert "clipToOutline && !outline.canClip()" in glass
+assert "if (clipPathOnCanvas) canvas.clipPath(boundProps.path)" in glass
+assert "return renderNode.hasDisplayList() && renderNodeFill.hasDisplayList()" in glass
+assert "if (!hasDisplayList() || invalidated)" in glass
+assert "if (opaque || quality == JgPerformance.EMERGENCY" in glass
 assert "source.discardDisplayList()" in popup
 assert "if (previous.content == content) return previous" in popup
 assert "recorded = false;" in popup
 assert "factory.attachment = attachment" in popup
 assert "content.getWindowVisibility() != View.VISIBLE" in popup
-assert "node.setRecordingDownsample(useBlur ? 4 : 1)" in profile
-assert "if (node != null) node.discardDisplayList()" in profile
+assert "int scale = useBlur ? JgPerformance.downsample()" in profile
+assert "node.setRecordingDownsample(scale)" in profile
+assert "node.needUpdateDisplayList(width, height)" in profile
+assert "canvas.saveLayerAlpha(" not in profile
+assert "if (node != null && !node.inRecording()) node.discardDisplayList()" in profile
 assert "finally {\n                node.endRecording();" in profile
 
 touch = read("ui/Components/blur3/LiquidTouch.java")

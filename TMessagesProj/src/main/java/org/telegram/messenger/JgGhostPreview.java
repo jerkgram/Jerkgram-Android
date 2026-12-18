@@ -5,7 +5,6 @@ import org.telegram.tgnet.TLRPC;
 import java.io.File;
 import java.io.FileInputStream;
 
-// JG: choose existing preview pixels; never resize or encode a bitmap.
 final class JgGhostPreview {
     private static final int MAX_BYTES = 256 * 1024;
     private byte[] best;

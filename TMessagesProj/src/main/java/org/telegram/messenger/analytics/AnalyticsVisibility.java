@@ -1,7 +1,5 @@
 package org.telegram.messenger.analytics;
 
-// JG: Android process visibility, deliberately separate from iOS session semantics.
-// Caller coalesces a real stop/start handoff before calling settleBackground().
 public final class AnalyticsVisibility {
     private int started;
     private boolean foreground;

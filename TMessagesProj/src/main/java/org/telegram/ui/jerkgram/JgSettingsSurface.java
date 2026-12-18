@@ -22,8 +22,6 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 
-// JG: one settings material applied before navigation attaches the view. Native
-// content, adapters, search, security flags, keyboard and setting actions stay intact.
 public final class JgSettingsSurface {
     public static boolean isSettingsRoot(BaseFragment fragment) {
         return fragment instanceof org.telegram.ui.Stars.StarsIntroActivity
@@ -46,8 +44,6 @@ public final class JgSettingsSurface {
         return new Surface(fragment, content);
     }
 
-    // JG: weak, view-owned panel registrations also cover dialogs shown directly
-    // (without BaseFragment.showDialog). No process-wide strong View ownership.
     private static final me.vkryl.core.reference.ReferenceList<Panel> panels = new me.vkryl.core.reference.ReferenceList<>();
     private static final class Panel {
         final View root;
@@ -98,9 +94,6 @@ public final class JgSettingsSurface {
         }
     }
 
-    // JG: native theme descriptions/adapters can restore solid fills after creation.
-    // Preserve the original fill for OFF without changing text/icon/media alpha.
-    // JG: newly attached rows can own nested solid surfaces (gift recipient cells).
     public static void clearRowFills(View view, Theme.ResourcesProvider provider) {
         clearFill(view, provider);
         if(view instanceof ViewGroup && !(view instanceof RecyclerListView)) {
@@ -130,8 +123,6 @@ public final class JgSettingsSurface {
             view.setTag(tag, null);
         }
         if (!JgAppearance.enabled() || background == null) return;
-        // JG: native white-background selectors carry an opaque content layer.
-        // Replace only themed row fills; preserve ripple feedback and the original for OFF.
         if (background instanceof android.graphics.drawable.RippleDrawable) {
             android.graphics.drawable.RippleDrawable ripple = (android.graphics.drawable.RippleDrawable) background;
             boolean themedFill = false;
@@ -192,8 +183,6 @@ public final class JgSettingsSurface {
             this.fragment = fragment;
             this.content = content;
             bar = fragment.getActionBar();
-            // JG: shouldAddToContainer was disabled by the previous Surface. Remember
-            // ownership across createView so a reused ActionBar cannot stay in the old tree.
             ownsBar = bar != null && (bar.shouldAddToContainer()
                     || bar.getTag(org.telegram.messenger.R.id.jg_settings_bar_owner) == fragment);
             JgProfileBackdrop backdrop = new JgProfileBackdrop(getContext(), fragment.getResourceProvider());
@@ -227,7 +216,6 @@ public final class JgSettingsSurface {
                 RecyclerListView list = (RecyclerListView) view;
                 list.setJgSettingsGlass(true, fragment.getResourceProvider());
                 if (list instanceof UniversalRecyclerView) ((UniversalRecyclerView) list).adapter.setApplyBackground(false);
-                // JG: search/recipient lists own their geometry and must not gain settings sections.
                 if (list.hasSections()) JgGlass.applySections(list, factory, fragment.getResourceProvider());
                 // Recycler children belong to the adapter and are handled on attach/draw.
                 return;

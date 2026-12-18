@@ -3,7 +3,6 @@ package org.telegram.messenger.analytics;
 import android.util.Log;
 import java.util.regex.Pattern;
 
-// JG: compiled ONLY for debug, never release/standalone/HA build types.
 public final class AnalyticsDebugLog {
     private static final Pattern UUID = Pattern.compile("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final Pattern PRIVATE_FIELD = Pattern.compile(

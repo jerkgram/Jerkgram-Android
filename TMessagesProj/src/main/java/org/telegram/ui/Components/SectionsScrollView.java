@@ -43,7 +43,6 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
     private Theme.ResourcesProvider resourcesProvider;
     private LinearLayout contentView;
 
-    // JG: reuse the settings glass renderer for Canvas-owned sections too.
     private org.telegram.ui.jerkgram.JgGlass.SectionRenderer jgSections;
     private boolean jgOriginalFadingEdge;
     private final Path jgCornerCutouts = new Path();
@@ -52,8 +51,6 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         return jgSections != null && org.telegram.ui.jerkgram.JgAppearance.enabled();
     }
 
-    // JG: clip content geometrically. Painting the page color over corners
-    // leaves opaque squares when the section has a transparent backdrop.
     private void clipGlassSections(Canvas canvas) {
         jgCornerCutouts.rewind();
         jgCornerCutouts.setFillType(Path.FillType.EVEN_ODD);
@@ -343,7 +340,6 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
             if (!captureRect.intersects(
                     sections[i], sections[i + 1], sections[i + 2], sections[i + 3])) continue;
             if (jgSections != null && org.telegram.ui.jerkgram.JgAppearance.enabled()) {
-                // JG: preserve live material using the new collected section bounds.
                 canvas.save();
                 canvas.translate(0, getScrollY());
                 AndroidUtilities.rectTmp.set(sections[i], sections[i + 1] - getScrollY(), sections[i + 2], sections[i + 3] - getScrollY());
@@ -504,8 +500,6 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         try {
             canvas.clipRect(position);
             canvas.translate(-scrollX, -scrollY);
-            // JG: capture the same material/geometry as the visible pass, never
-            // restore an opaque stock fill into the toolbar's backdrop.
             if (usesJgGlass()) {
                 jgSections.beginDraw();
                 drawSectionsBackgrounds(canvas);

@@ -12,6 +12,9 @@ for account in range(3):
  db.execute('UPDATE stories SET state=1,path=? WHERE peer=10',(str(original),));db.commit();db.close()
  cache=folder/'cache';cache.mkdir();(cache/'transient').write_bytes(b'preview');(cache/'transient').unlink();cache.rmdir()
  db=sqlite3.connect(p);assert db.execute('SELECT state,path FROM stories WHERE peer=10').fetchone()==(1,str(original));assert original.read_bytes()==bytes(range(256))*10
+ # Android rawQuery binds String[] as TEXT, even when the value looks numeric.
+ assert db.execute(pending,('1',)).fetchone()[0]==20
+ assert db.execute(pending,('0',)).fetchone() is None
  assert db.execute(pending,(1,)).fetchone()[0]==20
  for attempt in range(3):
   assert db.execute(pending,(1,)).fetchone()[0]==20

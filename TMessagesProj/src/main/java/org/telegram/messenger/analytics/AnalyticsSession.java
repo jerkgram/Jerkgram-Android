@@ -2,7 +2,6 @@ package org.telegram.messenger.analytics;
 
 import java.util.*;
 import java.io.IOException;
-// JG: owner-confirmed iOS v3 semantics. All calls run on the analytics worker.
 public final class AnalyticsSession implements AnalyticsConfig.Contract {
     private final AnalyticsQueue state;
     private long activeSince = -1, backgroundAt = -1;

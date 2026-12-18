@@ -546,11 +546,9 @@ public class FileLoader extends BaseController {
         });
     }
 
-    // JG: cleanup of a recovery download must not cancel an operation now owned by a regular message.
     void cancelJgDeletedDownload(String fileName, Object parent) {
         fileLoaderQueue.postRunnable(() -> {
             FileLoadOperation operation = loadOperationPaths.get(fileName);
-            // JG: a later manual download can promote this operation; do not cancel that owner.
             if (operation == null || operation.parentObject != parent || operation.getPriority() != 0) return;
             loadOperationPaths.remove(fileName, operation);
             loadOperationPathsUI.remove(fileName);
@@ -866,7 +864,6 @@ public class FileLoader extends BaseController {
 
         if (operation != null) {
             if (cacheType != 10 && operation.isPreloadVideoOperation()) {
-                // JG: a recovery-promoted preview is now owned by its recovery request.
                 if (JgDeletedMediaDownload.isRecoveryParent(parentObject)) operation.parentObject = parentObject;
                 operation.setIsPreloadVideoOperation(false);
             }
@@ -1032,7 +1029,6 @@ public class FileLoader extends BaseController {
                 }
 
                 if (!operation.isPreloadVideoOperation()) {
-                    // JG: final-file completion, never a stream/preload chunk.
                     JgRetainedMedia.onComplete(currentAccount, parentObject, finalFile);
                     JgReceivedMedia.onComplete(currentAccount, parentObject, finalFile);
                     loadOperationPathsUI.remove(fileName);
@@ -1393,7 +1389,6 @@ public class FileLoader extends BaseController {
                 return getPathToAttach(photoSize, ext, false, useFileDatabaseQueue);
             } else if (attach instanceof TLRPC.PhotoSize) {
                 TLRPC.PhotoSize photoSize = (TLRPC.PhotoSize) attach;
-                // JG: PhotoSize с локальным файлом-снапшотом (удалённое фото Jerkgram)
                 if (!TextUtils.isEmpty(photoSize.localPath)) {
                     return new File(photoSize.localPath);
                 }
@@ -1746,8 +1741,6 @@ public class FileLoader extends BaseController {
     }
 
     public void deleteFiles(final ArrayList<File> files, final int type) {
-        // JG: pending verified copies finish before native unlink; no main-thread copy or timer rewrite.
-        // JG: remote secret flush/deletion snapshots must also finish before unlink.
         JgReceivedMedia.beforeDelete(() -> JgDeletedMessagesStore.getInstance(currentAccount).getQueue().postRunnable(() ->
                 JgRetainedMedia.beforeDelete(() -> deleteFilesAfterRetention(files, type))));
     }

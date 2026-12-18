@@ -109,7 +109,7 @@ public class TranslateController extends BaseController {
     private Boolean contextTranslateEnabled;
 
     public boolean isChatTranslateEnabled() {
-        if (JgLocalPremium.translate(currentAccount)) return true; // JG: independent on-device provider
+        if (JgLocalPremium.translate(currentAccount)) return true;
         if (!getMessagesController().isTranslationsAutoEnabled()) {
             return false;
         }
@@ -120,7 +120,7 @@ public class TranslateController extends BaseController {
     }
 
     public boolean isContextTranslateEnabled() {
-        if (JgLocalPremium.translate(currentAccount)) return true; // JG
+        if (JgLocalPremium.translate(currentAccount)) return true;
         if (!getMessagesController().isTranslationsManualEnabled()) {
             return false;
         }
@@ -332,7 +332,7 @@ public class TranslateController extends BaseController {
     }
 
     public void updateDialogFull(long dialogId) {
-        if (JgLocalPremium.translate(currentAccount)) return; // JG: server state does not overwrite local choices.
+        if (JgLocalPremium.translate(currentAccount)) return;
         if (!isFeatureAvailable(dialogId) || !isDialogTranslatable(dialogId)) {
             return;
         }
@@ -866,7 +866,7 @@ public class TranslateController extends BaseController {
 
     public void cleanup() {
         JgLocalSpeech.invalidate(currentAccount);
-        JgLocalTranslator.invalidate(currentAccount); // JG: release local model waits on account cleanup.
+        JgLocalTranslator.invalidate(currentAccount);
         cancelAllTranslations();
         resetTranslatingDialogsCache();
 
@@ -1135,7 +1135,6 @@ public class TranslateController extends BaseController {
                     }
                 }
 
-                // JG: local results flow directly to native UI callbacks, never through MTProto.
                 if (JgLocalPremium.translate(currentAccount)) {
                     for (int i = 0; i < pendingTranslation1.messageIds.size(); i++) {
                         final int index = i;

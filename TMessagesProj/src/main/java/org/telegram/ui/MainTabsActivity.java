@@ -410,7 +410,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setSourceRootView(viewPositionWatcher, contentView);
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
 
-        // JG: match the account header's milk/smoke glass using the existing native tab renderer.
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, org.telegram.ui.jerkgram.JgGlass.panel(resourceProvider));
         tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
@@ -433,7 +432,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         tabsViewWrapper = new FrameLayout(context) {
             @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-                org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, event); // JG
+                org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, event);
                 return super.dispatchTouchEvent(event);
             }
         };
@@ -483,7 +482,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         o.setBlur(true);
         o.translate(0, -dp(4));
         o.setGravity(Gravity.LEFT);
-        // JG: selected tab anchor follows the popup glass rather than painting an opaque patch.
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28),
                 org.telegram.ui.jerkgram.JgAppearance.enabled()
                         ? androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), org.telegram.ui.jerkgram.JgAppearance.panelAlpha())
@@ -504,7 +502,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         });
         o.setBlur(true);
         o.translate(0, -dp(4));
-        // JG: selected tab anchor follows the popup glass rather than painting an opaque patch.
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28),
                 org.telegram.ui.jerkgram.JgAppearance.enabled()
                         ? androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), org.telegram.ui.jerkgram.JgAppearance.panelAlpha())
@@ -568,7 +565,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 //        o.setBlur(true);
         o.translate(-dp(8), -dp(4));
         o.setMaxHeight(dp(400));
-        // JG: selected tab anchor follows the popup glass rather than painting an opaque patch.
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28),
                 org.telegram.ui.jerkgram.JgAppearance.enabled()
                         ? androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), org.telegram.ui.jerkgram.JgAppearance.panelAlpha())
@@ -684,7 +680,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         });
 
         ItemOptions o = ItemOptions.makeOptions(this, button).setBlur(false, true).setJgLiveBackdrop();
-        // JG: always offer addition; a full process reserves a distinct slot on restart.
         o.add(R.drawable.msg_addbot, getString(R.string.AddAccount), () -> {
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                 if (!UserConfig.getInstance(a).isClientActivated()) {
@@ -726,7 +721,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         o.translate(0, -dp(4));
-        // JG: selected tab anchor follows the popup glass rather than painting an opaque patch.
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28),
                 org.telegram.ui.jerkgram.JgAppearance.enabled()
                         ? androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), org.telegram.ui.jerkgram.JgAppearance.panelAlpha())
@@ -1032,10 +1026,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if(id==NotificationCenter.jgFilteringChanged || id==NotificationCenter.jgFilteredMentionsLoaded) { // JG
+        if(id==NotificationCenter.jgFilteringChanged || id==NotificationCenter.jgFilteredMentionsLoaded) {
             if(args.length>0 && (Integer)args[0]==currentAccount)checkUnreadCount(false);
         } else if (id == NotificationCenter.jgAppearanceChanged) {
-            // JG: the bottom navigation uses a separate native source from page cards.
             blur3_updateColors();
         } else if (id == NotificationCenter.notificationsCountUpdated || id == NotificationCenter.updateInterfaces) {
             checkUnreadCount(fragmentView != null && fragmentView.isAttachedToWindow());
@@ -1167,7 +1160,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             .addGlobal(NotificationCenter.needSetDayNightTheme)
             .addGlobal(NotificationCenter.jgAppearanceChanged)
             .addGlobal(NotificationCenter.jgFilteringChanged)
-            .addGlobal(NotificationCenter.jgFilteredMentionsLoaded); // JG
+            .addGlobal(NotificationCenter.jgFilteredMentionsLoaded);
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
         newsTabShown = getMessagesController().newsFeedAllowed();

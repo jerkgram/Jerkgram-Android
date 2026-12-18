@@ -3,7 +3,6 @@ package org.telegram.messenger;
 import java.math.BigDecimal;
 import org.telegram.tgnet.tl.TL_stars;
 
-// JG: presentation boundary only. Never call from payment or wallet authorization code.
 public final class JgLocalBalance {
     private JgLocalBalance() {}
     private static String key(long peer, boolean gram, String field) {

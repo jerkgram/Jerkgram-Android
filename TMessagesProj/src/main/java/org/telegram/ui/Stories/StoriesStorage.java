@@ -38,7 +38,7 @@ public class StoriesStorage {
 
     public StoriesStorage(int currentAccount) {
         this.currentAccount = currentAccount;
-        org.telegram.messenger.JgStoryArchive.resume(currentAccount); // JG: resume durable pending jobs.
+        org.telegram.messenger.JgStoryArchive.resume(currentAccount);
         storage = MessagesStorage.getInstance(currentAccount);
 
     }
@@ -187,7 +187,7 @@ public class StoriesStorage {
                         FileLog.e("try write deleted story");
                         continue;
                     }
-                    org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, storyItem); // JG
+                    org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, storyItem);
                     state.bindLong(1, dialogId);
                     state.bindLong(2, storyItem.id);
 
@@ -215,7 +215,7 @@ public class StoriesStorage {
     }
 
     public void putStoryInternal(long dialogId, TL_stories.StoryItem storyItem) {
-        org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, storyItem); // JG
+        org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, storyItem);
         SQLiteDatabase database = storage.getDatabase();
         try {
             SQLitePreparedStatement state = database.executeFast("REPLACE INTO stories VALUES(?, ?, ?, ?)");

@@ -45,7 +45,7 @@ public class WallpaperBitmapProvider {
 
         if (drawable instanceof BitmapDrawable) {
             final Bitmap bitmap = blurredFromBitmap.get(((BitmapDrawable) drawable).getBitmap());
-            sourceBitmap.setBitmap(bitmap);
+            sourceBitmap.setBitmap(bitmap, true);
             return sourceBitmap;
         }
 
@@ -61,7 +61,7 @@ public class WallpaperBitmapProvider {
             drawable.draw(canvas);
             drawable.setBounds(tmpRect);
             sourceBitmap.endRecording();
-            sourceBitmap.setBitmap(blurredFromBitmap.get(sourceBitmap.getBitmap()));
+            sourceBitmap.setBitmap(blurredFromBitmap.get(sourceBitmap.getBitmap()), true);
         }
 
         return sourceBitmap;

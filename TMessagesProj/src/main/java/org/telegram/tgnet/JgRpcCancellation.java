@@ -1,7 +1,5 @@
 package org.telegram.tgnet;
 
-// JG: RpcDropAnswer is a transport response (MTProtoScheme.cpp), never upload.File.
-// Unknown constructors stay with the normal strict API parser; do not swallow them.
 public final class JgRpcCancellation {
     public static TLRPC.TL_error read(InputSerializedData stream, int constructor) {
         switch (constructor) {

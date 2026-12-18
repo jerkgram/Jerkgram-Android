@@ -148,7 +148,6 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private BlurredBackgroundDrawable iBlur3Background;
     private BlurredBackgroundColorProviderThemed iBlur3ColorProviderTabs;
 
-    // JG: use the scrolling list's actual background input for the stories button.
     private BlurredBackgroundDrawable liveGlass;
 
     public void setGlassSource(org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory factory) {

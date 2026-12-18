@@ -171,7 +171,6 @@ public class BlurredBackgroundProviderImpl {
                         return ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_messagePanelBackground, r), 255);
                     }
 
-                    // JG: match the bubble's luminous glass in both themes.
                     if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
                         return ColorUtils.setAlphaComponent(isDark ? Color.BLACK : Color.WHITE,
                                 Math.max(96, org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));
@@ -237,7 +236,6 @@ public class BlurredBackgroundProviderImpl {
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                     }
 
-                    // JG: match the bubble's luminous glass in both themes.
                     if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
                         return ColorUtils.setAlphaComponent(isDark ? Color.BLACK : Color.WHITE,
                                 Math.max(96, org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));

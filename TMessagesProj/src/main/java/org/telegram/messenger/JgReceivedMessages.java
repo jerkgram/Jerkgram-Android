@@ -9,15 +9,41 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_update;
 import java.util.ArrayList;
 
-/** JG: receipt journal in the account's private database, exclusively on storageQueue.
- * Separate from messages_v2: cache clearing does not remove received originals.
- * No network requests, read receipts, or media downloads originate here. */
 public final class JgReceivedMessages {
     private JgReceivedMessages() {}
 
+    private static final java.util.Map<SQLiteDatabase, Boolean> initialized =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     private static void ensure(SQLiteDatabase db) throws Exception {
-        db.executeFast("CREATE TABLE IF NOT EXISTS jg_received_messages (uid INTEGER NOT NULL, mid INTEGER NOT NULL, is_channel INTEGER NOT NULL, stamp INTEGER NOT NULL, data BLOB NOT NULL, path TEXT, PRIMARY KEY(uid,mid))").stepThis().dispose();
-        db.executeFast("CREATE INDEX IF NOT EXISTS jg_received_mid ON jg_received_messages(is_channel,mid)").stepThis().dispose();
+        if (initialized.containsKey(db)) return;
+        SQLitePreparedStatement table = db.executeFast("CREATE TABLE IF NOT EXISTS jg_received_messages (uid INTEGER NOT NULL, mid INTEGER NOT NULL, is_channel INTEGER NOT NULL, stamp INTEGER NOT NULL, data BLOB NOT NULL, path TEXT, PRIMARY KEY(uid,mid))");
+        try { table.step(); } finally { table.dispose(); }
+        SQLitePreparedStatement index = db.executeFast("CREATE INDEX IF NOT EXISTS jg_received_mid ON jg_received_messages(is_channel,mid)");
+        try { index.step(); } finally { index.dispose(); }
+        if (!db.isInTransaction()) initialized.put(db, Boolean.TRUE);
+    }
+
+    private static android.util.SparseIntArray historyStamps(SQLiteDatabase db,
+            ArrayList<TLRPC.Message> messages) throws Exception {
+        if (messages.size() < 2 || messages.size() > 256) return null;
+        long dialog = 0;
+        StringBuilder ids = new StringBuilder();
+        for (TLRPC.Message message : messages) {
+            if (message == null || message.id == 0 || message.peer_id == null && message.dialog_id == 0) continue;
+            long did = MessageObject.getDialogId(message);
+            if (did == 0 || dialog != 0 && did != dialog) return null;
+            dialog = did;
+            if (ids.length() != 0) ids.append(',');
+            ids.append(message.id);
+        }
+        if (ids.length() == 0) return null;
+        android.util.SparseIntArray stamps = new android.util.SparseIntArray(messages.size());
+        SQLiteCursor cursor = db.queryFinalized("SELECT mid,stamp FROM jg_received_messages WHERE uid=? AND mid IN (" + ids + ")", dialog);
+        try {
+            while (cursor.next()) stamps.put(cursor.intValue(0), cursor.intValue(1));
+        } finally { cursor.dispose(); }
+        return stamps;
     }
 
     public static void captureUpdates(int account, ArrayList<TLRPC.Update> updates) {
@@ -34,13 +60,16 @@ public final class JgReceivedMessages {
         captureDelivery(account, received);
     }
 
-    // JG: difference responses are delivery too, including while all chats are closed.
     public static void captureDelivery(int account, ArrayList<TLRPC.Message> messages) {
         if (!messages.isEmpty() && JgSettingsStore.deletedMessagesEnabled(account)) {
             MessagesStorage storage = MessagesStorage.getInstance(account);
             ArrayList<TLRPC.Message> received = new ArrayList<>(messages);
             // Enqueued before captureRemote and native deletion, including a single mixed batch.
-            storage.getStorageQueue().postRunnable(() -> record(storage, account, received, true));
+            long user = UserConfig.getInstance(account).getClientUserId();
+            storage.getStorageQueue().postRunnable(() -> {
+                if (user != 0 && user == UserConfig.getInstance(account).getClientUserId())
+                    record(storage, account, received, true);
+            });
         }
     }
 
@@ -48,7 +77,6 @@ public final class JgReceivedMessages {
         record(storage, account, messages, false);
     }
 
-    // JG: difference handler already owns storageQueue; do not enqueue behind its deletes.
     public static void recordDelivery(MessagesStorage storage, int account, ArrayList<TLRPC.Message> messages) {
         record(storage, account, messages, true);
     }
@@ -68,19 +96,20 @@ public final class JgReceivedMessages {
             String statement = "INSERT OR REPLACE INTO jg_received_messages(uid,mid,is_channel,stamp,data,path) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM jg_received_messages WHERE uid=? AND mid=? AND stamp>=?)";
             // Live updates can carry two edits in the same second; old history pages cannot.
             if (live) statement = statement.replace("stamp>=?", "(stamp>? OR (stamp=? AND data=?))");
-            state = db.executeFast(statement);
+            android.util.SparseIntArray stamps = live ? null : historyStamps(db, messages);
             for (TLRPC.Message message : messages) {
                 if (!JgProtectedContent.canArchive(message) || message.id == 0 || message instanceof TLRPC.TL_messageEmpty
                         || MessageObject.isQuickReply(message) || MessageObject.isWelcomeMessage(message)) continue;
                 long did = MessageObject.getDialogId(message);
-                // JG: negative IDs are durable IDs in secret chats, not pending cloud messages.
                 if (did == 0 || message.id < 0 && !DialogObject.isEncryptedDialog(did)) continue;
+                int stamp = Math.max(message.date, message.edit_date);
+                if (stamps != null && stamps.get(message.id, Integer.MIN_VALUE) >= stamp) continue;
+                if (state == null) state = db.executeFast(statement);
                 byte[] raw = JgDeletedMessagesStore.serializeMessage(message);
                 if (raw == null) throw new IllegalStateException("Unable to serialize receipt");
                 NativeByteBuffer data = new NativeByteBuffer(raw.length);
                 try {
                     data.writeBytes(raw);
-                    int stamp = Math.max(message.date, message.edit_date);
                     state.requery();
                     state.bindLong(1, did);
                     state.bindInteger(2, message.id);
@@ -93,11 +122,12 @@ public final class JgReceivedMessages {
                     state.bindInteger(9, stamp);
                     if (live) { state.bindInteger(10, stamp); state.bindByteBuffer(11, data); }
                     state.step();
-                    // JG: only live delivery; never scan/download old pages on opening a chat.
-                    if (live && message.media != null && (message.media.document != null || message.media.photo != null))
+                    if (message.media == null || message.media.photo == null && message.media.document == null) continue;
+                    if (stamps != null) stamps.put(message.id, stamp);
+                    else if (Integer.valueOf(0).equals(db.executeInt("SELECT changes()"))) continue;
+                    if (live)
                         JgDeletedMediaDownload.received(account, did, message.id, raw, message.random_id);
-                    if (message.media != null && (message.media.photo != null || message.media.document != null))
-                        JgReceivedMedia.capture(account, did, message.id, stamp, raw, message.attachPath);
+                    JgReceivedMedia.capture(account, did, message.id, stamp, raw, message.attachPath);
                 } finally { data.reuse(); }
             }
             success = true;
@@ -116,7 +146,6 @@ public final class JgReceivedMessages {
         return success;
     }
 
-    // JG: storageQueue owns the source; native deletion resumes only after archive commit.
     static boolean archiveDialog(MessagesStorage storage, int account, long did) throws Exception {
         SQLiteDatabase db = storage.getDatabase();
         ensure(db);
@@ -143,6 +172,7 @@ public final class JgReceivedMessages {
         JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);
         long owner = UserConfig.getInstance(account).getClientUserId();
         long generation = store.getMediaGeneration();
+        java.util.concurrent.Semaphore slots = new java.util.concurrent.Semaphore(2);
         java.util.concurrent.atomic.AtomicBoolean success = new java.util.concurrent.atomic.AtomicBoolean(true);
         cursor = db.queryFinalized("SELECT data,path FROM jg_received_messages WHERE uid=? ORDER BY mid", did);
         ArrayList<JgDeletedCapture.CapturedMessage> batch = new ArrayList<>();
@@ -158,31 +188,41 @@ public final class JgReceivedMessages {
                     throw new IllegalStateException("Unable to create archive snapshot");
                 if (row != null) { row.sourcePath = message.attachPath; batch.add(row); }
                 if (batch.size() == 64) {
-                    persistDialogBatch(store, batch, success);
+                    if (!persistDialogBatch(store, batch, success, slots, owner, generation)) return false;
                     batch = new ArrayList<>();
                 }
             }
-            persistDialogBatch(store, batch, success);
+            if (!persistDialogBatch(store, batch, success, slots, owner, generation)) return false;
         } finally { cursor.dispose(); }
         java.util.concurrent.CountDownLatch committed = new java.util.concurrent.CountDownLatch(1);
-        store.getQueue().postRunnable(committed::countDown);
+        if (!store.getQueue().postRunnable(committed::countDown)) return false;
         // Source queue stays ordered during publication; no UI thread waits.
         if (!committed.await(30, java.util.concurrent.TimeUnit.SECONDS)) return false;
         return success.get() && owner == UserConfig.getInstance(account).getClientUserId()
                 && generation == store.getMediaGeneration();
     }
 
-    private static void persistDialogBatch(JgDeletedMessagesStore store,
-            ArrayList<JgDeletedCapture.CapturedMessage> batch, java.util.concurrent.atomic.AtomicBoolean success) {
-        if (batch.isEmpty()) return;
-        store.getQueue().postRunnable(() -> {
-            try { if (!store.addCaptured(batch)) success.set(false); }
-            catch (Exception e) { success.set(false); FileLog.e(e); }
+    private static boolean persistDialogBatch(JgDeletedMessagesStore store,
+            ArrayList<JgDeletedCapture.CapturedMessage> batch, java.util.concurrent.atomic.AtomicBoolean success,
+            java.util.concurrent.Semaphore slots, long owner, long generation) throws InterruptedException {
+        if (batch.isEmpty()) return true;
+        if (!slots.tryAcquire(30, java.util.concurrent.TimeUnit.SECONDS)) return false;
+        if (!success.get()) {
+            slots.release();
+            return false;
+        }
+        return store.getQueue().postRunnable(() -> {
+            try {
+                if (generation != store.getMediaGeneration()
+                        || owner != UserConfig.getInstance(store.getAccount()).getClientUserId()
+                        || !store.addCaptured(batch)) success.set(false);
+            } catch (Exception e) {
+                success.set(false);
+                FileLog.e(e);
+            } finally { slots.release(); }
         });
     }
 
-    // JG: promote received originals missing from native cache before a remote cutoff.
-    // Called on storageQueue, before native deletion; each store task holds at most 64 rows.
     static void archiveCutoff(MessagesStorage storage, int account, long did, int maxId) {
         if (!JgSettingsStore.deletedMessagesEnabled(account)) return;
         SQLiteCursor cursor = null;
@@ -208,13 +248,16 @@ public final class JgReceivedMessages {
     private static void queueCutoff(int account, ArrayList<JgDeletedCapture.CapturedMessage> batch) {
         if (batch.isEmpty()) return;
         JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);
+        long user = UserConfig.getInstance(account).getClientUserId();
+        long generation = store.getMediaGeneration();
         store.getQueue().postRunnable(() -> {
+            if (user == 0 || user != UserConfig.getInstance(account).getClientUserId()
+                    || generation != store.getMediaGeneration()) return;
             try { store.addCaptured(batch); }
             catch (Exception e) { FileLog.e("JG received cutoff persist failed", e); }
         });
     }
 
-    // JG: explicit archive deletion runs in FIFO order after earlier receipt/capture work.
     public static void clear(int account, Runnable complete) {
         MessagesStorage storage = MessagesStorage.getInstance(account);
         storage.getStorageQueue().postRunnable(() -> {

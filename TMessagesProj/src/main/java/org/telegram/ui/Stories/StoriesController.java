@@ -1345,7 +1345,6 @@ public class StoriesController {
             TL_stories.TL_stories_readStories req = new TL_stories.TL_stories_readStories();
             req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
             req.max_id = storyItem.id;
-            // JG: viewer/local seen state stays stock; Read Ghost hides cloud views.
             if (!org.telegram.messenger.JgStoryPrivacy.suppress(currentAccount, req)) {
                 ConnectionsManager.getInstance(currentAccount).sendRequest(req, null);
             }
@@ -3776,7 +3775,6 @@ public class StoriesController {
             TL_stories.TL_stories_incrementStoryViews req = new TL_stories.TL_stories_incrementStoryViews();
             req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
             req.id.add(storyId);
-            // JG: archive/pinned story view counter is another outbound seen path.
             if (!org.telegram.messenger.JgStoryPrivacy.suppress(currentAccount, req)) {
                 ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {});
             }
@@ -3888,7 +3886,7 @@ public class StoriesController {
                     TL_stories.TL_stories_stories stories = (TL_stories.TL_stories_stories) response;
                     for (int i = 0; i < stories.stories.size(); ++i) {
                         TL_stories.StoryItem storyItem = stories.stories.get(i);
-                        org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, storyItem); // JG: profile/archive responses.
+                        org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, storyItem);
                         newMessageObjects.add(toMessageObject(storyItem, stories));
                     }
                     AndroidUtilities.runOnUIThread(() -> {

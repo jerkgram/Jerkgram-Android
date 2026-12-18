@@ -5,7 +5,6 @@
   inspection is allowed. Documented commands are for developers to run themselves.
 - Keep the existing Telegram architecture and Jerkgram features and settings.
 - APK module: `TMessagesProj_AppStandalone`; shared source: `TMessagesProj`.
-- Mark Jerkgram Java changes with `// JG:`.
 - Never commit API credentials, restored BuildVars.java, service configuration,
   private signing keys, `.cloud/`, `.local/`, device logs or APKs.
 - Preserve the official signing-certificate pin. Self-builds use a separate

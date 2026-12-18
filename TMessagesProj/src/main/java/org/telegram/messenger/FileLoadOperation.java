@@ -228,7 +228,7 @@ public class FileLoadOperation {
     private byte[] key;
     private byte[] iv;
     private int currentDownloadChunkSize;
-    private int jgStockRequests; // JG: preserve native fallback and streaming parameters.
+    private int jgStockRequests;
     private long jgPolicyChecked;
     private int currentMaxDownloadRequests;
     private int requestsCount;
@@ -862,8 +862,6 @@ public class FileLoadOperation {
             downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
             int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
             currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
-            // JG: preload-to-download transitions can replace the native budget.
-            // Restoring streaming/standard mode must use this fresh baseline.
             jgStockRequests = currentMaxDownloadRequests;
             jgPolicyChecked = 0;
         }
@@ -2308,7 +2306,6 @@ public class FileLoadOperation {
         if (state == stateCancelling) {
             state = stateDownloading;
         }
-        // JG: adapt at most once a second, only for ordinary large-file transfers.
         long jgPolicyNow = android.os.SystemClock.elapsedRealtime();
         boolean jgStreaming = isStream || streamPriorityStartOffset != 0 || streamListeners != null && !streamListeners.isEmpty();
         if (!forceSmallChunk && jgStreaming && jgStockRequests > 0) currentMaxDownloadRequests = jgStockRequests;

@@ -4,7 +4,6 @@ import org.telegram.tgnet.TLRPC;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-/** JG: apply translations to a detached TL owner, preserving UTF-16 entities and literal tokens. */
 public final class JgTranslationLayout {
     public interface Translator { String translate(String text) throws Exception; }
     public static TLRPC.TL_textWithEntities apply(TLRPC.TL_textWithEntities source, Translator translator) throws Exception {

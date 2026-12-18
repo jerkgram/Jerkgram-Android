@@ -20,7 +20,6 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 
 import java.util.ArrayList;
 
-// JG: independent switches, bound to this fragment's account, with no invented master gate.
 public class JgGhostSettingsFragment extends BaseFragment {
     private UniversalRecyclerView listView;
     private static final int[] LABELS = {

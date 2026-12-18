@@ -182,7 +182,7 @@ class ContactsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactor
 
                 TLRPC.Dialog dialog = dialogs.get(id);
 
-                int jgUnread=dialog==null?0:JgFiltering.unread(accountInstance.getCurrentAccount(),dialog.id,0,dialog.unread_count); // JG
+                int jgUnread=dialog==null?0:JgFiltering.unread(accountInstance.getCurrentAccount(),dialog.id,0,dialog.unread_count);
         if (jgUnread > 0) {
                     String count;
                     if (jgUnread > 99) {
@@ -241,7 +241,7 @@ class ContactsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactor
         accountInstance.getMessagesController().putUsers(users, true);
         accountInstance.getMessagesController().putChats(chats, true);
         int jgAccount=accountInstance.getCurrentAccount();
-        JgFiltering.load(jgAccount); // JG: do not expose cold widgets before policy hydration.
+        JgFiltering.load(jgAccount);
         dids.removeIf(did -> !JgFiltering.ready(jgAccount) || JgFiltering.chatHidden(jgAccount,did));
     }
 }

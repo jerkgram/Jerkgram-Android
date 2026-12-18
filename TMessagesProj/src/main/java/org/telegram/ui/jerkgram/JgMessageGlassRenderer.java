@@ -1,6 +1,8 @@
 package org.telegram.ui.jerkgram;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -17,25 +19,32 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
+import org.telegram.messenger.JgPerformance;
 import org.telegram.utils.glass.source.GlassSource;
+import org.telegram.utils.glass.source.GlassSourceBitmap;
 
-// JG: owned by a CELL, never by Telegram's shared MessageDrawable. Recording another
-// message into a shared RenderNode would replace earlier bubbles in the same frame.
 public final class JgMessageGlassRenderer {
     private Api31 gpu;
 
     public boolean draw(Canvas canvas, Path shape, Rect bounds, Paint nativeFill,
                         boolean dark, boolean ghost, boolean selected, boolean outgoing, int color,
                         GlassSource wallpaper, int originY, float radius) {
-        if (Build.VERSION.SDK_INT < 31 || !canvas.isHardwareAccelerated() || wallpaper == null
-                || !SharedConfig.chatBlurEnabled() || bounds.isEmpty()) return false;
-        // JG: existing cells must honor a runtime energy/effects toggle without waiting for recycling.
-        boolean allowLiquid = Build.VERSION.SDK_INT >= 33 && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
-        if (gpu != null && (gpu.liquid != null) != allowLiquid) release();
-        if (gpu == null) gpu = new Api31(allowLiquid);
-        gpu.draw(canvas, shape, bounds, nativeFill.getAlpha(), dark, ghost, selected, outgoing,
+        if (!canvas.isHardwareAccelerated()) return false;
+        int quality = JgPerformance.tier();
+        if (quality >= JgPerformance.LOW || Build.VERSION.SDK_INT < 31 || wallpaper == null
+                || !SharedConfig.chatBlurEnabled() || bounds.isEmpty()
+                || bounds.width() > canvas.getMaximumBitmapWidth() || bounds.height() > canvas.getMaximumBitmapHeight()
+                || (long) bounds.width() * bounds.height() > (quality == JgPerformance.HIGH ? 4194304 : 1048576)) {
+            release();
+            return false;
+        }
+        boolean allowLiquid = quality == JgPerformance.HIGH && Build.VERSION.SDK_INT >= 33
+                && LiquidGlassEffect.supported() && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        int scale = JgPerformance.downsample();
+        if (gpu != null && ((gpu.liquid != null) != allowLiquid || gpu.scale != scale)) release();
+        if (gpu == null) gpu = new Api31(allowLiquid, scale);
+        return gpu.draw(canvas, shape, bounds, nativeFill.getAlpha(), dark, ghost, selected,
                 color, wallpaper, originY, radius);
-        return true;
     }
 
     public void release() {
@@ -46,87 +55,139 @@ public final class JgMessageGlassRenderer {
     @RequiresApi(31)
     private static final class Api31 {
         private final RenderNode background = new RenderNode("JgBubbleWallpaper");
-        private final RenderNode surface = new RenderNode("JgBubbleGlass");
-        private final LiquidGlassEffect liquid;
+        private final RenderNode surface;
+        private LiquidGlassEffect liquid;
         private final Paint overlay = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix lastMatrix = new Matrix();
+        private Bitmap lastBitmap;
+        private int lastGeneration, lastX, lastY, lastWidth, lastHeight;
+        private boolean lastDark;
         private float blurRadius;
-        // JG: only the blurred backdrop is downsampled; shape, text and refraction keep native coordinates.
-        private static final int BACKDROP_SCALE = 4;
-        private int surfaceWidth, surfaceHeight, surfaceTint;
-        private boolean surfaceRecorded;
+        private final int scale;
+        private int surfaceWidth, surfaceHeight, surfaceStep;
 
-        Api31(boolean allowLiquid) {
-            liquid = allowLiquid ? new LiquidGlassEffect(surface) : null;
+        Api31(boolean allowLiquid, int scale) {
+            this.scale = scale;
+            surface = allowLiquid ? new RenderNode("JgBubbleGlass") : null;
+            liquid = allowLiquid ? LiquidGlassEffect.create(surface) : null;
         }
 
-        void draw(Canvas canvas, Path shape, Rect bounds, int alpha, boolean dark, boolean ghost,
-                  boolean selected, boolean outgoing, int nativeColor, GlassSource wallpaper,
-                  int originY, float radius) {
-            int width = bounds.width(), height = bounds.height();
-            // JG: both themes use the restored day renderer; only the material palette changes.
-            float nextBlur = AndroidUtilities.dpf2(10);
-            if (blurRadius != nextBlur) {
-                blurRadius = nextBlur;
-                background.setRenderEffect(RenderEffect.createBlurEffect(nextBlur / BACKDROP_SCALE, nextBlur / BACKDROP_SCALE, Shader.TileMode.CLAMP));
-            }
-            int backdropWidth = (width + BACKDROP_SCALE - 1) / BACKDROP_SCALE;
-            int backdropHeight = (height + BACKDROP_SCALE - 1) / BACKDROP_SCALE;
-            background.setPosition(0, 0, backdropWidth, backdropHeight);
-            surface.setPosition(0, 0, width, height);
-            Canvas recording = background.beginRecording(backdropWidth, backdropHeight);
-            try {
-                recording.drawColor(dark ? 0xff11110b : 0xffeeeef4);
-                recording.scale(1f / BACKDROP_SCALE, 1f / BACKDROP_SCALE);
-                recording.translate(-bounds.left, -bounds.top - originY);
-                wallpaper.draw(recording, bounds.left, bounds.top + originY,
-                        bounds.right, bounds.bottom + originY);
-            } finally {
-                background.endRecording();
-            }
-            // JG: graphite remains visible over black wallpaper; retained messages stay darker.
-            // Keep the same recipe in the direct album path; day stays unchanged.
+        boolean draw(Canvas canvas, Path shape, Rect bounds, int alpha, boolean dark, boolean ghost,
+                     boolean selected, int nativeColor, GlassSource wallpaper, int originY, float radius) {
+            if (alpha == 0) return true;
             int material = dark ? (ghost ? 0xff20232a : 0xff353a46) : ColorUtils.blendARGB(nativeColor, Color.WHITE, .60f);
             if (ghost && !dark) material = ColorUtils.blendARGB(material, Color.BLACK, .24f);
-            int baseAlpha = selected ? 196 : 176;
-            int tint = ColorUtils.setAlphaComponent(material, dark ? Math.min(255, Math.max(176, JgAppearance.panelAlpha()) + (selected ? 20 : 0) + (ghost ? 48 : 0))
-                    : Math.max(baseAlpha, JgAppearance.panelAlpha()));
+            int opacity = Math.max(176, JgAppearance.panelAlpha());
+            if (dark) {
+                opacity = Math.min(255, opacity + (selected ? 20 : 0) + (ghost ? 48 : 0));
+            } else if (selected) {
+                opacity = Math.max(196, opacity);
+            }
+            int tintAlpha = (opacity * alpha + 127) / 255;
+            if (tintAlpha < alpha) {
+                float backdropAlpha = (alpha - tintAlpha) / (255f - tintAlpha);
+                if (!drawBackdrop(canvas, shape, bounds, backdropAlpha, dark, wallpaper, originY, radius)) {
+                    return false;
+                }
+            }
+            overlay.setColor(ColorUtils.setAlphaComponent(material, tintAlpha));
+            canvas.drawPath(shape, overlay);
+            return true;
+        }
+
+        private boolean drawBackdrop(Canvas canvas, Path shape, Rect bounds, float alpha, boolean dark,
+                                     GlassSource wallpaper, int originY, float radius) {
+            int width = bounds.width(), height = bounds.height();
+            GlassSourceBitmap source = wallpaper instanceof GlassSourceBitmap ? (GlassSourceBitmap) wallpaper : null;
+            Bitmap bitmap = source == null ? null : source.getBitmap();
+            if (source != null && (bitmap == null || bitmap.isRecycled())) return false;
+            final int generation = bitmap == null ? 0 : bitmap.getGenerationId();
+            final int x = bounds.left, y = bounds.top + originY;
+            float nextBlur = source != null && source.isPreBlurred() ? 0 : AndroidUtilities.dpf2(10);
+            if (blurRadius != nextBlur) {
+                background.setRenderEffect(nextBlur == 0 ? null
+                        : RenderEffect.createBlurEffect(nextBlur / scale, nextBlur / scale, Shader.TileMode.CLAMP));
+                blurRadius = nextBlur;
+            }
+            if (bitmap == null || lastBitmap != bitmap || generation != lastGeneration
+                    || x != lastX || y != lastY || width != lastWidth || height != lastHeight
+                    || dark != lastDark || !background.hasDisplayList() || !lastMatrix.equals(source.getMatrix())) {
+                int backdropWidth = (width + scale - 1) / scale;
+                int backdropHeight = (height + scale - 1) / scale;
+                lastBitmap = null;
+                background.setPosition(0, 0, backdropWidth, backdropHeight);
+                Canvas recording = background.beginRecording(backdropWidth, backdropHeight);
+                try {
+                    recording.drawColor(dark ? 0xff11110b : 0xffeeeef4);
+                    recording.scale(1f / scale, 1f / scale);
+                    recording.translate(-x, -y);
+                    wallpaper.draw(recording, x, y, x + width, y + height);
+                } finally {
+                    background.endRecording();
+                }
+                if (!background.hasDisplayList()) return false;
+                if (bitmap != null) {
+                    lastMatrix.set(source.getMatrix());
+                    lastGeneration = generation;
+                    lastX = x;
+                    lastY = y;
+                    lastWidth = width;
+                    lastHeight = height;
+                    lastDark = dark;
+                    lastBitmap = bitmap;
+                }
+            }
+
+            final long area = (long) width * height;
+            final int step = area <= 262144 ? 1 : area <= 1048576 ? 2 : 4;
             if (liquid != null) {
                 liquid.update(width, height, 0, 0, radius, radius, radius, radius,
-                        Math.min(AndroidUtilities.dpf2(9), Math.min(width, height) / 5f), .75f, 1.5f, tint, 0, 0, 1);
+                        Math.min(AndroidUtilities.dpf2(9), Math.min(width, height) / 5f), .75f, 1.5f, Color.TRANSPARENT, 0, 0, step);
+                if (!LiquidGlassEffect.supported()) {
+                    liquid = null;
+                    surface.setRenderEffect(null);
+                    surface.discardDisplayList();
+                }
             }
-            // JG: parent display lists retain the child RenderNode, not a snapshot of its pixels.
-            // Re-recording the live wallpaper above updates it without re-recording this wrapper.
-            if (!surfaceRecorded || surfaceWidth != width || surfaceHeight != height || surfaceTint != tint) {
-                recording = surface.beginRecording(width, height);
+            if (liquid != null && (!surface.hasDisplayList() || surfaceWidth != width
+                    || surfaceHeight != height || surfaceStep != step)) {
+                int w = (width + step - 1) / step, h = (height + step - 1) / step;
+                surface.setPosition(0, 0, w, h);
+                Canvas recording = surface.beginRecording(w, h);
                 try {
-                    int saveBackground = recording.save();
-                    recording.scale(BACKDROP_SCALE, BACKDROP_SCALE);
+                    recording.scale((float) scale / step, (float) scale / step);
                     recording.drawRenderNode(background);
-                    recording.restoreToCount(saveBackground);
-                    if (liquid == null) {
-                        overlay.setColor(tint);
-                        recording.drawRect(0, 0, width, height, overlay);
-                    }
                 } finally {
                     surface.endRecording();
                 }
-                surfaceWidth = width; surfaceHeight = height; surfaceTint = tint;
-                surfaceRecorded = true;
+                if (!surface.hasDisplayList()) return false;
+                surfaceWidth = width;
+                surfaceHeight = height;
+                surfaceStep = step;
             }
-            surface.setAlpha(alpha / 255f);
+            RenderNode output = liquid != null ? surface : background;
+            int outputScale = liquid != null ? step : scale;
+            output.setAlpha(alpha);
             int save = canvas.save();
             try {
                 canvas.clipPath(shape); // Keep native tails, album corners and transition masks.
                 canvas.translate(bounds.left, bounds.top);
-                canvas.drawRenderNode(surface);
+                if (outputScale != 1) canvas.scale(outputScale, outputScale);
+                canvas.drawRenderNode(output);
             } finally {
                 canvas.restoreToCount(save);
             }
+            return true;
         }
 
         void release() {
+            lastBitmap = null;
+            if (surface != null) {
+                surface.setRenderEffect(null);
+                surface.discardDisplayList();
+            }
+            background.setRenderEffect(null);
             background.discardDisplayList();
-            surface.discardDisplayList();
         }
     }
 }

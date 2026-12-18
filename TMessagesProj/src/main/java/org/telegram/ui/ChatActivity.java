@@ -195,11 +195,8 @@ import org.telegram.messenger.SecretChatHelper;
 import org.telegram.messenger.JgSettingsStore;
 import org.telegram.messenger.JgDeletedCapture;
 import org.telegram.messenger.JgDeletedMessagesStore;
-// JG: prepared native ghost media.
 import org.telegram.messenger.JgGhostMedia;
-// JG: keep missing-file round ghosts on the preview path.
 import org.telegram.messenger.JgGhostRound;
-// JG: opacity for the direct-canvas transition path.
 import org.telegram.messenger.JgGhostStyle;
 import org.telegram.messenger.JgLog;
 import org.telegram.messenger.SendMessagesHelper;
@@ -944,7 +941,7 @@ public class ChatActivity extends BaseFragment implements
     private boolean loading = true;
     private boolean firstLoading = true;
     private boolean chatWasReset;
-    private long jgHistoryGeneration; // JG: reject queued restores after history reset/jump.
+    private long jgHistoryGeneration;
     private boolean firstUnreadSent;
     private int loadsCount;
     private int last_message_id = 0;
@@ -1286,7 +1283,6 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_COPY_LINK = 22;
     private final static int OPTION_JG_PROTECTED_SAVE = 9101;
     private final static int OPTION_JG_PROTECTED_SHARE = 9102;
-    // JG: bounded pages; native entity rendering preserves formatting and captions.
     private void jgShowEditHistory(long did, int mid, int offset) {
         org.telegram.messenger.JgEditHistory.load(currentAccount, did, mid, offset, rows -> {
             if (getParentActivity() == null || isFinished) return;
@@ -1310,9 +1306,9 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private final static int OPTION_JG_REOPEN_MEDIA = 9103;
-    private final static int OPTION_JG_FILTER = 9105; // JG
-    private final static int OPTION_JG_EDIT_HISTORY = 9104; // JG
-    private final static int OPTION_JG_TIMESTAMP_INFO = 9106; // JG
+    private final static int OPTION_JG_FILTER = 9105;
+    private final static int OPTION_JG_EDIT_HISTORY = 9104;
+    private final static int OPTION_JG_TIMESTAMP_INFO = 9106;
     public final static int OPTION_REPORT_CHAT = 23;
     public final static int OPTION_CANCEL_SENDING = 24;
     public final static int OPTION_UNVOTE = 25;
@@ -1730,7 +1726,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int chat_menu_search = -1;
     private final static int chat_menu_options = -2;
     private final static int clear_history = 15;
-    private static final int jg_export_chat = 9147; // JG: explicit local export, no account-global action.
+    private static final int jg_export_chat = 9147;
     private final static int delete_chat = 16;
     private final static int share_contact = 17;
     private final static int mute = 18;
@@ -2653,7 +2649,7 @@ public class ChatActivity extends BaseFragment implements
             recommendedAdditionalSizeY = Math.max(0, dp(48) - Math.min(AndroidUtilities.navigationBarHeight, AndroidUtilities.statusBarHeight));
 
             glassBackgroundSourceFrostedRenderNode = new GlassSourceRenderNode(navbarContentSourceWallpaper);
-            glassBackgroundSourceFrostedRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_FROSTED_GLASS);
+            glassBackgroundSourceFrostedRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_FROSTED_GLASS, true);
             glassBackgroundSourceFrostedRenderNode.setUnderSource(navbarContentSourceWallpaper);
 
             glassBackgroundDrawableFactoryFrosted = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceFrostedRenderNode);
@@ -2661,7 +2657,7 @@ public class ChatActivity extends BaseFragment implements
 
             if (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
                 glassBackgroundSourceRenderNode = new GlassSourceRenderNode(navbarContentSourceWallpaper);
-                glassBackgroundSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
+                glassBackgroundSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS, true);
                 glassBackgroundSourceRenderNode.setUnderSource(navbarContentSourceWallpaper);
                 glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode);
                 glassBackgroundDrawableFactory.setLiquidGlassEffectAllowed(true);
@@ -2691,7 +2687,6 @@ public class ChatActivity extends BaseFragment implements
         scrimBlur3Factory.setLinkedDrawablesRef(glassAttachedDrawables);
     }
 
-    // JG: ready observer follows feature state and fragment lifetime; OFF removes it.
     private boolean jgMediaReadyObserved;
     private void jgObserveMediaReady(boolean enabled) {
         if (jgMediaReadyObserved == enabled) return;
@@ -2822,8 +2817,6 @@ public class ChatActivity extends BaseFragment implements
                 isSubscriberSuggestions = !ChatObject.canManageMonoForum(currentAccount, currentChat);
             }
             dialog_id = -chatId;
-            // JG: a retained forbidden channel opens from the local cache, not a
-            // short-poll whose CHANNEL_PRIVATE failure can close the screen.
             if (ChatObject.isChannel(currentChat) && !(ChatObject.isNotInChat(currentChat)
                     && JgSettingsStore.deletedMessagesEnabled(currentAccount)
                     && getMessagesController().dialogs_dict.get(dialog_id) != null)) {
@@ -2946,10 +2939,10 @@ public class ChatActivity extends BaseFragment implements
 
         observersGroup = getNotificationCenter().createObserversGroup(this);
         observersGroup.addGlobal(NotificationCenter.jgFilteringChanged);
-        observersGroup.addGlobal(NotificationCenter.jgProtectedChatChanged); // JG
-        observersGroup.addGlobal(NotificationCenter.jgFilteredMentionsLoaded); // JG
+        observersGroup.addGlobal(NotificationCenter.jgProtectedChatChanged);
+        observersGroup.addGlobal(NotificationCenter.jgFilteredMentionsLoaded);
         observersGroup.addGlobal(NotificationCenter.jgLocalPremiumChanged);
-        observersGroup.addGlobal(NotificationCenter.jgAppearanceChanged); // JG: runtime glass policy.
+        observersGroup.addGlobal(NotificationCenter.jgAppearanceChanged);
 
         getNotificationCenter().addPostponeNotificationsCallback(postponeNotificationsWhileLoadingCallback);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.closeChats);
@@ -3005,7 +2998,7 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.messagesDidLoad)
             .add(NotificationCenter.loadingMessagesFailed)
             .add(NotificationCenter.didUpdateConnectionState)
-            .add(NotificationCenter.jgTimestampSettingsChanged) // JG
+            .add(NotificationCenter.jgTimestampSettingsChanged)
             .add(NotificationCenter.updateInterfaces)
             .add(NotificationCenter.updateDefaultSendAsPeer)
             .add(NotificationCenter.userIsPremiumBlockedUpadted)
@@ -3304,7 +3297,8 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void resetForReload() {
-        jgHistoryGeneration++; // JG: invalidate asynchronous local restores too.
+        jgHistoryGeneration++;
+        for (JgArchiveRead read : jgArchiveReads) if (read != null) read.cancelled = true;
         getConnectionsManager().cancelRequestsForGuid(classGuid);
         getMessagesStorage().cancelTasksForGuid(classGuid);
         classGuid = ConnectionsManager.generateClassGuid();
@@ -3352,7 +3346,7 @@ public class ChatActivity extends BaseFragment implements
     public void firstLoadMessages() {
         if(!org.telegram.messenger.JgFiltering.ready(currentAccount)) {
             org.telegram.messenger.JgFiltering.load(currentAccount);
-            return; // JG: the policy event resumes this native load without a UI disk read.
+            return;
         }
         if (firstMessagesLoaded) {
             return;
@@ -3459,6 +3453,9 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        AndroidUtilities.cancelRunOnUIThread(checkTranslationRunnable);
+        translationCheckPending = false;
+        fullTranslationCheck = false;
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
@@ -4435,16 +4432,15 @@ public class ChatActivity extends BaseFragment implements
             }
             createTopicsPanelItem(menu);
             headerItem = menu.addItem(chat_menu_options, otherIcon);
-            // JG: keep explicit export in the first visible rows, including long channel menus.
             if (chatMode == MODE_DEFAULT) {
                 headerItem.lazilyAddSubItem(jg_export_chat, R.drawable.msg_download, LocaleController.getString(R.string.JgExportChat));
             }
-            headerItem.lazilyAddSubItem(9917,R.drawable.msg_retry,LocaleController.getString(R.string.JgFilterMore)); // JG
+            headerItem.lazilyAddSubItem(9917,R.drawable.msg_retry,LocaleController.getString(R.string.JgFilterMore));
             updateTopicsPanelItem();
             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
                 @Override
                 public void onShowSubMenu() {
-                    headerItem.setSubItemShown(9917,jgFilterPageBudget<=0); // JG: explicit continuation at the cap.
+                    headerItem.setSubItemShown(9917,jgFilterPageBudget<=0);
                     updateScrimSourceBitmap();
                 }
 
@@ -5832,7 +5828,6 @@ public class ChatActivity extends BaseFragment implements
                         float alpha = cell.shouldDrawAlphaLayer() ? cell.getAlpha() : 1f;
                         float canvasOffsetX = cell.getLeft() + cell.getNonAnimationTranslationX(false);
                         float canvasOffsetY = cell.getY() + cell.getPaddingTop();
-                        // JG: contain caption clipping/transforms on the shared album canvas.
                         final int captionSaveCount = canvas.save();
                         MessageObject.GroupedMessages groupedMessages = cell.getCurrentMessagesGroup();
                         if (groupedMessages != null && groupedMessages.transitionParams.backgroundChangeBounds) {
@@ -6152,6 +6147,12 @@ public class ChatActivity extends BaseFragment implements
                         }
 
                         boolean useScale = group.transitionParams.cell.getScaleX() != 1f || group.transitionParams.cell.getScaleY() != 1f;
+                        if (positionF != null && !useScale && !group.transitionParams.backgroundChangeBounds
+                                && !positionF.intersects(l - dp(4), t - dp(4), r + dp(4), b + dp(4))) {
+                            if (group != scrimGroup) group.transitionParams.cell = null;
+                            group.transitionParams.drawCaptionLayout = group.hasCaption;
+                            continue;
+                        }
                         if (useScale) {
                             canvas.save();
                             canvas.scale(group.transitionParams.cell.getScaleX(), group.transitionParams.cell.getScaleY(), l + (r - l) / 2, t + (b - t) / 2);
@@ -6281,7 +6282,6 @@ public class ChatActivity extends BaseFragment implements
                     if (cell != null && cell.transitionParams.needsStopClipping) {
                         canvas.save();
                         canvas.translate(cell.getX(), cell.getY());
-                        // JG: direct draw skips View alpha; helper wraps only ghost content.
                         JgGhostStyle.drawManual(cell, canvas);
                         canvas.restore();
                         result = cell.transitionParams.animateChange;
@@ -11387,7 +11387,7 @@ public class ChatActivity extends BaseFragment implements
         if (cell instanceof ChatMessageCell) {
             final ChatMessageCell messageCell = (ChatMessageCell) cell;
             final TLRPC.MessagePeerReaction reaction = org.telegram.messenger.JgFiltering.visibleUnreadReaction(messageCell.getMessageObject());
-            if(reaction==null)return; // JG: no animation or read side-effect for a hidden actor.
+            if(reaction==null)return;
             if (reaction != null && (messageCell.reactionsLayoutInBubble.hasUnreadReactions || reaction.big)) {
                 ReactionsEffectOverlay.show(ChatActivity.this, null, cell, null,0, 0, ReactionsLayoutInBubble.VisibleReaction.fromTL(reaction.reaction), currentAccount, reaction.big ? ReactionsEffectOverlay.LONG_ANIMATION : ReactionsEffectOverlay.SHORT_ANIMATION);
                 ReactionsEffectOverlay.startAnimation();
@@ -11396,7 +11396,7 @@ public class ChatActivity extends BaseFragment implements
         } else if (cell instanceof ChatActionCell) {
             final ChatActionCell actionCell = (ChatActionCell) cell;
             final TLRPC.MessagePeerReaction reaction = org.telegram.messenger.JgFiltering.visibleUnreadReaction(actionCell.getMessageObject());
-            if(reaction==null)return; // JG
+            if(reaction==null)return;
             if (reaction != null && (actionCell.reactionsLayoutInBubble.hasUnreadReactions || reaction.big)) {
                 ReactionsEffectOverlay.show(ChatActivity.this, null, cell, null,0, 0, ReactionsLayoutInBubble.VisibleReaction.fromTL(reaction.reaction), currentAccount, reaction.big ? ReactionsEffectOverlay.LONG_ANIMATION : ReactionsEffectOverlay.SHORT_ANIMATION);
                 ReactionsEffectOverlay.startAnimation();
@@ -11642,7 +11642,7 @@ public class ChatActivity extends BaseFragment implements
         if (getParentActivity() == null) {
             return;
         }
-        int jgVisibleReactions=org.telegram.messenger.JgFilteredMentions.reactions(currentAccount,dialog_id,getTopicId(),reactionsMentionCount).count; // JG
+        int jgVisibleReactions=org.telegram.messenger.JgFilteredMentions.reactions(currentAccount,dialog_id,getTopicId(),reactionsMentionCount).count;
         boolean visible = jgVisibleReactions > 0 && (chatMode == 0 || chatMode == MODE_SUGGESTIONS);
         sideControlsButtonsLayout.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_REACTIONS, visible, animated);
         sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_REACTIONS, jgVisibleReactions, animated);
@@ -12982,7 +12982,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void openForward(boolean fromActionBar) {
-        // JG: permit the account's explicit local-copy forwarding path from selection too.
         boolean jgForward = org.telegram.messenger.JgProtectedContent.enabled(currentAccount,dialog_id,
                 org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_FORWARD);
         if ((isPeerNoForwards() || hasSelectedNoforwardsMessage()) && !jgForward) {
@@ -14604,7 +14603,6 @@ public class ChatActivity extends BaseFragment implements
         return contentView.getKeyboardHeight() > AndroidUtilities.dp(20);
     }
 
-    // JG: remove only loaded UI objects; native storage and capture remain untouched.
     private void jgPruneFilteredRows() { jgPruneFilteredRows(null); }
     private void jgPruneFilteredRows(MessageObject forced) {
         boolean changed=false;
@@ -14633,7 +14631,7 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    private int jgFilterPageBudget = 4; // JG: cap automatic traversal through fully hidden pages.
+    private int jgFilterPageBudget = 4;
     private void checkScrollForLoad(boolean scroll) {
         if (jgFilterPageBudget <= 0) return;
         if (chatLayoutManager == null || paused || chatAdapter.isFrozen || waitingForGetDifference) {
@@ -15667,7 +15665,6 @@ public class ChatActivity extends BaseFragment implements
         return (JgDeletedReply.isDeletedQuote(currentAccount, loaded) || JgDeletedMediaReply.isDeletedMedia(currentAccount, loaded) || JgDeletedStructuredReply.isDeleted(currentAccount, loaded)) ? loaded : selection;
     }
 
-    // JG: use the same ProfileActivity and real peer ID as stock Telegram mentions.
     private void jgBindDeletedReplyAuthor(SimpleTextView view, MessageObject source) {
         if (view == null) return;
         view.setOnClickListener(null);
@@ -15712,7 +15709,6 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
 
-        // JG: native drafts may supply a separate object for the same already loaded retained text.
         MessageObject messageObjectToReply = jgLoadedDeletedReply(show, replySelection);
         chatActivityEnterView.setSuggestionButtonVisible(!show && ChatObject.isMonoForum(currentChat), animated);
 
@@ -15759,7 +15755,6 @@ public class ChatActivity extends BaseFragment implements
                 final ImageView replyIconImageView = replyLayout.current().icon;
                 final BackupImageView replyImageView = replyLayout.current().image;
                 final SimpleTextView replyNameTextView = replyLayout.current().name;
-                // JG: a recycled reply/edit/link panel must not keep a deleted-author profile action.
                 replyNameTextView.setOnClickListener(null);
                 replyNameTextView.setClickable(false);
                 final SimpleTextView replyObjectTextView = replyLayout.current().obj;
@@ -15939,7 +15934,6 @@ public class ChatActivity extends BaseFragment implements
                 final ImageView replyIconImageView = replyLayout.current().icon;
                 final BackupImageView replyImageView = replyLayout.current().image;
                 final SimpleTextView replyNameTextView = replyLayout.current().name;
-                // JG: a recycled reply/edit/link panel must not keep a deleted-author profile action.
                 replyNameTextView.setOnClickListener(null);
                 replyNameTextView.setClickable(false);
                 final SimpleTextView replyObjectTextView = replyLayout.current().obj;
@@ -16138,7 +16132,6 @@ public class ChatActivity extends BaseFragment implements
                 final ImageView replyIconImageView = replyLayout.current().icon;
                 final BackupImageView replyImageView = replyLayout.current().image;
                 final SimpleTextView replyNameTextView = replyLayout.current().name;
-                // JG: a recycled reply/edit/link panel must not keep a deleted-author profile action.
                 replyNameTextView.setOnClickListener(null);
                 replyNameTextView.setClickable(false);
                 final SimpleTextView replyObjectTextView = replyLayout.current().obj;
@@ -16325,7 +16318,6 @@ public class ChatActivity extends BaseFragment implements
                 final ImageView replyIconImageView = replyLayout.current().icon;
                 final BackupImageView replyImageView = replyLayout.current().image;
                 final SimpleTextView replyNameTextView = replyLayout.current().name;
-                // JG: a recycled reply/edit/link panel must not keep a deleted-author profile action.
                 replyNameTextView.setOnClickListener(null);
                 replyNameTextView.setClickable(false);
                 final SimpleTextView replyObjectTextView = replyLayout.current().obj;
@@ -16372,7 +16364,6 @@ public class ChatActivity extends BaseFragment implements
                 final ImageView replyIconImageView = replyLayout.current().icon;
                 final BackupImageView replyImageView = replyLayout.current().image;
                 final SimpleTextView replyNameTextView = replyLayout.current().name;
-                // JG: a recycled reply/edit/link panel must not keep a deleted-author profile action.
                 replyNameTextView.setOnClickListener(null);
                 replyNameTextView.setClickable(false);
                 final SimpleTextView replyObjectTextView = replyLayout.current().obj;
@@ -16420,7 +16411,6 @@ public class ChatActivity extends BaseFragment implements
             final ImageView replyIconImageView = replyLayout.current().icon;
             final BackupImageView replyImageView = replyLayout.current().image;
             final SimpleTextView replyNameTextView = replyLayout.current().name;
-            // JG: a recycled reply/edit/link panel must not keep a deleted-author profile action.
             replyNameTextView.setOnClickListener(null);
             replyNameTextView.setClickable(false);
             final SimpleTextView replyObjectTextView = replyLayout.current().obj;
@@ -16586,7 +16576,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private Runnable sendSecretMessageRead(MessageObject messageObject, boolean readNow) {
-        // JG: copy admission precedes native consumed/timer lifecycle; raw semantic flags stay stock.
         org.telegram.messenger.JgRetainedMedia.beforeView(messageObject);
         if (messageObject == null || messageObject.isOut() || !messageObject.isSecretMedia() || messageObject.messageOwner.destroyTime != 0 || messageObject.messageOwner.ttl <= 0) {
             return null;
@@ -16618,7 +16607,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    // JG: restore only loaded rows; archive I/O is asynchronous and remains account scoped.
     private void jgRestoreRetainedRow(MessageObject source) {
         if(source==null||source.jgRetainedView||source.getId()==0
                 ||source.getId()<0&&!DialogObject.isEncryptedDialog(source.getDialogId())
@@ -16630,7 +16618,6 @@ public class ChatActivity extends BaseFragment implements
             int index=source.getDialogId()==dialog_id?0:source.getDialogId()==mergeDialogId?1:-1;
             if(index<0||messagesDict[index].get(source.getId())!=source)return;
             ArrayList<MessageObject> replacement=new ArrayList<>();replacement.add(entry.chatObject());
-            // JG: updateMessages only redraws existing object identities; it does not replace rows.
             replaceMessageObjects(replacement,index,false);
         });
     }
@@ -16639,9 +16626,6 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null || messageObject.isOut() || !messageObject.isSecretMedia() || messageObject.messageOwner.ttl != 0x7FFFFFFF) {
             return null;
         }
-        // JG: the server-side consumed state was already sent by sendSecretMessageRead(). When
-        // retention/reopen are enabled, keep the native blurred card and its durable DB row. The
-        // separately retained file remains the only source used by subsequent opens.
         if (org.telegram.messenger.JgProtectedContent.preserveEphemeral(currentAccount)) {
             return () -> {
                 messageObject.messageOwner.media_unread = false;
@@ -16662,7 +16646,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void clearChatData(boolean full) {
-        jgHistoryGeneration++; // JG: outstanding ghost reads belong to the discarded history.
+        jgHistoryGeneration++;
         releaseNewsAnchor();
         if (newsPreviewShown) {
             newsPreviewShown = false;
@@ -18158,7 +18142,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void scrollToMessageId(int id, int fromMessageId, boolean select, int loadIndex, boolean forceScroll, int forcePinnedMessageId, Integer taskId, byte[] pollOptionId, Runnable inCaseLoading) {
-        // JG: do not navigate to a loaded hidden target.
         MessageObject jgTarget=messagesDict[loadIndex==1?1:0].get(id);
         if(org.telegram.messenger.JgFiltering.hidden(jgTarget))return;
         if (waitingForGetDifference) {
@@ -18417,7 +18400,6 @@ public class ChatActivity extends BaseFragment implements
         contentView.invalidate();
     }
 
-    // JG: only confirmed visible unread mentions, without consuming any server mention.
     private int jgMentionCount() {
         return org.telegram.messenger.JgFilteredMentions.get(currentAccount,dialog_id,getTopicId(),newMentionsCount).count;
     }
@@ -18611,7 +18593,6 @@ public class ChatActivity extends BaseFragment implements
             shouldHaveLightNavigationBarIcons = navigationBarBrightness <= 0.9f;
 
             navbarContentSourceWallpaper.setSource(source);
-            // JG: only wallpaper replacement requires rerecording message backgrounds.
             if (chatListView != null) {
                 for (int i = 0; i < chatListView.getChildCount(); i++) chatListView.getChildAt(i).invalidate();
                 chatListView.invalidate();
@@ -18661,33 +18642,18 @@ public class ChatActivity extends BaseFragment implements
                     }
 
                     if (child instanceof ChatMessageCell) {
-                        blurCanvas.save();
-                        blurCanvas.translate(child.getX(), child.getY());
                         ChatMessageCell cell = (ChatMessageCell) child;
-                        if (cell.drawBackgroundInParent()) {
-                            blurCanvas.save();
-                            blurCanvas.translate(0, cell.starsPriceTopPadding);
-                            cell.drawBackgroundInternal(blurCanvas, true);
-                            blurCanvas.restore();
+                        if (cell.getCurrentMessagesGroup() != null && cell.drawBackgroundInParent()) {
+                            int save = blurCanvas.save();
+                            try {
+                                blurCanvas.translate(child.getX(), child.getY() + cell.starsPriceTopPadding);
+                                cell.drawBackgroundInternal(blurCanvas, true);
+                            } finally {
+                                blurCanvas.restoreToCount(save);
+                            }
                         }
-                        blurCanvas.restore();
-                        chatListView.drawChild(blurCanvas, child, drawingTime);
-                        if (cell.hasOutboundsContent()) {
-                            blurCanvas.save();
-                            blurCanvas.translate(cell.getX(), cell.getY());
-                            cell.drawOutboundsContent(blurCanvas);
-                            blurCanvas.restore();
-                        }
-                    } else if (child instanceof ChatActionCell) {
-                        ChatActionCell cell = (ChatActionCell) child;
-                        chatListView.drawChild(blurCanvas, child, drawingTime);
-                        blurCanvas.save();
-                        blurCanvas.translate(child.getX(), child.getY());
-                        cell.drawOutboundsContent(blurCanvas);
-                        blurCanvas.restore();
-                    } else {
-                        chatListView.drawChild(blurCanvas, child, drawingTime);
                     }
+                    chatListView.drawChild(blurCanvas, child, drawingTime);
                 }
                 chatListView.drawChatForegroundElements(blurCanvas, position);
             }
@@ -18700,8 +18666,7 @@ public class ChatActivity extends BaseFragment implements
 
         public void drawList(Canvas blurCanvas, RectF position) {
             tmpRectF2.set(position);
-            tmpRectF2.intersect(0, 0, getWidth(), getHeight());
-            if (tmpRectF2.isEmpty()) {
+            if (!tmpRectF2.intersect(0, 0, getWidth(), getHeight()) || tmpRectF2.isEmpty()) {
                 return;
             }
 
@@ -20348,7 +20313,6 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null) {
             return -1;
         }
-        // JG: retained native service actions use the regular service menu, including Reply.
         if (JgDeletedReply.isDeletedService(currentAccount, messageObject)) return 1;
         if (currentEncryptedChat == null) {
             if (messageObject.isEditing()) {
@@ -22002,16 +21966,15 @@ public class ChatActivity extends BaseFragment implements
                 showMentionDownButton(newMentionsCount>0,true);
                 updateReactionsMentionButton(true);
                 if(sideControlsButtonsLayout!=null)sideControlsButtonsLayout.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN,
-                    org.telegram.messenger.JgFiltering.unread(currentAccount,dialog_id,getTopicId(),newUnreadMessageCount),false); // JG
+                    org.telegram.messenger.JgFiltering.unread(currentAccount,dialog_id,getTopicId(),newUnreadMessageCount),false);
             }
             return;
         }
-        // JG: a bounded native history reload restores rows when rules are removed.
         if (id == NotificationCenter.jgFilteringChanged) {
             if (args.length == 0 || (Integer) args[0] != currentAccount || isFinished) return;
             showMentionDownButton(newMentionsCount>0,false);
             updateReactionsMentionButton(false);
-            if(org.telegram.messenger.JgFiltering.chatHidden(currentAccount,dialog_id)) {finishFragment();return;} // JG
+            if(org.telegram.messenger.JgFiltering.chatHidden(currentAccount,dialog_id)) {finishFragment();return;}
             if(!firstMessagesLoaded){firstLoadMessages();return;}
             savePositionForTopicChange(getTopicId());
             jgPruneFilteredRows();
@@ -22021,10 +21984,7 @@ public class ChatActivity extends BaseFragment implements
             firstLoadMessages();
             return;
         }
-        // JG: local capability changes rebind loaded rows without reloading chat history.
         if (id == NotificationCenter.jgTimestampSettingsChanged) {
-            // JG: time width is cached in the cell; rebind loaded messages once
-            // on preference change, including rows currently in RecyclerView's cache.
             for (MessageObject message : messages) message.forceUpdate = true;
             updateVisibleRows();
             if (avatarContainer != null) avatarContainer.updateSubtitle();
@@ -22032,7 +21992,6 @@ public class ChatActivity extends BaseFragment implements
         }
         if (id == NotificationCenter.jgLocalPremiumChanged) {
             if (args.length > 0 && (Integer) args[0] == currentAccount) {
-                // JG: immediately remove loaded and queued ads when local filtering changes.
                 if (getMessagesController().isSponsoredBlockedLocally()) {
                     ArrayList<MessageObject> ads = new ArrayList<>();
                     for (MessageObject message : messages) if (message.sponsoredId != null) ads.add(message);
@@ -22048,13 +22007,17 @@ public class ChatActivity extends BaseFragment implements
             }
             return;
         }
-        // JG: update existing GPU surfaces/visible rows; no history scan or rebind.
         if (id == NotificationCenter.jgAppearanceChanged) {
             for (BlurredBackgroundDrawable drawable : glassAttachedDrawables) drawable.updateColors();
             if (contentView != null) invalidateAllGlassAttachedViews();
+            if (chatListView != null) {
+                for (int i = 0; i < chatListView.getChildCount(); i++) {
+                    View child = chatListView.getChildAt(i);
+                    if (child instanceof ChatMessageCell) ((ChatMessageCell) child).jgRefreshMaterial();
+                }
+            }
             return;
         }
-        // JG: refresh only an already loaded ghost in the same account/dialog/history generation.
         if (id == NotificationCenter.jgDeletedMediaReady) {
             if (account != currentAccount) return;
             if (args.length == 0) { jgObserveMediaReady(false); return; }
@@ -22065,22 +22028,13 @@ public class ChatActivity extends BaseFragment implements
             final int mediaId = (Integer) args[1];
             final int index = mediaDialog == dialog_id ? 0 : mediaDialog == mergeDialogId ? 1 : -1;
             if (index < 0) return;
-            // JG: a completed remote clear/cutoff can refill a bounded archive page.
             if (mediaId == 0 && (DialogObject.isEncryptedDialog(mediaDialog)
                     || JgSettingsStore.deletedMessagesInChat(account))) {
                 final long expected = jgHistoryGeneration;
                 final long expectedDialog = dialog_id;
                 final long expectedStoreGeneration = (Long) args[2];
                 final JgGhostMedia.Window window = new JgGhostMedia.Window(messages, mediaDialog, true);
-                JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);
-                store.getQueue().postRunnable(() -> {
-                    if (expectedStoreGeneration != store.getMediaGeneration()) return;
-                    ArrayList<JgDeletedMessagesStore.DeletedMessage> rows = store.getGhostMessagesForDialog(mediaDialog, window);
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (expectedStoreGeneration == store.getMediaGeneration())
-                            jgInjectTombstonesOnUi(expectedDialog, account, index, rows, true, expected);
-                    });
-                });
+                jgLoadArchive(account, expectedDialog, mediaDialog, index, window, true, expected, expectedStoreGeneration);
                 return;
             }
             MessageObject loaded = messagesDict[index].get(mediaId);
@@ -22108,13 +22062,68 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    // JG v2: вставка tombstone в уже собранные структуры чата (messages/messagesDict/day-array).
-    // Вызывается с UI-потока ПОСЛЕ полной отрисовки списка (async-чтение БД на store queue,
-    // см. OWNERS.md). Guard: если messageId уже в messagesDict — пропускаем (не дублируем).
-    // Порядок вставки в messages — по дате, как в оригинальном sync-коде (:21027-21035).
-    // JG v9: общий UI-этап инъекции ghost-снапшотов: вставка + построение альбомов
-    // (GroupedMessages) + нормализация позиций + notify. Вызывается из restore-пути
-    // (messagesDidLoad) и из live-удаления медиа в открытом чате (read-back из store).
+    private final JgArchiveRead[] jgArchiveReads = new JgArchiveRead[4];
+
+    private void jgLoadArchive(int account, long dialog, long source, int index, JgGhostMedia.Window window,
+                               boolean live, long history, long storeGeneration) {
+        if (index < 0 || index > 1 || isFinished) return;
+        int slot = index + (live ? 2 : 0);
+        JgArchiveRead previous = jgArchiveReads[slot];
+        if (previous != null) previous.cancelled = true;
+        JgArchiveRead read = new JgArchiveRead(this, account, dialog, source, index, window, live, history, storeGeneration);
+        jgArchiveReads[slot] = read;
+        read.enqueue();
+    }
+
+    private static final class JgArchiveRead implements Runnable {
+        final java.lang.ref.WeakReference<ChatActivity> screen;
+        final JgDeletedMessagesStore store;
+        final long dialog, source, history, generation;
+        final int account, index;
+        final boolean live;
+        final JgGhostMedia.Window window;
+        volatile boolean cancelled;
+        Integer after;
+
+        JgArchiveRead(ChatActivity chat, int account, long dialog, long source, int index, JgGhostMedia.Window window,
+                      boolean live, long history, long generation) {
+            screen = new java.lang.ref.WeakReference<>(chat);
+            store = JgDeletedMessagesStore.getInstance(account);
+            this.account = account;
+            this.dialog = dialog;
+            this.source = source;
+            this.index = index;
+            this.window = window;
+            this.live = live;
+            this.history = history;
+            this.generation = generation;
+        }
+
+        void enqueue() { store.getQueue().postRunnable(this); }
+
+        @Override public void run() {
+            if (cancelled || screen.get() == null || generation != store.getMediaGeneration()) return;
+            try {
+                JgDeletedMessagesStore.GhostPage page = store.readGhostPage(source, window, after);
+                if (page.rows.isEmpty() || cancelled) return;
+                AndroidUtilities.runOnUIThread(() -> {
+                    ChatActivity chat = screen.get();
+                    if (cancelled || chat == null || chat.isFinished || chat.jgHistoryGeneration != history
+                            || chat.currentAccount != account || chat.dialog_id != dialog
+                            || (index == 0 ? chat.dialog_id : chat.mergeDialogId) != source
+                            || generation != store.getMediaGeneration() || !JgSettingsStore.deletedMessagesEnabled(account)) return;
+                    chat.jgInjectTombstonesOnUi(dialog, account, index, page.rows, live, history);
+                    if (page.next != null && !cancelled && !chat.isFinished && chat.jgHistoryGeneration == history) {
+                        after = page.next;
+                        enqueue();
+                    }
+                });
+            } catch (Exception error) {
+                FileLog.e(error);
+            }
+        }
+    }
+
     private void jgInjectTombstonesOnUi(final long expectedDialogId, final int expectedAccount, final int loadIndexLocal, final ArrayList<JgDeletedMessagesStore.DeletedMessage> tombstones) {
         jgInjectTombstonesOnUi(expectedDialogId, expectedAccount, loadIndexLocal, tombstones, false);
     }
@@ -22136,15 +22145,10 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             final long snapshotDialogId = loadIndexLocal == 0 ? dialog_id : mergeDialogId;
-            // JG: validate against the current UI window, not the old queue-time range.
-            final JgGhostMedia.Window currentWindow = new JgGhostMedia.Window(messages,
+            final JgGhostMedia.Window currentWindow = live ? null : new JgGhostMedia.Window(messages,
                     snapshotDialogId, forwardEndReached[loadIndexLocal]);
             boolean injected = false;
-            // JG v9: альбомы — инжектим ВСЕх участников группы (раньше рисовали
-            // только одного «carrier» с лейблом «+N»). grouped_id пробрасывается
-            // в messageOwner, группа строится ниже как MessageObject.GroupedMessages.
             java.util.HashMap<Long, MessageObject.GroupedMessages> jgGhostGroups = new java.util.HashMap<>();
-            // JG: live refresh can turn an old tile into an unavailable label.
             java.util.HashSet<Long> jgTouchedGroups = new java.util.HashSet<>();
             for (JgDeletedMessagesStore.DeletedMessage tm : tombstones) {
                 if (tm.dialogId != snapshotDialogId) continue;
@@ -22154,9 +22158,7 @@ public class ChatActivity extends BaseFragment implements
                 if (tm.groupId != 0) {
                     jgTouchedGroups.add(tm.groupId);
                     MessageObject groupMember = messagesDict[loadIndexLocal].get(tm.messageId);
-                    // JG: unavailable text labels cannot become blank album tiles.
                     if (groupMember != null && groupMember.hasValidGroupId()) {
-                        // JG: stock pagination can assign localGroupId; cell and map share one owner.
                         long effectiveGroupId = groupMember.getGroupId();
                         jgTouchedGroups.add(effectiveGroupId);
                         MessageObject.GroupedMessages group = jgGhostGroups.get(effectiveGroupId);
@@ -22178,15 +22180,13 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                 }
-                JgLog.d("JG DM: restore tombstone mid=" + tm.messageId
+                if (JgLog.isVerboseEnabled()) JgLog.d("JG DM: restore tombstone mid=" + tm.messageId
                     + " type=" + (tm.mediaType != null ? tm.mediaType : "text")
                     + " file=" + (tm.mediaPath != null)
                     + " thumb=" + (tm.thumbB64 != null && !tm.thumbB64.isEmpty()
                         ? tm.thumbB64.length() : 0)
                     + " group=" + tm.groupId);
             }
-            // JG v9: раскладка альбома — считаем позиции групп как это делает
-            // штатная загрузка: участники группы в хронологическом порядке mid
             for (MessageObject.GroupedMessages group : jgGhostGroups.values()) {
                 if (group.messages.size() > 1) {
                     java.util.Collections.sort(group.messages, (x, y) -> Long.compare(x.getId(), y.getId()));
@@ -22201,7 +22201,6 @@ public class ChatActivity extends BaseFragment implements
                         boolean found = false;
                         for (int m = 0; m < existing.messages.size(); m++) {
                             if (existing.messages.get(m).getId() == mo.getId()) {
-                                // JG: positions are keyed by object identity, not just message ID.
                                 existing.messages.set(m, mo);
                                 found = true;
                                 break;
@@ -22211,13 +22210,11 @@ public class ChatActivity extends BaseFragment implements
                             existing.messages.add(mo);
                         }
                     }
-                    // JG: merged album uses stock chronological member order too.
                     java.util.Collections.sort(existing.messages, (x, y) -> Integer.compare(x.getId(), y.getId()));
                     existing.calculate();
                 }
                 JgLog.i("JG DM: ghost album built, groupId=" + group.groupId + " members=" + group.messages.size());
             }
-            // JG: prune stale non-media ghosts in existing/mixed groups, including all-unavailable groups.
             for (Long groupId : jgTouchedGroups) {
                 MessageObject.GroupedMessages group = groupedMessagesMap.get(groupId);
                 if (group != null && group.messages.removeIf(m -> m.jgDeleted && !m.hasValidGroupId())) {
@@ -22225,7 +22222,6 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
             JgLog.i("JG DM: restore injected=" + injected);
-            // JG: нормализация позиций после merge свежей страницы в messages
             jgNormalizeTombstonePositions();
             if (injected && chatAdapter != null) {
                 chatAdapter.notifyDataSetChanged(true);
@@ -22245,23 +22241,19 @@ public class ChatActivity extends BaseFragment implements
 
     private boolean jgInjectTombstone(JgDeletedMessagesStore.DeletedMessage tm, int loadIndexLocal, int mediaGroupCount, boolean live) {
         try {
-            // JG: archive metadata is not a message. Unknown originals stay in the archive screen.
-            if (tm.contentNeverLoaded || JgDeletedMessagesStore.getInstance(currentAccount).isDismissed(tm.dialogId, tm.messageId)) return false; // JG: reject stale queued snapshots.
+            if (tm.contentNeverLoaded || JgDeletedMessagesStore.getInstance(currentAccount).isDismissed(tm.dialogId, tm.messageId)) return false;
             if (tm.ghostMedia != null && !org.telegram.messenger.JgProtectedContent.canArchive(tm.ghostMedia.message)) return false;
             if (reversed || tm.dialogId != (loadIndexLocal == 0 ? dialog_id : mergeDialogId)) {
                 return false;
             }
-            // JG: если mid уже есть в messArr — маркируем jgDeleted, не вставляем дубликат
             if (messagesDict[loadIndexLocal].indexOfKey(tm.messageId) >= 0) {
                 MessageObject existing = messagesDict[loadIndexLocal].get(tm.messageId);
                 if (existing != null) {
-                    // JG: dictionary index alone does not establish full (dialog, mid) identity.
                     if (existing.getDialogId() != tm.dialogId || existing.getId() != tm.messageId) {
                         JgLog.force("JG ghost identity rejected a" + currentAccount + " mid=" + tm.messageId
                                 + " index=" + loadIndexLocal);
                         return false;
                     }
-                    // JG: a repaired placeholder needs its real author/date/reply metadata too.
                     if (existing.contentNeverLoaded && !tm.contentNeverLoaded && tm.ghostMedia != null) {
                         existing.messageOwner = tm.ghostMedia.message;
                         existing.messageOwner.id = tm.messageId;
@@ -22269,12 +22261,9 @@ public class ChatActivity extends BaseFragment implements
                     }
                     existing.jgDeleted = true;
                     existing.jgTextSnapshot = tm.text;
-                    // JG: legacy contentless snapshots are unavailable, never an empty bubble.
                     existing.contentNeverLoaded = tm.contentNeverLoaded
                             || (tm.mediaType == null && (tm.text == null || tm.text.isEmpty())
                                 && (tm.ghostMedia == null || !tm.ghostMedia.rendered()));
-                    // JG v6: ghost-сообщение — НИКАКИХ tombstone-обёрток (avatar/name/reply-блок).
-                    // Обычный рендер + alpha 0.7 + корзина вместо статуса (по флагу jgDeleted).
                     existing.forceAvatar = false;
                     existing.jgReplyStyle = false;
                     jgPointExistingMedia(existing, tm);
@@ -22298,26 +22287,15 @@ public class ChatActivity extends BaseFragment implements
                 }
                 return true;
             }
-            // JG v10 fix (logs 6): ghost, для которого среди загруженных РЕАЛЬНЫХ сообщений
-            // нет якоря снизу (ни одного mid < ghost.mid — удалённое сообщение старше
-            // загруженного окна), раньше аппендился в КОНЕЦ списка; пагинация аппендит
-            // более старые реальные сообщения ещё ниже → ghost оказывался ВЫШЕ более
-            // новых сообщений с беспорядочным порядком (выглядит как полностью сломанные
-            // удалёнки). Пропускаем: messagesDidLoad при пагинации реинжектит его,
-            // когда его диапазон догрузится — уже с корректным якорем.
             if (!live && !endReached[loadIndexLocal] && messagesDict[loadIndexLocal].size() != 0 && !jgHasRealAnchorBelow(tm.messageId, tm.dialogId)) {
                 JgLog.force("JG DM: restore skip out-of-range mid=" + tm.messageId
                         + " (no loaded anchor below, re-inject on pagination)");
                 return false;
             }
-            // JG: full TL media is prepared off main, before MessageObject selects its type.
             JgGhostMedia prepared = tm.ghostMedia;
             TLRPC.Message msg = prepared != null ? prepared.message : new TLRPC.TL_message();
             msg.id = tm.messageId;
             msg.dialog_id = tm.dialogId;
-            // JG: peer_id ОБЯЗАТЕЛЕН — MessageObject.generateLayout() рано возвращается при
-            // peer_id == null, textLayoutBlocks остаются пустыми и пузырь рисуется без текста.
-            // Тип peer (юзер/группа/КАНАЛ) определяется по Chat, а не по знаку dialog_id.
             if (msg.peer_id == null || DialogObject.getPeerDialogId(msg.peer_id) == 0) {
                 msg.peer_id = JgDeletedCapture.peerForDialog(currentAccount, tm.dialogId);
             }
@@ -22337,28 +22315,19 @@ public class ChatActivity extends BaseFragment implements
                     msg.message = "";
                 }
             }
-            // JG: incomplete legacy snapshots must show the existing localized unavailable text.
             if ((msg.message == null || msg.message.isEmpty()) && (prepared == null || !prepared.rendered())
                     && tm.mediaType == null) {
                 msg.message = LocaleController.getString(R.string.Jg_DeletedNeverLoaded);
             }
-            // JG: retain service action and its TL_messageService class for stock rendering.
-            // JG v9: альбом — grouped_id обязана попасть в реконструированное сообщение,
-            // иначе ChatActivity не сгруппирует ghost'ы (getGroupId() читает messageOwner)
             if (tm.groupId != 0) {
                 msg.grouped_id = tm.groupId;
             }
-            // JG v7: медиа привязывается ДО создания MessageObject — конструктор разбирает
-            // TL-медиа (photoSizes/mediaDocument) и ячейка рисует его штатно.
-            // JG: type label when media/preview is unusable; never keep stale native media.
             boolean mediaAttached = prepared != null && prepared.rendered();
             boolean fileBacked = prepared != null && prepared.filePath != null;
             MessageObject tombstoneObj = new MessageObject(currentAccount, msg, false, false);
-            // JG: archive invisible protocol actions, but respect stock history visibility.
             if (msg.action != null && tombstoneObj.contentType < 0) return false;
             tombstoneObj.deleted = true;
             tombstoneObj.deletedByThanos = false;
-            // JG: same unavailable fallback for cold restore and already-present ghosts.
             tombstoneObj.contentNeverLoaded = tm.contentNeverLoaded
                     || (tm.mediaType == null && (tm.text == null || tm.text.isEmpty())
                                 && (tm.ghostMedia == null || !tm.ghostMedia.rendered()));
@@ -22367,14 +22336,10 @@ public class ChatActivity extends BaseFragment implements
             if (prepared != null && prepared.retainedTtl > 0 && prepared.mediaExists()) {
                 tombstoneObj.jgRetainedView = true; tombstoneObj.jgRetainedTtl = prepared.retainedTtl;
             }
-            if (org.telegram.messenger.JgFiltering.hidden(tombstoneObj)) return false; // JG
-            // JG: флаг дожил до построения ghost-объекта — alpha-ветка в ChatMessageCell.draw()
-            // обязана сработать для текста И медиа (проверка гипотезы "flag lost between restore and bind")
-            // JG: bounded per-construction diagnostic, without content or paths.
-            JgLog.force("JG ghost a" + currentAccount + " mid=" + tm.messageId
+            if (org.telegram.messenger.JgFiltering.hidden(tombstoneObj)) return false;
+            if (JgLog.isVerboseEnabled()) JgLog.force("JG ghost a" + currentAccount + " mid=" + tm.messageId
                     + " raw=" + (prepared != null && prepared.fromRaw)
                     + " mode=" + (prepared != null ? prepared.mode : "TEXT"));
-            // JG: pagination can split a stock album under a local owner. Reuse that owner.
             if (tm.groupId != 0) {
                 for (MessageObject loaded : messages) {
                     if (loaded == null || loaded.messageOwner == null || !loaded.hasValidGroupId()) continue;
@@ -22385,24 +22350,16 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
             tombstoneObj.jgMediaRendered = mediaAttached;
-            // JG: native round preview is not a downloaded playable document.
             tombstoneObj.mediaExists = prepared != null && prepared.mediaExists();
             tombstoneObj.attachPathExists = fileBacked;
-            // JG v6: ghost-сообщение — обычный MessageObject из снапшота (сторона чата,
-            // автор, оригинальный текст), НИКАКИХ tombstone-обёрток/reply-блоков/аватаров.
             tombstoneObj.forceAvatar = false;
             tombstoneObj.jgReplyStyle = false;
             applyJgMediaMeta(tombstoneObj, tm, mediaGroupCount);
             tombstoneObj.updateMessageText();
             tombstoneObj.stableId = lastStableId++;
 
-            // JG: messages упорядочен newest-first (index 0 = новейшее). Жёсткая привязка
-            // tombstone к mid — вставка в messages/messagesByDays только по mid
-            // (перед первым элементом с mid < tombstone.mid).
-            // messagesDict — источник уникальности; вставка списков — общий mid-anchored helper.
             messagesDict[loadIndexLocal].put(tm.messageId, tombstoneObj);
             jgInsertTombstoneIntoLists(tombstoneObj, tm.messageId);
-            // JG: реплаи НА tombstone — привязываем превью (автор + содержимое удалённого)
             int replyBinds = 0;
             for (int i = 0, n = messages.size(); i < n; i++) {
                 MessageObject m = messages.get(i);
@@ -22419,7 +22376,6 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject replyTarget = messagesDict[loadIndexLocal].get(msg.reply_to.reply_to_msg_id);
                 if (replyTarget != null && tombstoneObj.replyMessageObject == null) {
                     tombstoneObj.replyMessageObject = replyTarget;
-                    // JG: pin notification text depends on its resolved original message.
                     if (msg.action != null) tombstoneObj.updateMessageText();
                 }
             }
@@ -22435,13 +22391,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    // JG v4: mid-anchored вставка tombstone в messages + messagesByDays(+Sorted).
-    // Список newest-first: tombstone с mid=X встаёт перед первым элементом с валидным
-    // mid < X. Элементы с mid <= 0 (pending/сервисные) считаются новее и пропускаются.
-    // Позиция зависит ТОЛЬКО от mid — соседи-объекты могут меняться при pagination.
-    // JG v10: есть ли среди загруженных сообщений РЕАЛЬНОЕ (не ghost) с mid меньше
-    // данного — корректный якорь для вставки tombstone (newest-first список).
-    // JG: cloud IDs increase; durable secret-chat IDs decrease as messages arrive.
     private static boolean jgHistoryId(long did, int mid) {
         return DialogObject.isEncryptedDialog(did) ? mid < 0 : mid > 0;
     }
@@ -22467,12 +22416,10 @@ public class ChatActivity extends BaseFragment implements
     private void jgInsertTombstoneIntoLists(MessageObject tombstoneObj, int mid) {
         int insertPos = messages.size();
         int preceding = -1;
-        // JG: resolve the message-ID slot FIRST. Day headers cannot override either anchor.
         for (int i = 0; i < messages.size(); i++) {
             MessageObject m = messages.get(i);
             if (m == null || m.messageOwner == null || m == tombstoneObj || !jgHistoryId(m.getDialogId(), m.getId())) continue;
             if (m.getDialogId() != tombstoneObj.getDialogId()) {
-                // JG: migrated history is a separate ID namespace below the current chat.
                 if (tombstoneObj.getDialogId() == dialog_id && m.getDialogId() == mergeDialogId) {
                     insertPos = i;
                     break;
@@ -22486,8 +22433,6 @@ public class ChatActivity extends BaseFragment implements
             }
             preceding = i;
         }
-        // JG: place a date header only INSIDE that ID slot. dateKeyInt is a map key,
-        // not a timestamp; compare the stock header's epoch date instead.
         for (int i = preceding + 1; i < insertPos; i++) {
             MessageObject m = messages.get(i);
             if (m != null && m.messageOwner != null && m.isDateObject
@@ -22496,7 +22441,7 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
         }
-        if (org.telegram.messenger.JgFiltering.hidden(tombstoneObj)) return; // JG: display only.
+        if (org.telegram.messenger.JgFiltering.hidden(tombstoneObj)) return;
         messages.add(insertPos, tombstoneObj);
 
         ArrayList<MessageObject> dayArray = messagesByDays.get(tombstoneObj.dateKey);
@@ -22531,12 +22476,8 @@ public class ChatActivity extends BaseFragment implements
         dayArray.add(dayPos, tombstoneObj);
     }
 
-    // JG: проверка mid-порядка tombstone (newest-first): ближайший валидный сосед сверху
-    // должен иметь mid > tombstone.mid, снизу — mid < tombstone.mid. Соседи-tombstones
-    // и элементы без валидного mid пропускаются.
     private boolean jgTombstoneInOrder(MessageObject obj, int index) {
         int mid = obj.getId();
-        // JG: both neighbors matter, including adjacent ghosts; never accept only the top.
         for (int i = index - 1; i >= 0; i--) {
             MessageObject m = messages.get(i);
             if (m == null || m.messageOwner == null || !jgHistoryId(m.getDialogId(), m.getId())
@@ -22566,10 +22507,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    // JG v4: mid-anchored нормализация позиций tombstones ПОСЛЕ внешних мутаций списка
-    // (pagination вверх, новые сообщения, удаление соседей). Чистый наблюдатель: вызывается
-    // ПОСЛЕ штатной обработки, ничего в ней не модифицирует. Список сканируется целиком
-    // (in-memory окно, bounded); при отсутствии tombstones — один проход и выход.
     private void jgNormalizeTombstonePositions() {
         try {
             if (reversed || chatMode != MODE_DEFAULT || isThreadChat() || isTopic || messages.isEmpty()) {
@@ -22610,7 +22547,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    // JG v4-media: перенос медиа-метаданных снапшота в MessageObject для рендера tombstone
     private static void applyJgMediaMeta(MessageObject target, JgDeletedMessagesStore.DeletedMessage tm, int mediaGroupCount) {
         if (target == null || tm == null || tm.mediaType == null) {
             return;
@@ -22625,20 +22561,16 @@ public class ChatActivity extends BaseFragment implements
         target.jgMediaH = tm.mediaH;
     }
 
-    // JG: dedup applies only detached, prepared media; no filesystem checks on UI.
     private static void jgPointExistingMedia(MessageObject existing, JgDeletedMessagesStore.DeletedMessage tm) {
         JgGhostMedia prepared = tm.ghostMedia;
         if (existing == null || prepared == null || existing.messageOwner == null) {
             return;
         }
-        // JG: repair an existing placeholder with the native service owner, not an action
-        // attached to TL_message (stock service formatting checks the concrete TL class).
         if (prepared.message.action != null) {
             existing.messageOwner = prepared.message;
             existing.messageOwner.id = tm.messageId;
             existing.messageOwner.dialog_id = tm.dialogId;
         }
-        // JG: restored secret owners keep the original random ID, but never restart their TTL.
         if (DialogObject.isEncryptedDialog(tm.dialogId)) {
             existing.messageOwner.ttl = 0; existing.messageOwner.destroyTime = 0; existing.messageOwner.destroyTimeMillis = 0;
             existing.messageOwner.random_id = prepared.message.random_id;
@@ -22649,7 +22581,6 @@ public class ChatActivity extends BaseFragment implements
         existing.messageOwner.media = prepared.message.media;
         existing.messageOwner.attachPath = prepared.message.attachPath;
         existing.jgMediaRendered = prepared.rendered();
-        // JG: preserve the distinction between a round still and a complete video.
         existing.mediaExists = prepared.mediaExists();
         existing.attachPathExists = prepared.filePath != null;
         existing.photoThumbs = null;
@@ -22659,16 +22590,6 @@ public class ChatActivity extends BaseFragment implements
         existing.forceUpdate = true;
     }
 
-    // JG v4: live-путь Deleted Messages для ОТКРЫТОГО чата.
-    // Вызывается из обработчика NotificationCenter.messagesDeleted ПОСЛЕ processDeletedMessages.
-    // deletedObjs — MessageObject'ы, собранные ДО удаления (полный in-memory контент чата,
-    // в отличие от preview-кэша MessagesController). Делает две вещи:
-    //  1) persist: снапшот каждого удалённого сообщения → JgDeletedMessagesStore (queue-поток);
-    //  2) live-UI: текстовые сообщения немедленно возвращаются в чат как tombstone
-    //     ("Deleted: <текст>"). Медиа не трогаем — их tombstone появится при следующем
-    //     открытии чата (restore-путь). Чистый наблюдатель поверх стандартного потока:
-    //     никакой модификации стандартной обработки удаления, все исключения гасятся.
-    // JG: identical dialog routing to stock processDeletedMessages, before ID lookup.
     private int jgDeleteLoadIndex(long channelId) {
         if (ChatObject.isChannel(currentChat)) {
             if (channelId == 0 && mergeDialogId != 0) return 1;
@@ -22686,7 +22607,6 @@ public class ChatActivity extends BaseFragment implements
                 JgLog.i("JG DM: open-chat skip (guard): scheduled=" + scheduled + " enc=" + (currentEncryptedChat != null) + " chatMode=" + chatMode + " thread=" + isThreadChat() + " topic=" + isTopic + " dialog=" + dialog_id);
                 return;
             }
-            // JG v5: capture выполняется ВСЕГДА; тумблер управляет ТОЛЬКО отображением
             final boolean jgDisplay = JgSettingsStore.deletedMessagesEnabled(currentAccount);
             if (!jgDisplay) {
                 JgLog.i("JG DM: open-chat persist (display OFF, capture continues)");
@@ -22701,9 +22621,8 @@ public class ChatActivity extends BaseFragment implements
             for (int a = 0, size = deletedObjs.size(); a < size; a++) {
                 MessageObject obj = deletedObjs.get(a);
                 if (obj == null || obj.messageOwner == null || obj.getDialogId() != snapshotDialogId) continue;
-                if (JgDeletedMessagesStore.getInstance(currentAccount).isDismissed(obj.getDialogId(), obj.getId())) continue; // JG
+                if (JgDeletedMessagesStore.getInstance(currentAccount).isDismissed(obj.getDialogId(), obj.getId())) continue;
                 if (obj.jgDeleted) {
-                    // JG: repeat deletion reuses the retained UI owner, never captures its preview.
                     if (jgDisplay && messagesDict[loadIndexLocal].indexOfKey(obj.getId()) < 0) {
                         messagesDict[loadIndexLocal].put(obj.getId(), obj);
                         jgInsertTombstoneIntoLists(obj, obj.getId());
@@ -22747,7 +22666,7 @@ public class ChatActivity extends BaseFragment implements
                     String msgType = message.action != null ? "action" : (message.media != null ? message.media.getClass().getSimpleName() : "text");
                     JgDeletedCapture.CapturedMessage captured = new JgDeletedCapture.CapturedMessage(snapshotDialogId, mid, message.date, message.out, senderId, msgType, text, raw);
                     JgDeletedCapture.attachMediaInfo(captured, message);
-                    captured.mediaGroupId = obj.getGroupId(); // JG: preserve the displayed stock album owner.
+                    captured.mediaGroupId = obj.getGroupId();
                     capturedList.add(captured);
                     boolean textOnly = message.action == null && !obj.hasValidGroupId() && obj.isMediaEmpty();
                     if (textOnly) {
@@ -22763,36 +22682,23 @@ public class ChatActivity extends BaseFragment implements
                 final boolean jgDisplayFinal = jgDisplay;
                 final long jgLiveDialogId = dialog_id;
                 final int jgLiveAccount = currentAccount;
-                // JG: immutable loaded-window snapshot before the queue handoff.
                 final long jgLiveGeneration = jgHistoryGeneration;
-                final JgGhostMedia.Window jgLiveWindow = new JgGhostMedia.Window(messages, snapshotDialogId, true);
-                for (JgDeletedCapture.CapturedMessage captured : capturedList) jgLiveWindow.include(captured.messageId);
+                final long storeGeneration = store.getMediaGeneration();
+                java.lang.ref.WeakReference<ChatActivity> screen = new java.lang.ref.WeakReference<>(this);
                 store.getQueue().postRunnable(() -> {
                     try {
-                        store.addCaptured(capturedList);
-                        JgLog.i("JG DM: persist done, count=" + store.getCount());
-                        // JG v9: live-удаление медиа — read-back снапшотов (media_file/local_path/thumb
-                        // заполняет copyMediaFiles внутри addCaptured) и мгновенная инъекция ghost'ов
-                        // в открытый чат. Раньше медиа-ghost появлялся только после переоткрытия чата.
-                        if (!jgDisplayFinal) {
-                            return;
-                        }
-                        ArrayList<JgDeletedMessagesStore.DeletedMessage> stored = store.getGhostMessagesForDialog(snapshotDialogId, jgLiveWindow);
-                        ArrayList<JgDeletedMessagesStore.DeletedMessage> fresh = new ArrayList<>();
-                        for (int a = 0; a < stored.size(); a++) {
-                            JgDeletedMessagesStore.DeletedMessage dm = stored.get(a);
-                            for (int b = 0; b < capturedList.size(); b++) {
-                                if (capturedList.get(b).messageId == dm.messageId) {
-                                    fresh.add(dm);
-                                    break;
-                                }
-                            }
-                        }
+                        if (storeGeneration != store.getMediaGeneration() || !store.addCaptured(capturedList)
+                                || !jgDisplayFinal || screen.get() == null) return;
+                        ArrayList<JgDeletedMessagesStore.DeletedMessage> fresh = store.readCaptured(snapshotDialogId, capturedList);
                         if (fresh.isEmpty()) {
                             return;
                         }
                         JgLog.i("JG DM: live media read-back: " + fresh.size() + " snapshot(s)");
-                        AndroidUtilities.runOnUIThread(() -> jgInjectTombstonesOnUi(jgLiveDialogId, jgLiveAccount, loadIndexLocal, fresh, true, jgLiveGeneration));
+                        AndroidUtilities.runOnUIThread(() -> {
+                            ChatActivity chat = screen.get();
+                            if (chat != null && storeGeneration == store.getMediaGeneration())
+                                chat.jgInjectTombstonesOnUi(jgLiveDialogId, jgLiveAccount, loadIndexLocal, fresh, true, jgLiveGeneration);
+                        });
                     } catch (Throwable t) {
                         JgLog.e("JG deleted messages: open-chat store write failed: " + t);
                     }
@@ -22808,9 +22714,6 @@ public class ChatActivity extends BaseFragment implements
             if (injected && chatAdapter != null && !chatAdapter.isFrozen) {
                 chatAdapter.notifyDataSetChanged(true);
             }
-            // JG v6: recovered replies realtime — X удалён при открытом чате; штатный
-            // processDeletedMessages уже поставил TL_messageEmpty в reply-хедеры сообщений,
-            // ссылающихся на X → перебиваем снапшотом
             for (int a = 0, size = loadIndexLocal == 0 ? capturedList.size() : 0; a < size; a++) {
                 JgRecoveredReplies.onDeletedInOpenChat(this, capturedList.get(a).messageId);
             }
@@ -22853,7 +22756,6 @@ public class ChatActivity extends BaseFragment implements
             postponedScrollToLastMessageQueryIndex = 0;
         }
         ArrayList<MessageObject> messArr = (ArrayList<MessageObject>) args[2];
-        // JG: do not change server page length or end flags to match the visible subset.
         if (mode == chatMode && !messArr.isEmpty()) {
             boolean allHidden = true;
             for (MessageObject item : messArr) if (!org.telegram.messenger.JgFiltering.hidden(item)) { allHidden=false; break; }
@@ -22873,7 +22775,7 @@ public class ChatActivity extends BaseFragment implements
                     oldMessages.put(msg.getId(), msg);
                 }
             }
-            jgHistoryGeneration++; // JG: outstanding ghost reads belong to the discarded history.
+            jgHistoryGeneration++;
             messages.clear();
             messagesByDays.clear();
             messagesByDaysSorted.clear();
@@ -23187,7 +23089,7 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
             if (!forwardEndReached[loadIndex] || clearNewsPreview) {
-                jgHistoryGeneration++; // JG: invalidate pending local history reads.
+                jgHistoryGeneration++;
                 messages.clear();
                 messagesByDays.clear();
                 messagesByDaysSorted.clear();
@@ -23312,11 +23214,6 @@ public class ChatActivity extends BaseFragment implements
         if (currentEncryptedChat == null && chatMode != MODE_QUICK_REPLIES) {
             getMediaDataController().loadReplyMessagesForMessages(messArr, dialog_id, chatMode, 0, null, classGuid, null);
         }
-        // JG v6-fix: Recovered Replies — ЭТО точка, где Telegram реально резолвит replyMessageObject
-        // для уже загруженных сообщений. processNewMessages её НЕ покрывает (он только на новые
-        // входящие/pin/sponsored), поэтому хук раньше никогда не срабатывал при открытии чата.
-        // Штатный loadReplyMessagesForMessages для удалённого X не находит оригинал (нет в БД
-        // и в messArr) и оставляет replyMessageObject == null → восстанавливаем хедер из снапшота.
         JgRecoveredReplies.onMessagesLoaded(this, messArr);
         int approximateHeightSum = 0;
         if (!chatWasReset && (load_type == 2 || load_type == 1) && messArr.isEmpty() && !isCache) {
@@ -23342,40 +23239,19 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        // JG: инъекция tombstones для этого диалога (если включена настройка v2).
-        // Асинхронно: БД читается ТОЛЬКО на JgDeletedMessagesStore queue (см. OWNERS.md),
-        // затем вставка в уже собранные messages/messagesDict + chatAdapter.notifyDataSetChanged.
-        // Гейты: MODE_DEFAULT, не threads/topics (в store нет topicId — v4 scope).
         if (chatMode == MODE_DEFAULT && !isThreadChat() && !isTopic && JgSettingsStore.deletedMessagesEnabled(currentAccount)) {
             final long jgDialogId = dialog_id;
             final int jgAccount = currentAccount;
             final int jgLoadIndex = loadIndex;
             final long jgSnapshotDialogId = did;
             final long jgGeneration = jgHistoryGeneration;
-            // JG: limit media preparation to loaded anchors/dedup, not the entire dialog history.
             final JgGhostMedia.Window jgWindow = new JgGhostMedia.Window(messages,
                     jgSnapshotDialogId, forwardEndReached[jgLoadIndex]);
             for (MessageObject incoming : messArr) {
                 if (incoming.getDialogId() == jgSnapshotDialogId) jgWindow.include(incoming.getId());
             }
-            JgDeletedMessagesStore jgStore = JgDeletedMessagesStore.getInstance(jgAccount);
-            jgStore.getQueue().postRunnable(() -> {
-                try {
-                    final ArrayList<JgDeletedMessagesStore.DeletedMessage> tombstones = jgStore.getGhostMessagesForDialog(jgSnapshotDialogId, jgWindow);
-                    if (tombstones.isEmpty()) {
-                        JgLog.i("JG DM: restore: no stored tombstones for dialog " + jgDialogId);
-                        return;
-                    }
-                     JgLog.i("JG DM: restore: fetched " + tombstones.size() + " tombstone(s) for dialog " + jgDialogId);
-                     // JG v9: альбомы — инжектируются ВСЕ участники группы, реальные
-                     // группированные позиции строит UI-этап ниже (см. jgGhostGroups).
-
-                     AndroidUtilities.runOnUIThread(() ->
-                         jgInjectTombstonesOnUi(jgDialogId, jgAccount, jgLoadIndex, tombstones, false, jgGeneration));
-                } catch (Throwable t) {
-                    JgLog.e("JG deleted messages: async tombstone read failed: " + t);
-                }
-            });
+            jgLoadArchive(jgAccount, jgDialogId, jgSnapshotDialogId, jgLoadIndex, jgWindow, false,
+                    jgGeneration, JgDeletedMessagesStore.getInstance(jgAccount).getMediaGeneration());
         }
         for (int a = 0; a < messArr.size(); a++) {
             MessageObject obj = messArr.get(a);
@@ -23465,7 +23341,6 @@ public class ChatActivity extends BaseFragment implements
                 forwardEndReached[loadIndex] = true;
             }
 
-            // JG: native cursors above include hidden rows; the UI list/dates/albums below do not.
             if (org.telegram.messenger.JgFiltering.hidden(obj)) continue;
             TLRPC.MessageAction action = obj.messageOwner.action;
             if (obj.type < 0 || loadIndex == 1 && action instanceof TLRPC.TL_messageActionChatMigrateTo) {
@@ -24377,7 +24252,6 @@ public class ChatActivity extends BaseFragment implements
                 int mode = (Integer) args[3];
                 if (mode != chatMode && chatMode != MODE_SAVED && chatMode != MODE_SUGGESTIONS) {
                     if (chatMode != MODE_SCHEDULED && mode == MODE_SCHEDULED && !isPaused && LaunchActivity.getSafeLastFragment() == this && messagePreviewParams == null) {
-                        // JG: automatic Ghost delay must not navigate away from the conversation.
                         if (!arr.isEmpty() && arr.get(0).getId() < 0
                                 && !org.telegram.messenger.JgGhostMode.isAutomatic(arr.get(0))) {
                             openScheduledMessages(arr.get(0).getId(), arr.get(0).messageOwner != null && arr.get(0).messageOwner.video_processing_pending);
@@ -24390,8 +24264,6 @@ public class ChatActivity extends BaseFragment implements
                     invalidatePaidMessagesPriceOnIncoming(arr);
                 }
                 processNewMessages(arr);
-                // JG: новые сообщения в открытом чате — фиксируем mid-позиции tombstones
-                // после штатной вставки (tombstone остаётся между своими mid-соседями)
                 jgNormalizeTombstonePositions();
             } else if (ChatObject.isChannel(currentChat) && !currentChat.megagroup && chatInfo != null && did == -chatInfo.linked_chat_id) {
                 for (int a = 0, N = arr.size(); a < N; a++) {
@@ -24604,7 +24476,6 @@ public class ChatActivity extends BaseFragment implements
                 updatePinnedMessageView(true);
             }
 
-            // JG: remote range deletion uses the same loaded-message archive path as IDs.
             boolean jgKeepCutoff = JgSettingsStore.deletedMessagesEnabled(currentAccount)
                     && JgSettingsStore.deletedMessagesInChat(currentAccount);
             ArrayList<MessageObject> jgCutoffOriginals = new ArrayList<>();
@@ -24686,7 +24557,6 @@ public class ChatActivity extends BaseFragment implements
                 chatAdapter.notifyDataSetChanged(false);
             }
         } else if (id == NotificationCenter.messagesDeleted) {
-            // JG: local archive deletion is dialog-scoped even for non-channel message IDs.
             boolean jgPermanentLocal = args.length > 7 && args[7] instanceof Long;
             if (jgPermanentLocal && (Long) args[7] != dialog_id && (Long) args[7] != mergeDialogId) return;
             boolean scheduled = (Boolean) args[2];
@@ -24708,7 +24578,6 @@ public class ChatActivity extends BaseFragment implements
             boolean conversion = false;
             boolean deletedThreadMessage = false;
             for (int msg_id : markAsDeletedMessages) {
-                // JG: observer capture has its own owner-qualified selection; stock array unchanged.
                 MessageObject jgDeletedObject = jgDeletedLoadIndex >= 0 ? messagesDict[jgDeletedLoadIndex].get(msg_id) : null;
                 if (jgDeletedObject != null) jgDeletedObjects.add(jgDeletedObject);
                 MessageObject msg = messagesDict[0].get(msg_id);
@@ -24728,10 +24597,8 @@ public class ChatActivity extends BaseFragment implements
                 scheduleNowDialog = null;
             }
             processDeletedMessages(markAsDeletedMessages, channelId, sent, !movedToScheduled, jgPermanentLocal);
-            // JG v4: live-путь Deleted Messages — снапшоты + немедленный tombstone в открытом чате.
             JgLog.i("JG DM: messagesDeleted: acc=" + currentAccount + " ids=" + markAsDeletedMessages.size() + " channelId=" + channelId + " scheduled=" + scheduled + " chatMode=" + chatMode + " dialog=" + dialog_id + " objs=" + jgDeletedObjects.size() + " index=" + jgDeletedLoadIndex + " toggleV2=" + JgSettingsStore.deletedMessagesEnabled(currentAccount));
-            if (!jgPermanentLocal) jgHandleDeletedInOpenChat(jgDeletedObjects, scheduled, jgDeletedLoadIndex); // JG: second delete is final.
-            // JG: удаление соседей tombstone — фиксируем mid-позиции после штатного удаления
+            if (!jgPermanentLocal) jgHandleDeletedInOpenChat(jgDeletedObjects, scheduled, jgDeletedLoadIndex);
             jgNormalizeTombstonePositions();
             if (movedToScheduled && chatMode != ChatActivity.MODE_SCHEDULED) {
                 getMessagesController().forceNoReload(dialog_id, ChatActivity.MODE_SCHEDULED);
@@ -25111,7 +24978,6 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (id == NotificationCenter.chatInfoCantLoad) {
             long chatId = (Long) args[0];
-            // JG: loss of server access must not close an explicitly opened retained chat.
             if (currentChat != null && currentChat.id == chatId && ChatObject.isNotInChat(currentChat)
                     && JgSettingsStore.deletedMessagesEnabled(currentAccount)
                     && getMessagesController().dialogs_dict.get(-chatId) != null) return;
@@ -25641,7 +25507,6 @@ public class ChatActivity extends BaseFragment implements
             TLRPC.Message message = (TLRPC.Message) args[0];
             MessageObject existMessageObject = messagesDict[0].get(message.id);
             if (existMessageObject != null) {
-                // JG: keep a verified local presentation when the server expires its original.
                 if(existMessageObject.jgRetainedView)return;
                 jgRestoreRetainedRow(existMessageObject);
                 existMessageObject.messageOwner.media = message.media;
@@ -25709,7 +25574,6 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     messages = ChatActivity.this.messages;
                 }
-                // JG: ID zero belongs to local results; it cannot identify another message.
                 if (messages != null && !messages.contains(messageObject) && args.length > 1 && args[1] != null) {
                     for (int a = 0; a < messages.size(); ++a) {
                         if (messages.get(a) != null && messages.get(a).messageOwner != null && (transcriptionId != 0 && messages.get(a).messageOwner.voiceTranscriptionId == transcriptionId || messageObject != null && messageObject.getId() == messages.get(a).getId() && messageObject.getDialogId() == messages.get(a).getDialogId())) {
@@ -25780,7 +25644,6 @@ public class ChatActivity extends BaseFragment implements
                     MessageObject messageObject = messageObjects.get(i);
                     if (messageObject == null) continue;
                     if (replyingMessageObject.getId() == messageObject.getId() && replyingMessageObject.getDialogId() == did) {
-                        // JG: server-empty replacement cannot erase a retained reply selection.
                         if ((JgDeletedReply.isDeletedQuote(currentAccount, replyingMessageObject) || JgDeletedMediaReply.isDeletedMedia(currentAccount, replyingMessageObject) || JgDeletedStructuredReply.isDeleted(currentAccount, replyingMessageObject))
                                 && !(JgDeletedReply.isQuoteSource(currentAccount, messageObject) || JgDeletedMediaReply.isMedia(currentAccount, messageObject) || JgDeletedStructuredReply.isStructured(currentAccount, messageObject))) continue;
                         replyingMessageObject = messageObject;
@@ -26659,7 +26522,7 @@ public class ChatActivity extends BaseFragment implements
                         int messageId = messages.get(i);
                         BaseCell cell = findMessageCell(messageId, true);
                         MessageObject jgReactionMessage=cell instanceof ChatMessageCell?((ChatMessageCell)cell).getMessageObject():cell instanceof ChatActionCell?((ChatActionCell)cell).getMessageObject():null;
-                        if (cell != null && reactionsMentionCount > 0 && org.telegram.messenger.JgFiltering.visibleUnreadReaction(jgReactionMessage)!=null) { // JG
+                        if (cell != null && reactionsMentionCount > 0 && org.telegram.messenger.JgFiltering.visibleUnreadReaction(jgReactionMessage)!=null) {
                             reactionsMentionCount--;
                             getMessagesStorage().markMessageReactionsAsRead(getDialogId(), getTopicId(), messageId);
                             AndroidUtilities.runOnUIThread(() -> {
@@ -27284,25 +27147,46 @@ public class ChatActivity extends BaseFragment implements
         return updated;
     }
 
-    private long lastTranslationCheck;
+    private long lastTranslationCheck, translationDue;
+    private boolean translationCheckPending, fullTranslationCheck;
+    private final Runnable checkTranslationRunnable = this::runTranslationCheck;
+
     private void checkTranslation(boolean force) {
-        if (System.currentTimeMillis() - lastTranslationCheck > 1000) {
-            force = true;
+        final long now = SystemClock.uptimeMillis();
+        if (fullTranslationCheck) return;
+        fullTranslationCheck = force;
+        translationDue = force || lastTranslationCheck == 0 ? now
+                : Math.max(now, Math.min(now + 150, lastTranslationCheck + 1000));
+        if (translationCheckPending) {
+            if (!force) return;
+            AndroidUtilities.cancelRunOnUIThread(checkTranslationRunnable);
         }
-        AndroidUtilities.cancelRunOnUIThread(checkTranslationRunnable);
-        AndroidUtilities.runOnUIThread(checkTranslationRunnable, force ? 0 : 150);
+        translationCheckPending = true;
+        AndroidUtilities.runOnUIThread(checkTranslationRunnable, translationDue - now);
     }
-    private Runnable checkTranslationRunnable = () -> {
-        lastTranslationCheck = System.currentTimeMillis();
+
+    private void runTranslationCheck() {
+        long now = SystemClock.uptimeMillis();
+        if (now < translationDue) {
+            AndroidUtilities.runOnUIThread(checkTranslationRunnable, translationDue - now);
+            return;
+        }
+        translationCheckPending = false;
+        boolean full = fullTranslationCheck;
+        fullTranslationCheck = false;
+        lastTranslationCheck = now;
         if (chatListView != null && chatAdapter != null) {
             int minId = Integer.MAX_VALUE, maxId = Integer.MIN_VALUE;
+            HashSet<MessageObject.GroupedMessages> checked = new HashSet<>();
             for (int i = 0; i < chatListView.getChildCount(); ++i) {
                 View child = chatListView.getChildAt(i);
                 if (child instanceof ChatMessageCell) {
                     ChatMessageCell cell = (ChatMessageCell) child;
-                    if (cell.getCurrentMessagesGroup() != null) {
-                        for (int j = 0; j < cell.getCurrentMessagesGroup().messages.size(); ++j) {
-                            final int mid = cell.getCurrentMessagesGroup().messages.get(j).getId();
+                    MessageObject.GroupedMessages group = cell.getCurrentMessagesGroup();
+                    if (group != null) {
+                        if (!checked.add(group)) continue;
+                        for (int j = 0; j < group.messages.size(); ++j) {
+                            final int mid = group.messages.get(j).getId();
                             minId = Math.min(minId, mid);
                             maxId = Math.max(maxId, mid);
                         }
@@ -27315,28 +27199,25 @@ public class ChatActivity extends BaseFragment implements
             }
 
             if (minId <= maxId) {
-                ArrayList<Long> groupsChecked = new ArrayList<>();
+                long lower = (long) minId - 7, upper = (long) maxId + 7;
+                TranslateController controller = getMessagesController().getTranslateController();
+                checked.clear();
                 for (int i = 0; i < messages.size(); ++i) {
-                    MessageObject messageObject = messages.get(i);
-                    MessageObject.GroupedMessages group = groupedMessagesMap.get(messageObject.getGroupId());
-                    if (group != null) {
-                        if (!groupsChecked.contains(group.groupId)) {
-                            for (int j = 0; j < group.messages.size(); ++j) {
-                                MessageObject messageObject1 = group.messages.get(j);
-                                if (messageObject1 != null) {
-                                    final int mid = messageObject1.getId();
-                                    getMessagesController().getTranslateController().checkTranslation(
-                                        messageObject1, mid >= minId - 7 && mid <= maxId + 7
-                                    );
-                                }
-                            }
-                            groupsChecked.add(group.groupId);
+                    MessageObject message = messages.get(i);
+                    int id = message.getId();
+                    boolean nearby = id >= lower && id <= upper;
+                    if (!full && !nearby) continue;
+                    MessageObject.GroupedMessages group = groupedMessagesMap.get(message.getGroupId());
+                    if (group == null) {
+                        controller.checkTranslation(message, nearby);
+                    } else if (checked.add(group)) {
+                        for (int j = 0; j < group.messages.size(); ++j) {
+                            MessageObject part = group.messages.get(j);
+                            if (part == null) continue;
+                            int mid = part.getId();
+                            boolean nearPart = mid >= lower && mid <= upper;
+                            if (full || nearPart) controller.checkTranslation(part, nearPart);
                         }
-                    } else {
-                        final int mid = messageObject.getId();
-                        getMessagesController().getTranslateController().checkTranslation(
-                            messageObject, mid >= minId - 7 && mid <= maxId + 7
-                        );
                     }
                 }
             }
@@ -27347,7 +27228,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         updateTranslateItemVisibility();
-    };
+    }
 
     private void checkSecretMessageForLocation(MessageObject messageObject) {
         if (messageObject.type != MessageObject.TYPE_GEO || locationAlertShown || SharedConfig.isSecretMapPreviewSet()) {
@@ -27384,7 +27265,7 @@ public class ChatActivity extends BaseFragment implements
     private Pattern sponsoredUrlPattern;
     private MessageObject botSponsoredMessage;
     private void addSponsoredMessages(boolean animated) {
-        if (getMessagesController().isSponsoredBlockedLocally()) return; // JG: cached/UI event guard.
+        if (getMessagesController().isSponsoredBlockedLocally()) return;
         if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) {
             return;
         }
@@ -27587,7 +27468,7 @@ public class ChatActivity extends BaseFragment implements
             checkScrollForLoad(false);
             return;
         }
-        jgHistoryGeneration++; // JG: outstanding ghost reads belong to the discarded history.
+        jgHistoryGeneration++;
         messages.clear();
         waitingForLoad.clear();
         messagesByDays.clear();
@@ -27713,7 +27594,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    // JG v6: мосты для JgRecoveredReplies (package-private access)
     public SparseArray<MessageObject> getMessagesDict() {
         return messagesDict[0];
     }
@@ -27728,10 +27608,6 @@ public class ChatActivity extends BaseFragment implements
         return replyMessageOwners.get(replyToMid);
     }
 
-    // JG v6: зависимые B (reply_to_msg_id == deletedMid) из загруженного messArr.
-    // getReplyMessageOwners читает replyMessageOwners, но штатный processDeletedMessages
-    // СНИМАЕТ эту мапу в момент удаления X (updateReplyMessageOwners(mid, null)) → для realtime
-    // она уже пуста. Скан загруженного messages — надёжный источник для onDeletedInOpenChat.
     public ArrayList<Integer> jgGetDependByReplyTarget(int deletedMid) {
         ArrayList<Integer> res = new ArrayList<>();
         for (int a = 0, n = messages.size(); a < n; a++) {
@@ -27819,7 +27695,6 @@ public class ChatActivity extends BaseFragment implements
         processNewMessages(arr, true);
     }
     private void processNewMessages(ArrayList<MessageObject> arr, final boolean animatedFromBottom) {
-        // JG: local projection only; controller/storage received the complete update already.
         arr = new ArrayList<>(arr);
         arr.removeIf(org.telegram.messenger.JgFiltering::hidden);
         if (arr.isEmpty()) return;
@@ -27994,11 +27869,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
             }
-            // JG v6: recovered replies — пробуем и когда оригинал ещё не загружен, и когда
-            // штатный код уже свёл ответ к TL_messageEmpty (X удалён). recoverReply сам
-            // отсекает валидные non-empty реплаи, так что обычный путь не задевается.
             if (messageObject.getReplyMsgId() != 0 && (messageObject.replyMessageObject == null || messageObject.replyMessageObject.messageOwner instanceof TLRPC.TL_messageEmpty)) {
-                // JG [verbose]: диагностика резолва reply в bind-пути
                 JgLog.d("JG recovered replies [jg:] bind B=" + messageObject.getId() + " replyTo=" + messageObject.getReplyMsgId()
                         + " replyObj=" + (messageObject.replyMessageObject == null ? "null" : messageObject.replyMessageObject.messageOwner.getClass().getSimpleName())
                         + " inMessagesDict0=" + (messagesDict[0].indexOfKey(messageObject.getReplyMsgId()) != -1));
@@ -28006,8 +27877,6 @@ public class ChatActivity extends BaseFragment implements
                 if (messageObject.replyMessageObject == null && messageObject.getDialogId() != mergeDialogId) {
                     messageObject.replyMessageObject = repliesMessagesDict.get(messageObject.getReplyMsgId());
                 }
-                // JG v6: recovered replies — оригинал X удалён из Telegram (нет в messagesDict
-                // и repliesMessagesDict), но есть в Jg-снапшотах → восстановить reply-хедер
                 if (messageObject.replyMessageObject == null || messageObject.replyMessageObject.messageOwner instanceof TLRPC.TL_messageEmpty) {
                     JgRecoveredReplies.recoverReply(this, messageObject, messageObject.getReplyMsgId());
                 }
@@ -28899,9 +28768,7 @@ public class ChatActivity extends BaseFragment implements
         processDeletedMessages(markAsDeletedMessages, channelId, sent, thanos, false);
     }
 
-    // JG: permanent local delete bypasses only the retained-row rendering policy.
     private void processDeletedMessages(ArrayList<Integer> markAsDeletedMessages, long channelId, boolean sent, boolean thanos, boolean permanentLocal) {
-        // JG: bind retained-message visibility to this chat, including inactive bot accounts.
         boolean keepDeletedInChat = !permanentLocal && JgSettingsStore.deletedMessagesInChat(currentAccount);
         ArrayList<Integer> removedIndexes = new ArrayList<>();
         ArrayList<Integer> thanosMessagesIndexes = new ArrayList<>();
@@ -28920,7 +28787,6 @@ public class ChatActivity extends BaseFragment implements
         }
         if (replyingMessageObject != null && markAsDeletedMessages.contains(replyingMessageObject.getId())
                 && replyingMessageObject.getDialogId() == (loadIndex == 0 ? dialog_id : mergeDialogId)) {
-            // JG: preserve the native composer selection; do not mark the live history object as deleted.
             if (JgDeletedReply.isQuoteSource(currentAccount, replyingMessageObject) || JgDeletedMediaReply.isMedia(currentAccount, replyingMessageObject) || JgDeletedStructuredReply.isStructured(currentAccount, replyingMessageObject)) {
                 replyingMessageObject = JgDeletedMediaReply.isMedia(currentAccount, replyingMessageObject)
                         ? JgDeletedMediaReply.composerSnapshot(currentAccount, replyingMessageObject)
@@ -29338,7 +29204,6 @@ public class ChatActivity extends BaseFragment implements
         for (int a = 0; a < messageObjects.size(); a++) {
             MessageObject messageObject = messageObjects.get(a);
 
-            // JG: re-evaluate edits and retained-media replacements before publishing UI objects.
             if (org.telegram.messenger.JgFiltering.hidden(messageObject)) {
                 MessageObject filteredOld=messagesDict[loadIndex].get(messageObject.getId());
                 if(filteredOld!=null)jgPruneFilteredRows(filteredOld);
@@ -29350,7 +29215,6 @@ public class ChatActivity extends BaseFragment implements
                 pinnedMessageObjects.put(messageObject.getId(), messageObject);
             }
             MessageObject old = messagesDict[loadIndex].get(messageObject.getId());
-            // JG: a later empty server representation must not erase a verified local original.
             if (old != null && old.jgRetainedView && !messageObject.jgRetainedView
                     && org.telegram.messenger.JgProtectedContent.preserveEphemeral(currentAccount)
                     && (messageObject.isMediaEmpty() || messageObject.forceExpired
@@ -29433,8 +29297,6 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                 }
-                // JG: retained cards already own a verified private original. Never inherit
-                // an expired/cache path or stale existence flags from the server row.
                 if (!old.isEditing() && !messageObject.jgRetainedView) {
                     if (old.getFileName().equals(messageObject.getFileName())) {
                         messageObject.messageOwner.attachPath = old.messageOwner.attachPath;
@@ -31086,7 +30948,6 @@ public class ChatActivity extends BaseFragment implements
             pinnedMessageObject = null;
             pinned_msg_id = 0;
         }
-        // JG: remove hidden pins before deriving links, buttons, text or media.
         if (org.telegram.messenger.JgFiltering.hidden(pinnedMessageObject)) {
             pinnedMessageObject=null;
             pinned_msg_id=0;
@@ -33429,7 +33290,6 @@ public class ChatActivity extends BaseFragment implements
         if (finalSelectedObject == null && (selectedMessagesIds[0].size() + selectedMessagesIds[1].size()) == 0) {
             return;
         }
-        // JG: retained rows have a local-only action, independent of server permissions and archive presence.
         ArrayList<MessageObject> localSelection = new ArrayList<>();
         if (finalSelectedGroup != null) localSelection.addAll(finalSelectedGroup.messages);
         else if (finalSelectedObject != null) localSelection.add(finalSelectedObject);
@@ -33638,7 +33498,6 @@ public class ChatActivity extends BaseFragment implements
         }
         FileLog.d("open menu msg_id=" + message.getId() + (message.getDocument() != null ? " doc_id=" + message.getDocument().id : ""));
         final int type = getMessageType(message);
-        // JG: long-press a retained action opens Reply rather than replaying its native tap shortcut.
         if (single && !(longpress && JgDeletedReply.isDeletedService(currentAccount, message))) {
             boolean isGiveawayResultsMessage = false;
             if (message.messageOwner.action instanceof TLRPC.TL_messageActionGiveawayResults) {
@@ -36420,7 +36279,6 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
             case OPTION_SAVE_TO_GALLERY: {
-                // JG: native saveFile rejects private retained originals (and cache extensions).
                 if(selectedObject!=null && selectedObject.jgRetainedView) {
                     org.telegram.messenger.JgProtectedActions.save(selectedObject);
                     break;
@@ -36549,7 +36407,6 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
             case OPTION_SAVE_TO_GALLERY2: {
-                // JG: native saveFile rejects private retained originals (and cache extensions).
                 if(selectedObject!=null && selectedObject.jgRetainedView) {
                     org.telegram.messenger.JgProtectedActions.save(selectedObject);
                     break;
@@ -36658,7 +36515,6 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
             case OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC: {
-                // JG: native saveFile rejects private retained originals (and cache extensions).
                 if(selectedObject!=null && selectedObject.jgRetainedView) {
                     org.telegram.messenger.JgProtectedActions.save(selectedObject);
                     break;
@@ -37412,7 +37268,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void hideAds() {
-        // JG: apply locally, without a Premium purchase flow or server preference update.
         getMessagesController().blockSponsoredLocally();
         if (selectedObject != null && selectedObject.sponsoredId != null) {
             removeFromSponsored(selectedObject);
@@ -37946,7 +37801,6 @@ public class ChatActivity extends BaseFragment implements
                     cell.setChecked(false, false, true);
                 }
 
-                // JG: an account switch must not change the old chat's retained-message policy.
                 boolean keepDeletedInChat = JgSettingsStore.deletedMessagesInChat(currentAccount);
                 if (messageObject != null && (!messageObject.deleted || keepDeletedInChat || cell.linkedChatId != linkedChatId) && !suppressUpdateMessageObject) {
                     cell.setIsUpdating(true);
@@ -38460,7 +38314,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public boolean canScheduleMessage() {
-        // JG: Telegram rejects schedule_date for bot sessions (SCHEDULE_BOT_NOT_ALLOWED).
         TLRPC.User self = getUserConfig().getCurrentUser();
         if (self != null && self.bot) return false;
         if (isQuickRepliesOrWelcomeMessagesMode()) return false;
@@ -40532,7 +40385,6 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
-            // JG: recycleView clears the provider; rebind it before choosing colors/backdrop.
             if (holder.itemView instanceof ChatMessageCell) {
                 ChatMessageCell cell = (ChatMessageCell) holder.itemView;
                 if (cell.getResourcesProvider() != themeDelegate) cell.setResourcesProvider(themeDelegate);
@@ -41125,7 +40977,6 @@ public class ChatActivity extends BaseFragment implements
                     final boolean force = actionCell.firstInChat != firstInChat;
                     actionCell.firstInChat = firstInChat;
                     actionCell.setMessageObject(message, force);
-                    // JG: service ghosts were styled during bind; regular/date rows stay stock.
                     if (message == null || !message.jgDeleted) actionCell.setAlpha(1.0f);
                     actionCell.setShowTopic(true);
                     actionCell.setSpoilersSuppressed(chatListView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE);
@@ -41204,7 +41055,8 @@ public class ChatActivity extends BaseFragment implements
                     MessageObject.GroupedMessages group = messageCell.getCurrentMessagesGroup();
                     if (group != null) {
                         for (int i = 0; i < group.messages.size(); ++i) {
-                            group.messages.get(i).updateTranslation();
+                            MessageObject part = group.messages.get(i);
+                            if (part != message) part.updateTranslation();
                         }
                     }
                 }
@@ -42504,7 +42356,6 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public boolean needPlayMessage(ChatMessageCell cell, MessageObject messageObject, boolean muted) {
-            // JG: no remote playback attempt for a deleted round with only a local preview.
             if (JgGhostMedia.previewOnly(messageObject)) return false;
             if (messageObject.isVoiceOnce() || messageObject.isRoundOnce()) {
                 if (secretVoicePlayer != null && secretVoicePlayer.isShown()) return false;
@@ -42534,7 +42385,6 @@ public class ChatActivity extends BaseFragment implements
                 return false;
             } else if (messageObject.isVoice() || messageObject.isRoundVideo()) {
                 boolean result = MediaController.getInstance().playMessage(messageObject, muted);
-                // JG: native round playback diagnosis; no file I/O or alternate player at tap.
                 if (messageObject.jgDeleted && messageObject.isRoundVideo()) {
                     JgLog.force("JG ghost round play mid=" + messageObject.getId() + " accepted=" + result);
                 }
@@ -46337,17 +46187,13 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        // JG: the existing per-chat wallpaper provider tracks theme, account and motion.
         @Override
         public GlassSource getMessageGlassSource() {
-            // JG: native navbar sampling deliberately substitutes BLACK for negative-intensity
-            // motion wallpapers. It is not a bubble backdrop: use the album/service-paint path.
             GlassSource source = navbarContentSourceWallpaper.getSource();
             while (source instanceof org.telegram.utils.glass.source.GlassSourceWrapped) {
                 source = ((org.telegram.utils.glass.source.GlassSourceWrapped) source).getSource();
             }
-            return source == null || source instanceof GlassSourceColor
-                    ? null : navbarContentSourceWallpaper;
+            return source instanceof GlassSourceColor ? null : source;
         }
 
         @Override
@@ -46986,7 +46832,6 @@ public class ChatActivity extends BaseFragment implements
                 SparseIntArray currentColors = chatTheme.getPreviewColors(currentAccount, isDark ? 1 : 0);
                 String wallpaperLink = chatTheme.getWallpaperLink(isDark ? 1 : 0);
                 Theme.BackgroundDrawableSettings settings = Theme.createBackgroundDrawable(themeInfo, currentColors, wallpaperLink, prevPhase, false);
-                // JG: keep Telegram's theme wallpaper; never replace the default with black.
                 drawable = settings.wallpaper;
             } else {
                 int backgroundColor = getColor(Theme.key_chat_wallpaper);
@@ -48756,7 +48601,6 @@ public class ChatActivity extends BaseFragment implements
             options.add(OPTION_DELETE);
             icons.add(deleteIconRes);
         } else if (type == 1) {
-            // JG: stock exposes service Reply only in groups; retained private-chat actions also have a text quote.
             if (currentChat == null && JgDeletedReply.isDeletedService(currentAccount, message) && allowChatActions
                     && !isInsideContainer && chatMode != MODE_WELCOME_MESSAGES
                     && (primaryMessage == null || !primaryMessage.isWelcomeMessage())) {
@@ -49286,7 +49130,6 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        // JG: typed real sender; an anonymous channel identity is never mapped to a person.
         if (selectedObject != null && selectedObject.messageOwner != null && dialog_id < 0
                 && org.telegram.messenger.JgFiltering.canHidePeer(currentAccount,
                     org.telegram.messenger.JgFiltering.sender(selectedObject.messageOwner))) {
@@ -49294,9 +49137,6 @@ public class ChatActivity extends BaseFragment implements
                 "G|"+org.telegram.messenger.JgFiltering.sender(selectedObject.messageOwner))?R.string.JgFilterShow:R.string.JgFilterHideAuthor));
             options.add(OPTION_JG_FILTER); icons.add(R.drawable.msg_block);
         }
-        // JG: append protected operations after every stock type-specific branch has built its menu.
-        // Telegram has several early type branches; placing these beside the generic Forward item
-        // omitted actions for protected text, stickers, and some media variants.
         boolean jgMessageFlag = selectedObject != null && selectedObject.messageOwner != null
                 && selectedObject.messageOwner.noforwards;
         boolean jgPeerFlag = selectedObject != null
@@ -49354,7 +49194,6 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_share);
             }
         }
-        // JG: only actual server timestamps, never a fabricated receipt/deletion time.
         if (selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.date > 0
                 && org.telegram.messenger.JgSettingsStore.account(currentAccount).getBoolean(
                         org.telegram.messenger.JgSettingsStore.Keys.EXTENDED_TIMESTAMPS, false)) {
@@ -49362,15 +49201,12 @@ public class ChatActivity extends BaseFragment implements
             options.add(OPTION_JG_TIMESTAMP_INFO);
             icons.add(R.drawable.msg_info);
         }
-        // JG: archive lookup is asynchronous, including retained/deleted messages.
         if (selectedObject != null && selectedObject.getId() > 0 && currentEncryptedChat == null
                 && selectedObject.messageOwner.action == null && !selectedObject.contentNeverLoaded) {
             items.add(LocaleController.getString(R.string.JgEditHistory));
             options.add(OPTION_JG_EDIT_HISTORY);
             icons.add(R.drawable.msg_view_file);
         }
-        // JG: one-time retention is its own feature. Telegram view-once media does not always
-        // carry noforwards, so keeping this action inside jgProtected made saved copies unreachable.
         if (selectedObject != null
                 && org.telegram.messenger.JgProtectedContent.enabled(currentAccount,
                         org.telegram.messenger.JgSettingsStore.Keys.REOPEN_EPHEMERAL)
@@ -49843,8 +49679,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void invalidateAllGlassAttachedViews() {
-        // JG: blur-result updates must not invalidate their source message cells.
-        // Otherwise recording the list schedules another blur pass indefinitely.
         contentView.invalidate();
         for (View v: glassAttachedViews) {
             v.invalidate();
@@ -49857,7 +49691,6 @@ public class ChatActivity extends BaseFragment implements
         } else if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_MENTION) {
             loadLastUnreadMention();
         } else if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_REACTIONS) {
-            // JG: navigate only to a locally verified visible reactor; never bulk-mark hidden reactions.
             if(org.telegram.messenger.JgFiltering.policy(currentAccount).filtersSenders(org.telegram.messenger.JgFiltering.dialog(currentAccount,dialog_id))) {
                 int target=org.telegram.messenger.JgFilteredMentions.reactions(currentAccount,dialog_id,getTopicId(),reactionsMentionCount).nextId;
                 if(target!=0)scrollToMessageId(target,0,false,0,true,0);

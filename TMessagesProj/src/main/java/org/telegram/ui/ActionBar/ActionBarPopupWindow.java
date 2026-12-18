@@ -102,7 +102,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
     public static class ActionBarPopupWindowLayout extends FrameLayout {
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-            org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, event); // JG: observe only.
+            org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, event);
             return super.dispatchTouchEvent(event);
         }
 
@@ -536,7 +536,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         AndroidUtilities.lerp(rect, AndroidUtilities.rectTmp2, reactionsEnterProgress, AndroidUtilities.rectTmp2);
                     }
                     org.telegram.ui.Components.blur3.LiquidTouch.transitionProgress(backgroundDrawable,
-                            Math.min(backScaleX, backScaleY)); // JG: same progress as the native reveal bounds.
+                            Math.min(backScaleX, backScaleY));
                     backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
                     backgroundDrawable.draw(canvas);
                     if (clipChildren) {
@@ -1138,7 +1138,6 @@ public class ActionBarPopupWindow extends PopupWindow {
             setBackgroundColor(color);
         }
 
-        // JG: retain the spacing, but no opaque separator/shadow across a glass menu.
         @Override
         public void draw(Canvas canvas) {
             if (!org.telegram.ui.jerkgram.JgAppearance.enabled()) super.draw(canvas);

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# JG: exercise the production FileLoader cancellation boundary against joined/manual/preload ownership.
 import pathlib, tempfile, subprocess
 root=pathlib.Path(__file__).resolve().parents[2]
 s=(root/'TMessagesProj/src/main/java/org/telegram/messenger/FileLoader.java').read_text()

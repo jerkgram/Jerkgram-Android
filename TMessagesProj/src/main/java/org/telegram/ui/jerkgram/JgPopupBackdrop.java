@@ -8,19 +8,17 @@ import android.view.ViewTreeObserver;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.JgPerformance;
+import java.util.ArrayList;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 
-// JG: menus sample the same live content on every screen, not its wallpaper
-// or a header-only capture. The popup is a separate window and never samples itself.
 public final class JgPopupBackdrop {
     private JgPopupBackdrop() {}
 
-    // JG: retain the binding across dismissal, but release GPU content and listeners.
-    // Reopening the same sheet reuses its materials and captures a fresh first frame.
     private static final class PopupFactory extends BlurredBackgroundDrawableViewFactory {
         final View panel;
         final ViewGroup content;
@@ -71,7 +69,6 @@ public final class JgPopupBackdrop {
         return true;
     }
 
-    // JG: sheets reuse capture without forcing popup bounds or a second background owner.
     public static BlurredBackgroundDrawableViewFactory factory(View panel, BaseFragment fragment) {
         if (fragment instanceof org.telegram.ui.ViewPagerActivity) {
             BaseFragment child = ((org.telegram.ui.ViewPagerActivity) fragment).getCurrentVisibleFragment();
@@ -81,7 +78,6 @@ public final class JgPopupBackdrop {
         return factory(panel, (ViewGroup) fragment.getFragmentView());
     }
 
-    // JG: call menus have a sheet, not a BaseFragment, as their actual backdrop.
     public static boolean bind(View panel, ViewGroup content, org.telegram.ui.ActionBar.Theme.ResourcesProvider provider) {
         BlurredBackgroundDrawableViewFactory factory = factory(panel, content);
         if (factory == null) return false;
@@ -106,71 +102,135 @@ public final class JgPopupBackdrop {
             previous.dispose();
             panel.setTag(bindingTag, null);
         }
-        GlassSourceRenderNode source = new GlassSourceRenderNode(null);
-        // JG: 4x smaller on each axis (1/16 of the blur/lens pixels); text stays outside.
-        source.setRecordingDownsample(4);
-        source.setBlur(AndroidUtilities.dpf2(16));
+        int captureTag = org.telegram.messenger.R.id.jg_popup_capture;
+        Capture existingCapture = (Capture) content.getTag(captureTag);
+        final Capture capture = existingCapture == null ? new Capture(content) : existingCapture;
+        if (existingCapture == null) content.setTag(captureTag, capture);
         ViewPositionWatcher watcher = new ViewPositionWatcher(panel);
-        PopupFactory factory = new PopupFactory(panel, content, watcher, source);
+        PopupFactory factory = new PopupFactory(panel, content, watcher, capture.source);
         panel.setTag(bindingTag, factory);
         factory.setLiquidGlassEffectAllowed(org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS));
         View.OnAttachStateChangeListener attachment = new View.OnAttachStateChangeListener() {
-            private ViewTreeObserver observer;
             private ViewTreeObserver panelObserver;
-            private boolean recorded;
-            // JG: the presenter can be idle when the new window first becomes visible.
             private final ViewTreeObserver.OnPreDrawListener firstFrame = () -> {
-                if (!recorded) record();
+                if (capture.needsFrame()) capture.record();
                 return true;
             };
-            private final ViewTreeObserver.OnPreDrawListener capture = () -> {
-                if (record()) {
-                    // A shared window is already drawing this frame; invalidating it here
-                    // would make an otherwise idle sheet redraw forever.
-                    if (panel.getRootView() != content.getRootView()) panel.invalidate();
-                }
-                return true;
-            };
-            private boolean record() {
-                if (!JgAppearance.enabled() || !SharedConfig.chatBlurEnabled()
-                        || !content.isAttachedToWindow() || !panel.isAttachedToWindow()
-                        || content.getWindowVisibility() != View.VISIBLE || panel.getWindowVisibility() != View.VISIBLE
-                        || !content.isShown() || (recorded && !panel.isShown())
-                        || content.getWidth() <= 0 || content.getHeight() <= 0) return false;
-                // Never sample a sheet which was subsequently attached inside its source.
-                for (android.view.ViewParent parent = panel.getParent(); parent != null; parent = parent.getParent()) {
-                    if (parent == content) return false;
-                }
-                // Reuse GPU display lists. No screenshots, Bitmap copies or timer loop.
-                Canvas canvas = source.beginRecording(content.getWidth(), content.getHeight());
-                try {
-                    content.draw(canvas);
-                } finally {
-                    source.endRecording();
-                }
-                recorded = true;
-                return true;
-            }
             @Override public void onViewAttachedToWindow(View view) {
-                observer = content.getViewTreeObserver();
-                observer.addOnPreDrawListener(capture);
+                capture.add(panel);
                 panelObserver = panel.getViewTreeObserver();
-                panelObserver.addOnPreDrawListener(firstFrame);
-                record();
+                if (panelObserver != capture.observer) panelObserver.addOnPreDrawListener(firstFrame);
             }
             @Override public void onViewDetachedFromWindow(View view) {
-                if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(capture);
                 if (panelObserver != null && panelObserver.isAlive()) panelObserver.removeOnPreDrawListener(firstFrame);
-                observer = panelObserver = null;
-                recorded = false;
-                source.discardDisplayList();
-                // The watcher pauses on detach itself and resumes with this same View.
-                // Keeping the binding avoids an empty/stale source when BottomSheet is reused.
+                panelObserver = null;
+                capture.remove(panel);
             }
         };
         factory.attachment = attachment;
         panel.addOnAttachStateChangeListener(attachment);
         if (panel.isAttachedToWindow()) attachment.onViewAttachedToWindow(panel);
         return factory;
+    }
+
+    @android.annotation.TargetApi(31)
+    private static final class Capture implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        final ViewGroup content;
+        final GlassSourceRenderNode source = new GlassSourceRenderNode(null);
+        final ArrayList<View> panels = new ArrayList<>();
+        ViewTreeObserver observer;
+        int scale;
+        boolean recorded;
+
+        Capture(ViewGroup content) { this.content = content; }
+
+        void add(View panel) {
+            if (panels.contains(panel)) return;
+            panels.add(panel);
+            if (panels.size() == 1) {
+                content.addOnAttachStateChangeListener(this);
+                if (content.isAttachedToWindow()) onViewAttachedToWindow(content);
+            }
+        }
+
+        void remove(View panel) {
+            if (!panels.remove(panel) || !panels.isEmpty()) return;
+            content.removeOnAttachStateChangeListener(this);
+            onViewDetachedFromWindow(content);
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            if (observer != null && observer.isAlive()) return;
+            observer = content.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
+            observer = null;
+            release();
+        }
+
+        private void release() {
+            if (recorded && !source.inRecording()) source.discardDisplayList();
+            recorded = false;
+        }
+
+        boolean needsFrame() {
+            return !recorded || scale != JgPerformance.downsample()
+                    || source.needUpdateDisplayList(content.getWidth(), content.getHeight());
+        }
+
+        boolean record() {
+            if (source.inRecording()) return false;
+            if (JgPerformance.tier() == JgPerformance.EMERGENCY || !JgAppearance.enabled()
+                    || !SharedConfig.chatBlurEnabled()) {
+                release();
+                return false;
+            }
+            if (observer == null || !content.isAttachedToWindow() || !content.isHardwareAccelerated()
+                    || content.getWindowVisibility() != View.VISIBLE || !content.isShown()
+                    || content.getWidth() <= 0 || content.getHeight() <= 0) return false;
+            boolean visible = false;
+            for (int i = 0; i < panels.size(); i++) {
+                View panel = panels.get(i);
+                for (android.view.ViewParent p = panel.getParent(); p != null; p = p.getParent()) {
+                    if (p == content) {
+                        release();
+                        return false;
+                    }
+                }
+                visible |= panel.getWindowVisibility() == View.VISIBLE && panel.isShown();
+            }
+            if (!visible) return false;
+            int next = JgPerformance.downsample();
+            if (next != scale) {
+                source.setRecordingDownsample(next);
+                source.setBlur(AndroidUtilities.dpf2(16));
+                scale = next;
+            }
+            Canvas canvas = source.beginRecording(content.getWidth(), content.getHeight());
+            boolean complete = false;
+            try {
+                content.draw(canvas);
+                complete = true;
+            } finally {
+                source.endRecording();
+                recorded = complete && observer != null && !panels.isEmpty();
+                if (!recorded) source.discardDisplayList();
+            }
+            return recorded;
+        }
+
+        @Override public boolean onPreDraw() {
+            if (record()) {
+                View root = content.getRootView();
+                for (int i = 0; i < panels.size(); i++) {
+                    View panel = panels.get(i);
+                    if (panel.getRootView() != root && panel.isShown()) panel.invalidate();
+                }
+            }
+            return true;
+        }
     }
 }

@@ -100,7 +100,6 @@ public abstract class BaseFragment {
     protected int classGuid;
     protected Bundle arguments;
     protected boolean hasOwnBackground = false;
-    // JG: settings navigation carries its material to nested settings pages.
     private boolean jgSettingsSurface;
 
     public boolean usesJgSettingsSurface() {
@@ -1001,7 +1000,6 @@ public abstract class BaseFragment {
         return showDialog(dialog, false, null);
     }
 
-    // JG: menus/dialogs opened by a tab use that tab's backdrop, not a solid popup skin.
     public org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory getJgGlassFactory() {
         if (this instanceof org.telegram.ui.ViewPagerActivity) {
             BaseFragment child = ((org.telegram.ui.ViewPagerActivity) this).getCurrentVisibleFragment();

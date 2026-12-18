@@ -171,7 +171,6 @@ public class VoIPFragment implements
     private VoIpGradientLayout gradientLayout;
     private VoIpCoverView voIpCoverView;
     private VoIpSnowView voIpSnowView;
-    // JG: reuse the profile's cached, frosted peer cover for voice calls.
     private org.telegram.ui.jerkgram.JgProfileBackdrop jgCallBackdrop;
     private ImageWithWavesView callingUserPhotoViewMini;
 
@@ -545,7 +544,7 @@ public class VoIPFragment implements
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.closeInCallActivity);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.nearEarEvent);
-        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.jgAppearanceChanged); // JG
+        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.jgAppearanceChanged);
     }
 
     private void destroy() {
@@ -557,7 +556,7 @@ public class VoIPFragment implements
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.closeInCallActivity);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.nearEarEvent);
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.jgAppearanceChanged); // JG
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.jgAppearanceChanged);
         if (addPeopleSheet != null) {
             addPeopleSheet.dismiss();
             addPeopleSheet = null;
@@ -578,7 +577,6 @@ public class VoIPFragment implements
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.jgAppearanceChanged) {
-            // JG: appearance changes while the call is open must update layer visibility too.
             updateJgCallBackdrop(currentUserIsVideo || callingUserIsVideo);
         } else if (id == NotificationCenter.voipServiceCreated) {
             if (currentState == VoIPService.STATE_BUSY && VoIPService.getSharedInstance() != null) {
@@ -848,7 +846,6 @@ public class VoIPFragment implements
         frameLayout.addView(gradientLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(voIpCoverView = new VoIpCoverView(context, callingUser, backgroundProvider) , LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(voIpSnowView = new VoIpSnowView(context), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 220));
-        // JG: below the camera renderers and controls; no screenshot capture/feedback loop.
         if (callingUser != null) {
             jgCallBackdrop = new org.telegram.ui.jerkgram.JgProfileBackdrop(context, new org.telegram.ui.Stories.DarkThemeResourceProvider());
             jgCallBackdrop.setPeer(currentAccount, callingUser);
@@ -3005,10 +3002,8 @@ public class VoIPFragment implements
         }
     }
 
-    // JG: native video composition stays in charge when either camera is visible.
     private void updateJgCallBackdrop(boolean video) {
         if (jgCallBackdrop == null) return;
-        // JG: VoIPService may retain an older User instance after a profile photo update.
         TLRPC.User peer = callingUser == null ? null : MessagesController.getInstance(currentAccount).getUser(callingUser.id);
         if (peer != null) jgCallBackdrop.setPeer(currentAccount, peer);
         boolean glass = !video && org.telegram.ui.jerkgram.JgAppearance.enabled();

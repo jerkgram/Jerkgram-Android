@@ -1,5 +1,3 @@
-# JG: production service TL round trips and capture/restore guards. Android, native-buffer
-# allocation and UI are scaffolding; this does not certify device layout or GPU behavior.
 from pathlib import Path
 import subprocess
 import tempfile
@@ -79,7 +77,7 @@ put('org/telegram/messenger/JgDeletedCapture.java', '''package org.telegram.mess
 static String describeMessage(TLRPC.Message m){return m.action!=null?"action":"text";}static void attachMediaInfo(CapturedMessage c,TLRPC.Message m){}public static boolean accepts(MessageObject m){return isCapturable(m);}}
 ''')
 prepare = block(media, '    private static JgGhostMedia prepareUncached(')
-prepare = prepare[:prepare.index('        // JG: text/entities')] + 'return new JgGhostMedia(message,null,"LABEL",fromRaw);}'
+prepare = prepare[:prepare.index('        if (fromRaw && snapshot.mediaType == null) {')] + 'return new JgGhostMedia(message,null,"LABEL",fromRaw);}'
 put('org/telegram/messenger/JgGhostMedia.java', '''package org.telegram.messenger;import org.telegram.tgnet.*;public class JgGhostMedia {
 static final int MAX_RAW_BYTES=4*1024*1024;public final TLRPC.Message message;public final String filePath,mode;public final boolean fromRaw;public int retainedTtl;
 ''' + block(media, '    JgGhostMedia(') + block(media, '    public boolean rendered(') + block(media, '    public boolean mediaExists(') + block(media, '    static TLRPC.Message deserialize(') + prepare + '''

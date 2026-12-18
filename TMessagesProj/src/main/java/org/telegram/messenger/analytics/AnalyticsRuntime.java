@@ -8,7 +8,6 @@ import java.io.File;
 import java.util.*;
 import java.util.concurrent.*;
 
-// JG: one application lifecycle, one serial IO worker, installation-wide analytics preference.
 public final class AnalyticsRuntime implements Application.ActivityLifecycleCallbacks {
     private static volatile AnalyticsRuntime instance;
     private final Application app;
@@ -53,7 +52,6 @@ public final class AnalyticsRuntime implements Application.ActivityLifecycleCall
                 if (!available && !journalDir.exists()) return;
                 queue = new AnalyticsQueue(journalDir, fresh, available && AnalyticsConfig.DEFAULT_ENABLED);
                 if (!available) {
-                    // JG: clear pending telemetry while the feature is off, preserving the saved choice.
                     queue.clear();
                     return;
                 }

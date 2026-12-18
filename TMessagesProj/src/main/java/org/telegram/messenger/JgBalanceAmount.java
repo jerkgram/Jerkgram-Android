@@ -2,7 +2,6 @@ package org.telegram.messenger;
 
 import java.math.BigDecimal;
 
-// JG: exact, display-only amounts. No dependency on financial engines or Android.
 public final class JgBalanceAmount {
     private JgBalanceAmount() {}
     public static String normalize(String input) {

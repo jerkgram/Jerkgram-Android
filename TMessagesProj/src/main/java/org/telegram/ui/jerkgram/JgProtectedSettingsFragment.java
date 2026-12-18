@@ -66,7 +66,6 @@ public class JgProtectedSettingsFragment extends BaseFragment {
                 !JgSettingsStore.account(currentAccount).getBoolean(key, fallback));
         org.telegram.messenger.JgLog.force("JG protected setting a" + currentAccount + " key=" + key
                 + " enabled=" + JgSettingsStore.account(currentAccount).getBoolean(key, fallback));
-        // JG: zero dialog means the account policy changed, including already-open screens.
         org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
                 org.telegram.messenger.NotificationCenter.jgProtectedChatChanged, currentAccount, 0L);
         listView.adapter.update(true);

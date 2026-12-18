@@ -62,7 +62,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 public class ReportBottomSheet extends BottomSheet {
-    // JG: ContainerView owns the scrolling sheet bounds and clipping.
     @Override protected boolean drawsOwnSheetBackground() { return true; }
 
     private final ViewPagerFixed viewPager;

@@ -12,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-// JG: bounded, independently readable pages; exports never rewrite the chat database.
 final class ChatExportWriter implements Closeable {
     final ContentResolver resolver;
     final Uri directory;

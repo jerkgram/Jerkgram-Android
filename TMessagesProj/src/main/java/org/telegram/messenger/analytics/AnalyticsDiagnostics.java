@@ -3,7 +3,6 @@ package org.telegram.messenger.analytics;
 import java.nio.charset.StandardCharsets;
 import java.util.function.BiConsumer;
 
-// JG: no logging backend in release. Only the debug source set supplies an installer.
 public final class AnalyticsDiagnostics {
     private static volatile BiConsumer<String, String> sink;
     private AnalyticsDiagnostics() {}

@@ -156,7 +156,6 @@ public class MessagePreviewParams {
                     MessageObject msg2 = replaceMessageObjects.get(j);
                     if (msg2 == null) continue;
                     if (msg.getId() == msg2.getId() && msg.getDialogId() == msg2.getDialogId()) {
-                        // JG: retain the selected deleted content when the server returns messageEmpty.
                         if (keepDeletedReply && (JgDeletedReply.isDeletedQuote(msg.currentAccount, msg) || JgDeletedMediaReply.isDeletedMedia(msg.currentAccount, msg) || JgDeletedStructuredReply.isDeleted(msg.currentAccount, msg))
                                 && !(JgDeletedReply.isQuoteSource(msg.currentAccount, msg2) || JgDeletedMediaReply.isMedia(msg.currentAccount, msg2) || JgDeletedStructuredReply.isStructured(msg.currentAccount, msg2))) continue;
                         messages.set(i, msg2);

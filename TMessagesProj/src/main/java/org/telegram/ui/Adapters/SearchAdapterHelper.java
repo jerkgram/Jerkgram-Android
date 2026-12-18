@@ -95,7 +95,7 @@ public class SearchAdapterHelper {
         public CharSequence name;
     }
 
-    public void setCurrentAccount(int account) { // JG: only before a search starts.
+    public void setCurrentAccount(int account) {
         if(!pendingRequestIds.isEmpty())throw new IllegalStateException("Search account changed during request");
         currentAccount=account;
     }
@@ -288,7 +288,7 @@ public class SearchAdapterHelper {
             for (int a = 0, N = arrayList.size(); a < N; a++) {
                 TLRPC.TL_contact contact = arrayList.get(a);
                 TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(contact.user_id);
-                if (user == null || !filter(user)) { // JG: phone lookup uses the same stable-ID policy.
+                if (user == null || !filter(user)) {
                     continue;
                 }
                 if (user.phone != null && user.phone.startsWith(phone)) {
@@ -631,6 +631,6 @@ public class SearchAdapterHelper {
     }
 
     protected boolean filter(TLObject obj) {
-        return !org.telegram.messenger.JgFiltering.objectHidden(currentAccount,obj); // JG
+        return !org.telegram.messenger.JgFiltering.objectHidden(currentAccount,obj);
     }
 }

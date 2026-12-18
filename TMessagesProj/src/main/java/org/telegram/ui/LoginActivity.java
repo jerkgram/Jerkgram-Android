@@ -1685,7 +1685,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         onAuthSuccess(res, false);
     }
 
-    // JG: bot login shares the normal account/session lifecycle, never Bot API polling.
     private int jgBotRequest;
     private boolean jgBotLoginDestroyed;
 
@@ -1707,7 +1706,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         input.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setTransformationMethod(PasswordTransformationMethod.getInstance());
-        // JG: a token never enters saved form state, preferences or diagnostics.
         input.setSaveEnabled(false);
         content.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 12, 0, 0));
         AlertDialog dialog = new AlertDialog.Builder(context)
@@ -1739,7 +1737,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             input.setText("");
             input.setEnabled(false);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-            // JG: discard a cancelled/incomplete login in this unused account slot.
             ConnectionsManager.getInstance(currentAccount).cleanup(false);
             jgBotRequest = ConnectionsManager.getInstance(currentAccount).sendRequest(request, (response, error) ->
                     AndroidUtilities.runOnUIThread(() -> {
@@ -1754,7 +1751,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             dialog.dismiss();
                             onAuthSuccess((TLRPC.TL_auth_authorization) response);
                         } else {
-                            // JG: do not display or log arbitrary server text from a credential request.
                             explanation.setText(getString(R.string.JgBotLoginFailed));
                         }
                     }), ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagFailOnServerErrors
@@ -2584,7 +2580,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return false;
             });
 
-            // JG: the phone page is used both for first login and Add Account.
             if (activityMode == MODE_LOGIN) {
                 TextView botLogin = new TextView(context);
                 botLogin.setText(getString(R.string.JgBotLogin));
@@ -3733,8 +3728,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 cancelRequestingPasskey = null;
                 requestingPasskey = false;
                 if (err != null && ("EMPTY".equals(err) || "CANCELLED".equals(err))) {
-                    // JG: automatic lookup can be EMPTY while a manual/cross-device
-                    // credential flow is still available. Keep the explicit entry point.
                     if (subtitleView != null) {
                         subtitleView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.StartTextPasskey), () -> {
                             requestPasskey(true);

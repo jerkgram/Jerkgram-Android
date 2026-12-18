@@ -5,10 +5,8 @@ import android.os.Build;
 
 public class JgReleaseInfo {
 
-    // JG: owner-approved Android release label; Telegram keeps its own base version.
     public static final String JERKGRAM_VERSION = "1.0.0 Stable";
 
-    // JG: release counter, independent from the monotonically increasing Android versionCode.
     public static final int JERKGRAM_BUILD = 3;
 
     public static String jerkgramVersion() {
@@ -20,7 +18,6 @@ public class JgReleaseInfo {
     }
 
     public static String telegramVersion() {
-        // JG: report the current source version even with an older private configuration.
         return BuildConfig.BUILD_VERSION_STRING;
     }
 

@@ -54,7 +54,6 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         this.resourcesProvider = resourcesProvider;
     }
 
-    // JG: one moving glass lens follows the native pager's continuous position.
     private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable jgLens;
     private int[] jgTabPositions;
     private float jgTabPosition;
@@ -83,7 +82,6 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         if (weight <= 0 || width <= 0) return;
         center /= weight;
         width /= weight;
-        // JG: long-press dragging uses the same refractive lens, not a painted selector.
         if (drawCustomSelector) {
             center = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             width = getInterpolatedWidthByX(center, this);

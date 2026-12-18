@@ -5,7 +5,6 @@ import org.telegram.tgnet.OutputSerializedData;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 
-// JG: auth.importBotAuthorization#67a3ff2c; token is sent only to Telegram MTProto.
 public final class JgBotAuthorization extends TLObject {
     public int apiId;
     public String apiHash;

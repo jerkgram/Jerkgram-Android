@@ -30,7 +30,6 @@ public final class ViewPositionWatcher implements
     /** Per-view position callback. The RectF is borrowed/read-only; copy it if retaining it. */
     public interface OnChangedListener {
         void onPositionChanged(@NonNull View view, @NonNull RectF rectInParent);
-        // JG: factory callbacks must not keep replaced GPU drawables alive.
         default boolean isAlive() { return true; }
     }
 
@@ -53,7 +52,6 @@ public final class ViewPositionWatcher implements
     }
 
     private final WeakHashMap<View, List<Tracked>> tracked = new WeakHashMap<>();
-    // JG: one callback per window, not per drawable or per child in that window.
     private final IdentityHashMap<ViewTreeObserver, Integer> observers = new IdentityHashMap<>();
     private final WeakHashMap<View, ViewOnPreDraw> windowWatches = new WeakHashMap<>();
     private final RectF tmpRect = new RectF(); // reused for all calculations
@@ -115,7 +113,6 @@ public final class ViewPositionWatcher implements
         detachIfListening();
         anchorView.removeOnAttachStateChangeListener(this);
         clear();
-        // JG: also release observers whose weak View key was already collected.
         for (ViewTreeObserver observer : observers.keySet()) {
             if (observer.isAlive()) observer.removeOnPreDrawListener(this);
         }
@@ -179,7 +176,6 @@ public final class ViewPositionWatcher implements
             View view = e.getKey();
             List<Tracked> tList = e.getValue();
             if (view == null || tList == null) continue;
-            // JG: many section drawables share the same list and ancestor. Compute that transform once.
             boolean visible = view.isAttachedToWindow() && view.isShown();
             ViewGroup measuredParent = null;
             boolean measuredMultiwindow = false;
@@ -212,7 +208,7 @@ public final class ViewPositionWatcher implements
                     t.last.set(tmpRect);
                     t.hasLast = true;
                     try {
-                        t.listener.onPositionChanged(view, t.last); // JG: no RectF allocation per card/scroll frame.
+                        t.listener.onPositionChanged(view, t.last);
                     } catch (Throwable ignored) {
                         // Do not crash UI if callback throws
                     }
@@ -327,7 +323,6 @@ public final class ViewPositionWatcher implements
 
 
 
-    // JG: reference counts allow anchor and external children to share one observer.
     private void retainObserver(ViewTreeObserver observer) {
         if (!observer.isAlive()) return;
         Integer count = observers.get(observer);

@@ -52,7 +52,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 public class SeekBarView extends FrameLayout implements Theme.Colorable {
-    // JG: transparent native slider surfaces, allocated on attach rather than in draw.
     private org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory jgFactory;
     private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable jgTrack, jgThumb, jgOldThumb;
 

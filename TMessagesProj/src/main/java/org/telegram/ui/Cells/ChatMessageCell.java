@@ -19,14 +19,11 @@ import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.MessageObject.getMedia;
 import static org.telegram.messenger.MessageObject.replaceWithLink;
 import org.telegram.messenger.JgLog;
-// JG: stock accelerated drawing and reuse-safe ghost opacity.
 import org.telegram.messenger.JgGhostStyle;
-// JG: native ghost media and explicit original-file download for rounds.
 import org.telegram.messenger.JgGhostMedia;
 import org.telegram.messenger.JgGhostRound;
 import org.telegram.messenger.JgGhostVisual;
 import org.telegram.messenger.JgSettingsStore;
-// JG: photo diagnostics consume the selected ImageReceiver locations, no disk probes.
 import org.telegram.messenger.JgGhostPhotoDiagnostics;
 
 import android.animation.Animator;
@@ -446,13 +443,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return false;
     }
 
+    private void updateSpoilerBlocks(ArrayList<MessageObject.TextLayoutBlock> blocks, float originY, int top, int bottom) {
+        int y = 0;
+        for (int i = 0, count = blocks.size(); i < count; ++i) {
+            MessageObject.TextLayoutBlock block = blocks.get(i);
+            for (int j = 0, n = block.spoilers.size(); j < n; ++j) {
+                block.spoilers.get(j).setVisibleBounds(0, top - y - originY, getWidth(), bottom - y - originY);
+            }
+            y += block.padTop + block.height(transitionParams) + block.padBottom;
+        }
+    }
+
     private void updateSpoilersVisiblePart(int top, int bottom) {
         if (captionLayout != null && captionLayout.textLayoutBlocks != null) {
-            for (MessageObject.TextLayoutBlock bl : captionLayout.textLayoutBlocks) {
-                for (SpoilerEffect eff : bl.spoilers) {
-                    eff.setVisibleBounds(0, top - bl.textYOffset(captionLayout.textLayoutBlocks, transitionParams) - captionX, getWidth(), bottom - bl.textYOffset(captionLayout.textLayoutBlocks, transitionParams) - captionY);
-                }
-            }
+            updateSpoilerBlocks(captionLayout.textLayoutBlocks, captionY, top, bottom);
         }
         if (replyTextLayout != null) {
             float off = -replyStartY - replyTextLayout.getHeight();
@@ -461,11 +465,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         if (getMessageObject() != null && getMessageObject().textLayoutBlocks != null) {
-            for (MessageObject.TextLayoutBlock bl : getMessageObject().textLayoutBlocks) {
-                for (SpoilerEffect eff : bl.spoilers) {
-                    eff.setVisibleBounds(0, top - bl.textYOffset(getMessageObject().textLayoutBlocks, transitionParams) - textY, getWidth(), bottom - bl.textYOffset(getMessageObject().textLayoutBlocks, transitionParams) - textY);
-                }
-            }
+            updateSpoilerBlocks(getMessageObject().textLayoutBlocks, textY, top, bottom);
         }
     }
 
@@ -1446,7 +1446,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean checkFileLoad;
     private boolean wasAllChats;
     MessageObject currentMessageObject;
-    // JG: round-only download completion; no new global observer or shared player.
     private boolean jgRoundResolving;
     private MessageObject jgRoundPlayRequested;
     private MessageObject jgRoundQueuedResolve;
@@ -4349,7 +4348,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                     }
                 } else {
-                    // JG v6: ghost — reply-блока нет, штатный тап (если вдруг есть reply)
                     if (delegate != null && (currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
                         delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), x, y, false);
                     }
@@ -5350,18 +5348,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             int newFirst = -1, newLast = -1, newCount = 0;
 
-            int startBlock = 0;
-            for (int a = 0; a < currentMessageObject.textLayoutBlocks.size(); a++) {
-                if (currentMessageObject.textLayoutBlocks.get(a).textYOffset(currentMessageObject.textLayoutBlocks, transitionParams) > p) {
-                    break;
-                }
-                startBlock = a;
-            }
-
-            for (int a = startBlock; a < currentMessageObject.textLayoutBlocks.size(); a++) {
-                MessageObject.TextLayoutBlock block = currentMessageObject.textLayoutBlocks.get(a);
-                float y = block.textYOffset(currentMessageObject.textLayoutBlocks, transitionParams);
-                if (intersect(y, y + block.padTop + block.height(transitionParams) + block.padBottom, p, p + height)) {
+            ArrayList<MessageObject.TextLayoutBlock> blocks = currentMessageObject.textLayoutBlocks;
+            int nextY = 0;
+            for (int a = 0, count = blocks.size(); a < count; a++) {
+                MessageObject.TextLayoutBlock block = blocks.get(a);
+                int y = nextY;
+                nextY += block.padTop + block.height(transitionParams) + block.padBottom;
+                if (a + 1 < count && nextY <= p) continue;
+                if (intersect(y, nextY, p, p + height)) {
                     if (newFirst == -1) {
                         newFirst = a;
                     }
@@ -5535,7 +5529,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             delegate.didPressUserAvatar(this, user, lastTouchX, lastTouchY, false);
         } else if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
-            // JG: downloaded rounds need their retained attachPath before stock playback.
             if (JgGhostRound.isGhost(currentMessageObject)
                     && currentMessageObject.mediaExists && !currentMessageObject.attachPathExists) {
                 jgResolveRound(true);
@@ -5683,7 +5676,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 object.isAnyKindOfSticker()
             );
         } else if (currentMessageObject != null && photoNotSet) {
-            // JG: consume queue-prepared existence; regular messages keep stock checks.
             if (currentMessageObject.jgDeleted) return currentMessageObject.mediaExists;
             File cacheFile = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
             return cacheFile.exists();
@@ -5867,13 +5859,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         jgRoundPlayRequested = null;
         jgRoundQueuedResolve = null;
         jgRoundObservedFile = null;
-        // JG: release the ghost software layer while the cell is detached.
         JgGhostStyle.detach(this, jgGhostStyleState);
-        if (jgRetainedOverlay != null) jgRetainedOverlay.stop(); // JG: release the pending particle frame on detach.
-        jgMessageGlass.release();
-        jgSelectedGlass.release();
-        jgGroupGlass.release();
-        jgPinGlass.release();
+        if (jgRetainedOverlay != null) jgRetainedOverlay.stop();
+        jgReleaseGlass();
 
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -5988,7 +5976,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        // JG: reattach restores the existing ghost opacity mechanism.
         JgGhostStyle.apply(this, currentMessageObject, jgGhostStyleState);
 
         if (observersGroup != null) {
@@ -6302,7 +6289,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             jgRoundQueuedResolve = null;
             jgRoundObservedFile = null;
         }
-        // JG: apply on every rebind, including same-object binds and ghost -> regular reuse.
         JgGhostStyle.apply(this, messageObject, jgGhostStyleState);
         if (messageObject.checkLayout() || currentPosition != null && lastHeight != AndroidUtilities.displaySize.y) {
             currentMessageObject = null;
@@ -6422,7 +6408,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentMessageObject.richLayout.detach(this);
             }
             currentMessageObject = messageObject;
-            // JG: trace the newly bound object, throttled once per second.
             JgGhostStyle.trace(this, null, 0);
             currentMessagesGroup = groupedMessages;
             wasAllChats = isAllChats;
@@ -8680,7 +8665,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         x = layoutWidth - backgroundWidth + dp(6);
                     }
                 } else {
-                    // JG v6: ghost — штатное смещение под avatar-слот, tombstone-форсинг убран
                     if ((isChat || currentMessageObject.isRepostPreview) && isAvatarVisible) {
                         x = dp(63);
                     } else {
@@ -9763,7 +9747,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             }
                             photoImage.setImage(ImageLocation.getForVideoPath(messageObject.cachedQuality.uri.getPath()), filter, ImageLocation.getForObject(currentPhotoObject, photoParentObject), currentPhotoFilter, ImageLocation.getForDocument(currentPhotoObjectThumb, document), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, messageObject.getDocument().size, null, messageObject, 0);
                         } else if (JgGhostMedia.localVideo(messageObject)) {
-                            // JG: retained original GIF/video bytes, no remote range stream.
                             photoImage.setImage(ImageLocation.getForVideoPath(messageObject.messageOwner.attachPath), filter, ImageLocation.getForObject(currentPhotoObject, photoParentObject), currentPhotoFilter, ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, cacheType);
                         } else if (document != null) {
                             if (!messageIdChanged && !dataChanged) {
@@ -9827,7 +9810,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (messageObject.isHiddenSensitive()) {
                             autoDownload = false;
                         }
-                        // JG: missing ghost rounds download explicitly, never stream at bind.
                         if (JgGhostRound.isGhost(messageObject) || JgGhostVisual.isGhost(messageObject)) autoDownload = false;
                         TLRPC.VideoSize videoSize = MessageObject.getDocumentVideoThumb(document);
                         if (((MessageObject.isGifDocument(document, messageObject.hasValidGroupId()) && messageObject.videoEditedInfo == null) || (!messageObject.isSending() && !messageObject.isEditing())) && (localFile != 0 || FileLoader.getInstance(currentAccount).isLoadingFile(fileName) || autoDownload) && !JgGhostMedia.previewOnly(messageObject)) {
@@ -9848,12 +9830,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                 }
                             } else if (localFile == 1) {
                                 if (JgGhostRound.isGhost(messageObject)) {
-                                    // JG: direct full MP4, zero stream size; a Document location can
-                                    // create AnimatedFileDrawableStream and wait on a deleted remote file.
                                     autoPlayingMedia = true;
                                     photoImage.setImage(ImageLocation.getForVideoPath(messageObject.messageOwner.attachPath), ImageLoader.AUTOPLAY_FILTER, ImageLocation.getForObject(currentPhotoObject, photoParentObject), currentPhotoFilter, ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, cacheType);
                                 } else if (JgGhostMedia.localVideo(messageObject)) {
-                                    // JG: MP4 GIFs must use the animation decoder, not bitmap decode.
                                     photoImage.setImage(ImageLocation.getForVideoPath(messageObject.messageOwner.attachPath), ImageLoader.AUTOPLAY_FILTER, ImageLocation.getForObject(currentPhotoObject, photoParentObject), currentPhotoFilter, ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, cacheType);
                                 } else {
                                     photoImage.setImage(ImageLocation.getForPath(messageObject.isSendError() ? null : messageObject.messageOwner.attachPath), null, ImageLocation.getForObject(currentPhotoObject, photoParentObject), currentPhotoFilter, ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, cacheType);
@@ -9878,8 +9857,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             }
                         }
                     } else if (JgGhostMedia.localVideo(messageObject)) {
-                        // JG: native full-file poster decoding runs on ImageLoader's worker.
-                        // Album tiles and autoplay-OFF must not depend on tiny remote thumbnails.
                         photoImage.setImage(ImageLocation.getForVideoPath(messageObject.messageOwner.attachPath), currentPhotoFilter + "_pframe", ImageLocation.getForObject(currentPhotoObjectThumb, photoParentObject), currentPhotoFilterThumb, currentPhotoObjectThumbStripped, 0, null, messageObject, cacheType);
                     } else {
                         if (messageObject.videoEditedInfo != null && messageObject.type == MessageObject.TYPE_ROUND_VIDEO && !currentMessageObject.needDrawBluredPreview()) {
@@ -10590,11 +10567,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         highlightCaptionToSetStart = highlightCaptionToSetEnd = -1;
 
         updateFlagSecure();
-        // JG: record the actual ImageLocation selected after stock media binding.
         jgGhostPhotoTraceKey = JgGhostPhotoDiagnostics.bind(currentMessageObject, photoImage, currentPhotoObject, jgGhostPhotoTraceKey);
     }
 
-    // JG: one last diagnostic signature per cell; no unbounded history.
     private String jgGhostPhotoTraceKey;
 
     public void checkPollFileState() {
@@ -14054,14 +14029,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (translationLoadingDrawableText != textLayoutBlocks) {
                     translationLoadingDrawableText = textLayoutBlocks;
                     translationLoadingPath.reset();
+                    int maskY = 0;
                     for (int i = 0; i < textLayoutBlocks.size(); ++i) {
                         MessageObject.TextLayoutBlock block = textLayoutBlocks.get(i);
                         if (block != null && block.textLayout != null) {
-                            translationLoadingPath.setCurrentLayout(block.textLayout, 0, block.isRtl() ? rtlOffset : 0, block.textYOffset(textLayoutBlocks, transitionParams) + block.padTop);
+                            translationLoadingPath.setCurrentLayout(block.textLayout, 0, block.isRtl() ? rtlOffset : 0, maskY + block.padTop);
                             translationLoadingPath.setAllowReset(false);
                             block.textLayout.getSelectionPath(0, block.textLayout.getText().length(), translationLoadingPath);
                             translationLoadingPath.setAllowReset(true);
                         }
+                        if (block != null) maskY += block.padTop + block.height(transitionParams) + block.padBottom;
                     }
                     translationLoadingPath.closeRects();
                     translationLoadingDrawable.updateBounds();
@@ -14167,15 +14144,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     canvas.restore();
                 }
             }
-            for (int a = firstVisibleBlockNum; a <= lastVisibleBlockNum; a++) {
-                if (a >= textLayoutBlocks.size()) {
-                    break;
-                }
+            int nextBlockY = 0;
+            for (int a = 0; a <= lastVisibleBlockNum && a < textLayoutBlocks.size(); a++) {
                 MessageObject.TextLayoutBlock block = textLayoutBlocks.get(a);
+                final int blockY = nextBlockY;
+                final int blockHeight = block.height(transitionParams);
+                nextBlockY += block.padTop + blockHeight + block.padBottom;
+                if (a < firstVisibleBlockNum) continue;
                 int saveCount = canvas.getSaveCount();
                 canvas.save();
                 final float blockRtl = (block.isRtl() ? rtlOffset - (block.quote ? dp(10) : 0) : 0);
-                canvas.translate(textX - blockRtl, textY + block.textYOffset(textLayoutBlocks, transitionParams) + transitionYOffsetForDrawables + block.padTop);
+                canvas.translate(textX - blockRtl, textY + blockY + transitionYOffsetForDrawables + block.padTop);
                 if (a == linkBlockNum && !explanation || a == linkExplanationBlockNum && explanation) {
                     if (!drawOnlyText && links.draw(canvas)) {
                         invalidate();
@@ -14191,7 +14170,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     quoteLine.check(currentMessageObject, currentUser, currentChat, resourcesProvider, ReplyMessageLine.TYPE_QUOTE);
 
-                    AndroidUtilities.rectTmp.set(0, -block.padTop + dp(block.first ? 3 + 1.66f : 3), width, block.height(transitionParams) + dp(4));
+                    AndroidUtilities.rectTmp.set(0, -block.padTop + dp(block.first ? 3 + 1.66f : 3), width, blockHeight + dp(4));
                     AndroidUtilities.rectTmp.offset(blockRtl, 0);
 
                     if (block.quoteCollapse && block.collapsedBounce != null) {
@@ -14246,16 +14225,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         final int sz = dp(16);
                         quoteArrow.setBounds(
                             width + (int) blockRtl - sz - dp(4 + 3),
-                            block.height(transitionParams) - sz - dp(2),
+                            blockHeight - sz - dp(2),
                             width + (int) blockRtl - dp(4 + 3),
-                            block.height(transitionParams) - dp(2)
+                            blockHeight - dp(2)
                         );
                         canvas.rotate(AndroidUtilities.lerp(180, 0, collapsed), quoteArrow.getBounds().centerX(), quoteArrow.getBounds().centerY());
                         quoteArrow.setAlpha((int) (0xFF * alpha));
                         quoteArrow.draw(canvas);
                         canvas.restore();
 
-                        canvas.saveLayerAlpha(blockRtl, 0, width + blockRtl, block.height(transitionParams) - 1, 0xFF, Canvas.ALL_SAVE_FLAG);
+                        canvas.saveLayerAlpha(blockRtl, 0, width + blockRtl, blockHeight - 1, 0xFF, Canvas.ALL_SAVE_FLAG);
                     }
                 } else {
                     Theme.chat_msgGameTextPaint.linkColor =
@@ -14353,7 +14332,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         clip = new GradientClip();
                     }
                     canvas.save();
-                    AndroidUtilities.rectTmp.set(0, block.height(transitionParams) - dp(24), width, block.height(transitionParams));
+                    AndroidUtilities.rectTmp.set(0, blockHeight - dp(24), width, blockHeight);
                     clip.draw(canvas, AndroidUtilities.rectTmp, GradientClip.BOTTOM, collapsed);
                     canvas.restore();
                 }
@@ -14649,11 +14628,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return;
         }
         if ((JgGhostRound.previewOnly(currentMessageObject) || JgGhostVisual.previewOnly(currentMessageObject))) {
-            // JG: reuse stock scoped download observer and explicit download/cancel icons.
-            // No autoDownload-derived spinner when no transfer is actually running.
             String name = FileLoader.getAttachFileName(currentMessageObject.getDocument());
             if (!name.equals(jgRoundObservedFile)) {
-                // JG: listener-only: mediaExists changes only after our complete-file verification.
                 DownloadController.getInstance(currentAccount).addLoadingFileObserver(name, this);
                 jgRoundObservedFile = name;
             }
@@ -14667,7 +14643,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             invalidate();
             return;
         }
-        // JG: unavailable deleted round is a local still; never display an endless download.
         if (JgGhostMedia.previewOnly(currentMessageObject)) {
             DownloadController.getInstance(currentAccount).removeLoadingFileObserver(this);
             buttonState = -1;
@@ -15152,7 +15127,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     void didPressButton(boolean animated, boolean video) {
         if ((JgGhostRound.previewOnly(currentMessageObject) || JgGhostVisual.previewOnly(currentMessageObject))) {
-            // JG: fetch the complete original document through FileLoader; no streaming/image conversion.
             if (buttonState == 1) {
                 JgLog.force("JG round download a" + currentAccount + " mid=" + currentMessageObject.getId() + " event=cancel");
                 jgRoundPlayRequested = null;
@@ -15168,7 +15142,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             updateButtonState(false, animated, false);
             return;
         }
-        // JG: block download-button routes too when a round ghost has only a still.
         if (JgGhostMedia.previewOnly(currentMessageObject)) return;
         if (delegate != null && currentMessageObject.isSensitive() && currentMessageObject.hasMediaSpoilers() && !currentMessageObject.needDrawBluredPreview() && !currentMessageObject.isMediaSpoilersRevealed) {
             delegate.didPressRevealSensitiveContent(this);
@@ -15391,18 +15364,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         updateButtonState(true, documentAttachType == DOCUMENT_ATTACH_TYPE_AUDIO || documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC, false);
     }
 
-    // JG: only a complete retained round may enter the existing MediaController route.
     private void jgResolveRound(boolean play) {
         final MessageObject message = currentMessageObject;
         if (!JgGhostRound.isGhost(message) && !JgGhostVisual.isGhost(message)) return;
         if (play) jgRoundPlayRequested = message;
         if (jgRoundResolving) {
-            // JG: one pending target when a recycled cell receives another completed round.
             jgRoundQueuedResolve = message;
             return;
         }
         jgRoundResolving = true;
-        // JG: same bounded cell completion guards, separate visual and round file resolvers.
         Utilities.Callback<JgGhostMedia> onResolved = prepared -> {
             jgRoundResolving = false;
             MessageObject queued = jgRoundQueuedResolve;
@@ -15453,7 +15423,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if ((JgGhostRound.isGhost(currentMessageObject) || JgGhostVisual.isGhost(currentMessageObject)) && !currentMessageObject.attachPathExists) {
             JgLog.force("JG round download a" + currentAccount + " mid=" + currentMessageObject.getId() + " event=complete");
             jgRoundObservedFile = null;
-            // JG: FileLoader completion is not enough; retain/verify on the store queue first.
             jgResolveRound(false);
             return;
         }
@@ -16176,7 +16145,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             || messageObject.isWelcomeMessage() && messageObject.messageOwner.welcomeTemplateFirst
         ) && !messageObject.isWelcomeAnchored();
 
-        // JG: retained copies have TTL cleared for playback, but keep their local origin marker.
         if (isEphemeral || messageObject.jgRetainedView && !messageObject.isPhoto() && !messageObject.isVideo() && !messageObject.isRoundVideo()) {
             final ColoredImageSpan coloredImageSpan = new ColoredImageSpan(R.drawable.mini_ephemeral_hidden_14);
             coloredImageSpan.setColorKey(messageObject.shouldDrawWithoutBackground() ? getThemedColor(Theme.key_chat_stickerReplyNameText) : messageObject.isOut() && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()) ? Theme.key_chat_messageLinkOut : Theme.key_chat_tagAdmin);
@@ -16236,12 +16204,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         boolean needAuthorName = isNeedAuthorName()
                 && !(messageObject.jgDeleted && messageObject.contentNeverLoaded
-                    && currentUser == null && currentChat == null); // JG: do not invent a DELETED sender.
+                    && currentUser == null && currentChat == null);
         boolean viaBot = (messageObject.messageOwner.fwd_from == null || messageObject.type == MessageObject.TYPE_MUSIC) && viaUsername != null;
         boolean viaGuestBot = messageObject.messageOwner.guestchat_via_from != null;
         if (!hasPsaHint && (needAuthorName || viaBot || viaGuestBot)) {
-            // JG v6: ghost-сообщение рисуется КАК ОБЫЧНОЕ — авторский заголовок/аватар
-            // только по штатной логике (needAuthorName), tombstone-форсинг убран.
             drawNameLayout = true;
             drawNameAvatar = !messageObject.isOutOwner() && ((isForum || isMonoForum) && isSideMenuEnabled || hasCompactNameAvatar()) && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_TOP) != 0) && (isCompactIn() || !(messageObject.type == MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_STICKER || messageObject.type == MessageObject.TYPE_ANIMATED_STICKER));
             nameWidth = getMaxNameWidth();
@@ -16611,11 +16577,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         if ((!messageObject.isGiveawayResults() && (!isThreadChat || messageObject.isQuickReply() || isSavedChat || messageObject.getReplyTopMsgId(isForum) != 0 || isForumGeneral || isMonoForum) && messageObject.hasValidReplyMessageObject() || messageObject.messageOwner.fwd_from != null && messageObject.isDice() || (messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.story_id != 0 || !TextUtils.isEmpty(messageObject.messageOwner.reply_to.quote_text) || messageObject.messageOwner.reply_to.reply_from != null))) && !messageObject.isRepostPreview) {
-            // JG: no original name, caption, image or quote is used in this branch.
             if (org.telegram.messenger.JgFiltering.hiddenReply(messageObject)) {
                 needReplyImage=false; isReplyQuote=false; hasReplyQuote=false;
                 replyImageReceiver.setImageBitmap((android.graphics.Bitmap)null);
-                // JG: strict hiding leaves the visible reply body, with no quote block or gap.
                 replyNameLayout=null; replyTextLayout=null;
                 replyNameWidth=replyTextWidth=0; replyNameOffset=replyTextOffset=0;
             } else {
@@ -17706,22 +17670,30 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         drawInternal(canvas);
     }
 
-    // JG: opacity is a View property over stock drawing, not a second canvas multiplier.
     private final JgGhostStyle.State jgGhostStyleState = new JgGhostStyle.State();
-    // JG: separate nodes for body, selected overlay, album background and pin morph.
+    private void jgReleaseGlass() {
+        jgMessageGlass.release();
+        jgSelectedGlass.release();
+        jgGroupGlass.release();
+        jgPinGlass.release();
+    }
+
+    public void jgRefreshMaterial() {
+        if (!org.telegram.ui.jerkgram.JgAppearance.enabled()
+                || org.telegram.messenger.JgPerformance.tier() >= org.telegram.messenger.JgPerformance.LOW) {
+            jgReleaseGlass();
+            if (jgRetainedOverlay != null) jgRetainedOverlay.stop();
+        }
+        invalidate();
+    }
+
     private final org.telegram.ui.jerkgram.JgMessageGlassRenderer jgMessageGlass = new org.telegram.ui.jerkgram.JgMessageGlassRenderer();
     private final org.telegram.ui.jerkgram.JgMessageGlassRenderer jgSelectedGlass = new org.telegram.ui.jerkgram.JgMessageGlassRenderer();
     private final org.telegram.ui.jerkgram.JgMessageGlassRenderer jgGroupGlass = new org.telegram.ui.jerkgram.JgMessageGlassRenderer();
     private final org.telegram.ui.jerkgram.JgMessageGlassRenderer jgPinGlass = new org.telegram.ui.jerkgram.JgMessageGlassRenderer();
     @Override
     public void draw(Canvas canvas) {
-        if (!org.telegram.ui.jerkgram.JgAppearance.enabled()) {
-            jgMessageGlass.release();
-            jgSelectedGlass.release();
-            jgGroupGlass.release();
-            jgPinGlass.release();
-        }
-        // JG: item animations may overwrite alpha after bind; restore it for ghost draws.
+        if (!org.telegram.ui.jerkgram.JgAppearance.enabled()) jgReleaseGlass();
         JgGhostStyle.apply(this, currentMessageObject, jgGhostStyleState);
         JgGhostStyle.trace(this, canvas, 1);
         super.draw(canvas);
@@ -19140,18 +19112,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         right -= dp(10 + (currentMessageObject.isOutOwner() && !mediaBackground && !drawPinnedBottom ? 6 : 0)) + getExtraTextX();
         final float maxWidth = right - textX;
 
-        for (int a = firstVisibleBlockNum; a <= lastVisibleBlockNum; a++) {
-            if (a >= textLayoutBlocks.size()) {
-                break;
-            }
-            if (a < 0) {
-                continue;
-            }
+        int nextBlockY = 0;
+        for (int a = 0; a <= lastVisibleBlockNum && a < textLayoutBlocks.size(); a++) {
             MessageObject.TextLayoutBlock block = textLayoutBlocks.get(a);
+            final int blockY = nextBlockY;
+            final int blockHeight = block.height(transitionParams);
+            nextBlockY += block.padTop + blockHeight + block.padBottom;
+            if (a < firstVisibleBlockNum) continue;
             int saveCount = canvas.getSaveCount();
             canvas.save();
-            canvas.translate(textX - (block.isRtl() ? (int) Math.ceil(rtlOffset) : 0), textY + block.padTop + block.textYOffset(textLayoutBlocks, transitionParams) + transitionYOffsetForDrawables);
-            float drawingYOffset = textY + block.textYOffset(textLayoutBlocks, transitionParams) + transitionYOffsetForDrawables;
+            canvas.translate(textX - (block.isRtl() ? (int) Math.ceil(rtlOffset) : 0), textY + block.padTop + blockY + transitionYOffsetForDrawables);
+            float drawingYOffset = textY + blockY + transitionYOffsetForDrawables;
             float top = 0; // parentBoundsTop - getY() - drawingYOffset + dp(20);
             float bottom = 0; // parentBoundsBottom - getY() - drawingYOffset - dp(20);
             if (transitionParams.messageEntering) {
@@ -19164,7 +19135,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             float collapsed = 1f;
             final int width = (int) (block.maxRight + dp(24) > maxWidth * .7f ? maxWidth : block.maxRight + dp(24));
             if (block.quoteCollapse) {
-                AndroidUtilities.rectTmp.set(0, -block.padTop + dp(block.first ? 3 + 1.66f : 3), width, block.height(transitionParams) + dp(4));
+                AndroidUtilities.rectTmp.set(0, -block.padTop + dp(block.first ? 3 + 1.66f : 3), width, blockHeight + dp(4));
                 AndroidUtilities.rectTmp.offset((block.isRtl() ? rtlOffset - dp(10) : 0), 0);
                 if (block.collapsedBounce != null) {
                     final float s = block.collapsedBounce.getScale(0.01f);
@@ -19173,7 +19144,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             if (block.quoteCollapse && block.height > block.collapsedHeight) {
                 collapsed = block.collapsed(transitionParams);
-                canvas.saveLayerAlpha(0, 0, width, block.height(transitionParams) - 1, 0xFF, Canvas.ALL_SAVE_FLAG);
+                canvas.saveLayerAlpha(0, 0, width, blockHeight - 1, 0xFF, Canvas.ALL_SAVE_FLAG);
             }
             AnimatedEmojiSpan.drawAnimatedEmojis(canvas, block.textLayout, stack, 0, block.spoilers, top, bottom, drawingYOffset, alpha, getAdaptiveEmojiColorFilter(0, getThemedColor(textColorKey)));
             if (block.quoteCollapse && block.height > block.collapsedHeight) {
@@ -19181,7 +19152,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     clip = new GradientClip();
                 }
                 canvas.save();
-                AndroidUtilities.rectTmp.set(0, block.height(transitionParams) - dp(24), width, block.height(transitionParams));
+                AndroidUtilities.rectTmp.set(0, blockHeight - dp(24), width, blockHeight);
                 clip.draw(canvas, AndroidUtilities.rectTmp, GradientClip.BOTTOM, collapsed);
                 canvas.restore();
             }
@@ -19597,9 +19568,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             currentBackgroundDrawable.setAlpha((int) (getAlpha() * 255));
             currentBackgroundDrawable.setBounds(left, top, right, bottom);
-            // JG: the album background is drawn in parent coordinates across multiple
-            // cell/animation passes. Use the cached wallpaper material directly here;
-            // re-recording a cell RenderNode would replace earlier parent draw commands.
             currentBackgroundDrawable.drawForMessage(canvas, backgroundCacheParams, currentMessageObject != null && currentMessageObject.jgDeleted,
                     currentMessagesGroup == null ? jgGroupGlass : null, resourcesProvider);
             currentBackgroundDrawable.setAlpha(255);
@@ -21573,8 +21541,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessagesGroup != null) {
             renderingAlpha = currentMessagesGroup.transitionParams.captionEnterProgress * alpha;
         }
-        // JG: album captions also draw on the parent's translated canvas. An early
-        // return after save() consumes the parent's restore and shifts later cells.
+        // Check opacity before saving the canvas shared with the parent.
         if (renderingAlpha == 0) {
             return;
         }
@@ -22722,7 +22689,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private void drawStatusDrawable(Canvas canvas, boolean drawCheck1, boolean drawCheck2, boolean drawClock, boolean drawError, float alpha, boolean bigRadius, float timeYOffset, float layoutHeight, float progress, boolean moveCheck, boolean drawSelectionBackground) {
-        // JG: retained messages keep their existing opacity, with no deleted trash badge.
         if (currentMessageObject != null && currentMessageObject.jgDeleted) return;
         final boolean useScale = progress != 1f && !moveCheck;
         float scale = 0.5f + 0.5f * progress;
@@ -24339,8 +24305,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public int getThemedColor(int key) {
-        // JG: small timestamp text must stay legible over translucent material.
-        // Photo/video overlays keep their own native contrast treatment.
         if (org.telegram.ui.jerkgram.JgAppearance.enabled() && drawBackground && !mediaBackground
                 && (key == Theme.key_chat_inTimeText || key == Theme.key_chat_outTimeText
                 || key == Theme.key_chat_inTimeSelectedText || key == Theme.key_chat_outTimeSelectedText)) {
@@ -24621,7 +24585,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private org.telegram.ui.Components.JgRetainedMediaOverlay jgRetainedOverlay;
-    // JG: all native image paths keep their own media and playback controls.
     boolean jgDrawRetainedImage(Canvas canvas) {
         boolean drawn=photoImage.draw(canvas);
         MessageObject object=currentMessageObject;
@@ -24632,7 +24595,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 || photoImage.getAnimation()!=null && photoImage.getAnimation().isRunning();
             jgRetainedOverlay.draw(canvas,this,photoImage,object.isRoundVideo(),object.isPhoto(),playing,object.jgRetainedTtl);
         } else if (jgRetainedOverlay != null) {
-            jgRetainedOverlay.stop(); // JG: a recycled/non-retained cell no longer owns the pending frame.
+            jgRetainedOverlay.stop();
         }
         return drawn;
     }

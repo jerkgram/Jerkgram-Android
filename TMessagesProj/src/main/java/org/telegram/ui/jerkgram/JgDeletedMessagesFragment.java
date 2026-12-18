@@ -59,7 +59,6 @@ public class JgDeletedMessagesFragment extends BaseFragment {
         return fragmentView = contentView;
     }
 
-    // JG: keyset pages are stable when newer deletions arrive; no full archive scan.
     private void loadPage() {
         if (loading || !more) return;
         loading = true;

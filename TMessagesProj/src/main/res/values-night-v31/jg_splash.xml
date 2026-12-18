@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- JG: Android 12+ owns the splash; avoid a second bitmap launch screen. -->
 <resources>
     <style name="Theme.TMessages.Start" parent="Theme.AppCompat.DayNight">
         <item name="android:windowActionBar">false</item>

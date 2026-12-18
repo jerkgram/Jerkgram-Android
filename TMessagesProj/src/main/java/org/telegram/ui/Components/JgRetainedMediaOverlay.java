@@ -7,6 +7,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import org.telegram.messenger.JgPerformance;
 import android.os.SystemClock;
 import android.view.View;
 import androidx.core.content.ContextCompat;
@@ -15,26 +16,33 @@ import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 
-// JG: light particles over the original, not a spoiler/blur. No files, shaders or per-frame allocations.
 public final class JgRetainedMediaOverlay {
     private static final int COUNT=1600;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clip=new Path();
     private final RectF bounds=new RectF();
-    private final float[] corners=new float[8],x=new float[COUNT],y=new float[COUNT];
-    // JG: preserve particle count/geometry but batch the two radii into two draw calls.
-    private final float[] smallPoints = new float[COUNT * 2], largePoints = new float[COUNT * 2];
+    private final float[] corners=new float[8];
+    private static final float[] x=new float[COUNT],y=new float[COUNT];
+    static {
+        java.util.Random random=new java.util.Random(6219);
+        for(int i=0;i<COUNT;i++){x[i]=random.nextFloat();y[i]=random.nextFloat();}
+    }
+    private float[] smallPoints, largePoints;
+    private static int particleLimit() {
+        int quality = JgPerformance.tier();
+        return quality == JgPerformance.HIGH ? COUNT : quality == JgPerformance.BALANCED ? 800 : 240;
+    }
     private final Rect visibleRect = new Rect();
     private final View ownerView;
     private boolean framePending;
     private final Runnable nextFrame;
     private boolean canAnimate() {
-        return ownerView.isAttachedToWindow() && ownerView.getWindowVisibility() == View.VISIBLE
+        return JgPerformance.animated() && ownerView.isAttachedToWindow() && ownerView.getWindowVisibility() == View.VISIBLE
                 && ownerView.isShown() && ownerView.getLocalVisibleRect(visibleRect)
                 && LiteMode.isEnabled(LiteMode.FLAG_CHAT_SPOILER) && !LiteMode.isPowerSaverApplied();
     }
     public void stop() {
-        ownerView.removeCallbacks(nextFrame);
+        if (framePending) ownerView.removeCallbacks(nextFrame);
         framePending = false;
     }
     private final Drawable flame;
@@ -48,8 +56,6 @@ public final class JgRetainedMediaOverlay {
         };
         flame=ContextCompat.getDrawable(owner.getContext(),R.drawable.filled_fire).mutate();
         flame.setTint(Color.WHITE);
-        java.util.Random random=new java.util.Random(6219);
-        for(int i=0;i<COUNT;i++){x[i]=random.nextFloat();y[i]=random.nextFloat();}
     }
     public void draw(Canvas canvas,View owner,ImageReceiver image,boolean round,boolean photo,boolean playing,int ttl) {
         if(lastTtl!=ttl){lastTtl=ttl;badge=ttl==Integer.MAX_VALUE?"1":ttl>0?Integer.toString(ttl):"";}
@@ -64,7 +70,12 @@ public final class JgRetainedMediaOverlay {
         int save=canvas.save();canvas.clipPath(clip);
         if(!playing) {
             paint.setColor(Color.WHITE);paint.setAlpha((int)(215*image.getAlpha()));
-            int particles = Math.min(COUNT, Math.max(96, (int)(width * height / (AndroidUtilities.density * AndroidUtilities.density * 60f))));
+            int limit = particleLimit();
+            if (smallPoints == null || smallPoints.length != limit * 2) {
+                smallPoints = new float[limit * 2];
+                largePoints = new float[(limit + 4) / 5 * 2];
+            }
+            int particles = Math.min(limit, Math.max(96, (int)(width * height / (AndroidUtilities.density * AndroidUtilities.density * 60f))));
             int smallCount = 0, largeCount = 0;
             for(int i=0;i<particles;i++) {
                 float py=(y[i]+phase*(.3f+(i%5)*.1f))%1;
@@ -92,10 +103,8 @@ public final class JgRetainedMediaOverlay {
         paint.setColor(Color.WHITE);paint.setAlpha((int)(255*image.getAlpha()));paint.setTextSize(AndroidUtilities.dp(11));
         canvas.drawText(badge,bx+AndroidUtilities.dp(21),by+AndroidUtilities.dp(14),paint);
         canvas.restoreToCount(save);
-        // JG: unrelated 120 Hz redraws must not enqueue another delayed invalidation every frame.
         if (animate && !framePending) {
-            framePending = true;
-            ownerView.postDelayed(nextFrame, 50);
+            framePending = ownerView.postDelayed(nextFrame, JgPerformance.tier() == JgPerformance.HIGH ? 50 : 80);
         } else if (!animate) stop();
     }
 }

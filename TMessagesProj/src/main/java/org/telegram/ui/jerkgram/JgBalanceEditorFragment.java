@@ -16,7 +16,6 @@ import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.Stars.StarsIntroActivity;
 import java.util.ArrayList;
 
-// JG: two separate editor routes, sharing the Build183 editing semantics.
 public final class JgBalanceEditorFragment extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private final boolean gram;
     private long owner;
@@ -35,7 +34,7 @@ public final class JgBalanceEditorFragment extends BaseFragment implements Notif
         enabled = JgLocalBalance.enabled(currentAccount, gram);
         lastValid = JgLocalBalance.saved(currentAccount, gram);
         getNotificationCenter().addObserver(this, NotificationCenter.starBalanceUpdated);
-        (gram ? StarsController.getTonInstance(currentAccount) : StarsController.getInstance(currentAccount)).getBalance(); // JG: native initial load
+        (gram ? StarsController.getTonInstance(currentAccount) : StarsController.getInstance(currentAccount)).getBalance();
         return super.onFragmentCreate();
     }
     @Override public View createView(Context context) {
@@ -106,7 +105,7 @@ public final class JgBalanceEditorFragment extends BaseFragment implements Notif
         return fragmentView = frame;
     }
     private void fill(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asCustom(preview, 100)); // JG: AnimatedTextView does not measure its minimum height.
+        items.add(UItem.asCustom(preview, 100));
         items.add(UItem.asShadow(null));
         items.add(UItem.asSwitch(1, LocaleController.getString(gram ? R.string.JgGramLocal : R.string.JgStarsLocal)).setChecked(enabled));
         items.add(UItem.asCustom(input));
@@ -117,7 +116,6 @@ public final class JgBalanceEditorFragment extends BaseFragment implements Notif
     private void click(UItem item, View view, int position, float x, float y) {
         if (item.id == 1) {
             enabled = !enabled;
-            // JG: RecyclerView must rebind the new state after scrolling/recreation.
             item.setChecked(enabled);
             flush();
             if (view instanceof TextCheckCell2) ((TextCheckCell2) view).setChecked(enabled);

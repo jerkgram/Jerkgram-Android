@@ -866,8 +866,6 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitleRightMargin(dp(8));
         org.telegram.ui.ActionBar.ActionBarMenu retainedMenu = actionBar.createMenu();
-        // JG: ActionBar lays its menu out manually and ignores rightMargin.
-        // Padding is included in measurement and reserves the native timer's slot.
         retainedMenu.setPadding(0, 0, dp(119), 0);
         retainedSaveItem = retainedMenu.addItem(81, R.drawable.msg_download);
         retainedSaveItem.setContentDescription(LocaleController.getString(R.string.SaveToGallery));
@@ -1552,7 +1550,6 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             ImageLocation retainedLocation = messageObject.jgRetainedView && messageObject.attachPathExists
                     ? ImageLocation.getForPath(messageObject.messageOwner.attachPath)
                     : ImageLocation.getForObject(sizeFull, messageObject.photoThumbsObject);
-            // JG: the retained path is an already decrypted complete JPEG, not Telegram's .enc cache.
             centerImage.setImage(retainedLocation, null, currentThumb != null ? new BitmapDrawable(currentThumb.bitmap) : null,
                     -1, null, messageObject, messageObject.jgRetainedView ? 0 : 2);
 
@@ -1663,11 +1660,8 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         imageMoveAnimation.start();
     }
 
-    // JG: view-once cloud media may use this viewer too; honor capture only for protected cloud items.
-    // Secret chats and all stock cases keep Telegram's secure-window policy.
     private void updateCaptureSecurity() {
         if (windowLayoutParams == null) return;
-        // JG: resolve the visible message's account and per-dialog capture permission.
         boolean allowCapture = org.telegram.messenger.JgProtectedContent.enabled(currentMessageObject,
                 org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_CAPTURE);
         if (allowCapture) windowLayoutParams.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;

@@ -7,40 +7,62 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** JG: bounded, off-main retention of already downloaded originals; never starts downloads. */
 public final class JgReceivedMedia {
     private static final DispatchQueue copyQueue = new DispatchQueue("jg_received_media");
     private static boolean stagingCleaned; // copyQueue only
     private static final AtomicInteger pending = new AtomicInteger();
 
-    // JG: copying publishes onto store queue before native unlink can be enqueued there.
     static void beforeDelete(Runnable next) {
         copyQueue.postRunnable(next);
     }
 
     public static void onComplete(int account, Object parent, File file) {
-        if (JgDeletedMediaDownload.isRecoveryParent(parent)) return; // JG: coordinator publishes the complete original owner.
+        if (JgDeletedMediaDownload.isRecoveryParent(parent)) return;
         TLRPC.Message message = parent instanceof MessageObject ? ((MessageObject) parent).messageOwner
                 : parent instanceof TLRPC.Message ? (TLRPC.Message) parent : null;
         if (!JgProtectedContent.canArchive(message) || message.media == null || !JgSettingsStore.deletedMessagesEnabled(account)) return;
+        if (!enabled(account)) return;
         MessagesStorage storage = MessagesStorage.getInstance(account);
-        // Serialize on the storage owner, never on FileLoader's/UI callback.
-        storage.getStorageQueue().postRunnable(() -> {
-            byte[] raw = JgDeletedMessagesStore.serializeMessage(message);
-            capture(account, MessageObject.getDialogId(message), message.id,
-                    Math.max(message.date, message.edit_date), raw, file == null ? message.attachPath : file.getAbsolutePath());
-        });
-    }
-
-    static void capture(int account, long did, int mid, int stamp, byte[] raw, String path) {
-        if (raw == null || did == 0 || mid == 0 || mid < 0 && !DialogObject.isEncryptedDialog(did)
-                || !JgSettingsStore.deletedMessagesEnabled(account)
-                || !JgSettingsStore.account(account).getBoolean(JgSettingsStore.Keys.DELETED_MEDIA, true)) return;
-        if (pending.incrementAndGet() > 64) { pending.decrementAndGet(); return; }
         JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);
         long user = UserConfig.getInstance(account).getClientUserId();
         long generation = store.getMediaGeneration();
-        copyQueue.postRunnable(() -> {
+        if (user == 0 || !reserve()) return;
+        if (!storage.getStorageQueue().postRunnable(() -> {
+            boolean sent = false;
+            try {
+                if (user != UserConfig.getInstance(account).getClientUserId() || generation != store.getMediaGeneration()) return;
+                byte[] raw = JgDeletedMessagesStore.serializeMessage(message);
+                sent = enqueue(store, user, generation, MessageObject.getDialogId(message), message.id,
+                        Math.max(message.date, message.edit_date), raw, file == null ? message.attachPath : file.getAbsolutePath());
+            } finally { if (!sent) pending.decrementAndGet(); }
+        })) pending.decrementAndGet();
+    }
+
+    private static boolean enabled(int account) {
+        return JgSettingsStore.deletedMessagesEnabled(account)
+                && JgSettingsStore.account(account).getBoolean(JgSettingsStore.Keys.DELETED_MEDIA, true);
+    }
+
+    private static boolean reserve() {
+        if (pending.incrementAndGet() > 64) { pending.decrementAndGet(); return false; }
+        return true;
+    }
+
+    static void capture(int account, long did, int mid, int stamp, byte[] raw, String path) {
+        if (!enabled(account) || !reserve()) return;
+        boolean sent = false;
+        try {
+            JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);
+            sent = enqueue(store, UserConfig.getInstance(account).getClientUserId(), store.getMediaGeneration(),
+                    did, mid, stamp, raw, path);
+        } finally { if (!sent) pending.decrementAndGet(); }
+    }
+
+    private static boolean enqueue(JgDeletedMessagesStore store, long user, long generation, long did,
+                                   int mid, int stamp, byte[] raw, String path) {
+        if (raw == null || user == 0 || did == 0 || mid == 0 || mid < 0 && !DialogObject.isEncryptedDialog(did)) return false;
+        int account = store.getAccount();
+        return copyQueue.postRunnable(() -> {
             File temporary = null;
             boolean handedOff = false;
             try {
@@ -50,7 +72,7 @@ public final class JgReceivedMedia {
                 TLRPC.Message message = JgDeletedMessagesStore.deserializeMessage(raw);
                 if (message == null || message.media == null) return;
                 message.dialog_id = did;
-                if (!JgProtectedContent.canArchive(message)) return; // JG: recheck on copy owner.
+                if (!JgProtectedContent.canArchive(message)) return;
                 message.attachPath = path;
                 File original;
                 if (message.media.photo != null) {
@@ -85,7 +107,8 @@ public final class JgReceivedMedia {
                         throw new java.io.IOException("Received media copy incomplete");
                 }
                 File staged = temporary;
-                store.getQueue().postRunnable(() -> {
+                handedOff = store.getQueue().postRunnable(() -> {
+                    boolean indexing = false;
                     try {
                         if (user != UserConfig.getInstance(account).getClientUserId() || generation != store.getMediaGeneration()
                                 || !JgSettingsStore.deletedMessagesEnabled(account)
@@ -97,26 +120,29 @@ public final class JgReceivedMedia {
                         if (!destination.isFile()) return;
                         store.linkReceivedOriginal(did, mid, mediaId, destination);
                         MessagesStorage storage = MessagesStorage.getInstance(account);
-                        storage.getStorageQueue().postRunnable(() -> {
-                            if (user != UserConfig.getInstance(account).getClientUserId() || generation != store.getMediaGeneration()) return;
+                        indexing = storage.getStorageQueue().postRunnable(() -> {
                             SQLitePreparedStatement update = null;
                             org.telegram.tgnet.NativeByteBuffer data = null;
                             try {
+                                if (user != UserConfig.getInstance(account).getClientUserId() || generation != store.getMediaGeneration()) return;
                                 update = storage.getDatabase().executeFast("UPDATE jg_received_messages SET path=? WHERE uid=? AND mid=? AND stamp=? AND data=?");
                                 update.bindString(1, destination.getAbsolutePath());
                                 update.bindLong(2, did); update.bindInteger(3, mid); update.bindInteger(4, stamp);
                                 data = new org.telegram.tgnet.NativeByteBuffer(raw.length); data.writeBytes(raw);
                                 update.bindByteBuffer(5, data); update.step();
                             } catch (Exception e) { FileLog.e("JG received media index failed", e); }
-                            finally { if (update != null) update.dispose(); if (data != null) data.reuse(); }
+                            finally {
+                                pending.decrementAndGet();
+                                if (update != null) update.dispose();
+                                if (data != null) data.reuse();
+                            }
                         });
                     } catch (Exception e) { FileLog.e("JG received media commit failed", e); }
                     finally {
                         if (staged != null && staged.exists() && !staged.delete()) FileLog.e("JG receipt staging cleanup failed");
-                        pending.decrementAndGet();
+                        if (!indexing) pending.decrementAndGet();
                     }
                 });
-                handedOff = true;
             } catch (Exception e) { FileLog.e("JG received media retention failed", e); }
             finally {
                 if (!handedOff) {
@@ -138,7 +164,6 @@ public final class JgReceivedMedia {
         return file.isFile() ? file : null;
     }
 
-    // JG: immutable snapshot for one eviction pass on the serial store queue.
     private static final class BudgetFile {
         final File file;
         final long modified, bytes;
@@ -153,7 +178,14 @@ public final class JgReceivedMedia {
     static long enforceBudget(File dir, long budget) {
         File[] files = dir == null ? null : dir.listFiles((folder, name) -> name.startsWith("received_"));
         if (files == null) return 0;
-        // JG: sort cached metadata; File.lastModified in the comparator did O(n log n) stat calls.
+        long total = 0;
+        boolean partial = false;
+        for (File file : files) {
+            total += file.length();
+            partial |= file.getName().endsWith(".part");
+            if (partial || total > budget) break;
+        }
+        if (!partial && total <= budget) return total;
         BudgetFile[] entries = new BudgetFile[files.length];
         for (int i = 0; i < files.length; i++) entries[i] = new BudgetFile(files[i]);
         Arrays.sort(entries, Comparator.comparingLong((BudgetFile item) -> item.modified).reversed());

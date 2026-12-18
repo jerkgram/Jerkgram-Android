@@ -3736,7 +3736,6 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
     }
 
     private void saveToGallery() {
-        // JG: retain original first; export after native download completes.
         if (currentStory.storyItem != null && currentStory.storyItem.media != null) {
             org.telegram.messenger.JgStoryArchive.capture(currentAccount, dialogId, currentStory.storyItem, true);
             android.widget.Toast.makeText(getContext(), getString(R.string.JgStoryQueued), android.widget.Toast.LENGTH_SHORT).show();
@@ -7191,7 +7190,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             if (uploadingStory != null) {
                 return uploadingStory.entry.allowScreenshots;
             }
-            if (storyItem != null && storyItem.media != null) return true; // JG: scoped to the story viewer.
+            if (storyItem != null && storyItem.media != null) return true;
             if (storyItem != null) {
                 if (org.telegram.messenger.JgProtectedContent.story(currentAccount, storyItem)
                         && org.telegram.messenger.JgProtectedContent.capture(currentAccount)) {

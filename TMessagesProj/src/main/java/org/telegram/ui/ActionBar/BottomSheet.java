@@ -228,7 +228,6 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected boolean allowNestedScroll = true;
 
     protected Drawable shadowDrawable;
-    // JG: optional material supplied by the presenting fragment; custom media stays intact.
     private org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory jgFactory;
     private Theme.ResourcesProvider jgProvider;
     private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable jgGlass;
@@ -240,12 +239,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         applyJgGlass();
     }
 
-    // JG: scrolling sheets position/draw their own shadow in preDrawInternal.
     protected boolean drawsOwnSheetBackground() { return false; }
 
     protected boolean hasJgGlassBackground() { return jgGlass != null; }
 
-    // JG: custom sheets draw once at their actual scrolling bounds.
     protected boolean drawJgGlassBackground(Canvas canvas, android.graphics.RectF bounds, float radius) {
         if (jgGlass == null) return false;
         jgGlass.setBounds((int) bounds.left, (int) bounds.top, (int) bounds.right, (int) bounds.bottom);
@@ -255,7 +252,6 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     private void applyJgGlass() {
-        // JG: native sheets/dialogs are often shown directly from settings callbacks.
         if (jgFactory == null) {
             BaseFragment presenter = org.telegram.ui.LaunchActivity.getLastFragment();
             if (presenter != null) {
@@ -271,7 +267,6 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             if (color != Color.TRANSPARENT && color != Theme.getColor(Theme.key_windowBackgroundWhite, jgProvider)
                     && color != Theme.getColor(Theme.key_windowBackgroundGray, jgProvider)) return;
         }
-        // JG: sample the presenting screen, not a header-only or wallpaper source.
         org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory live =
                 org.telegram.ui.jerkgram.JgPopupBackdrop.factory(containerView,
                         attachedFragment != null ? attachedFragment : org.telegram.ui.LaunchActivity.getLastFragment());
@@ -280,8 +275,6 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         jgGlass = jgFactory.create(containerView, org.telegram.ui.jerkgram.JgGlass.dialog(jgProvider), true)
                 .setPadding(0).setRadius(dp(20), dp(20), 0, 0);
         shadowDrawable = jgGlass;
-        // JG: one owner per frame. Reusing this RenderNode as both View background
-        // and scrolling shadow records it twice at different bounds.
         containerView.setBackground(drawsOwnSheetBackground() ? null : jgGlass);
         internalBackgroundColor = Color.TRANSPARENT;
         org.telegram.ui.jerkgram.JgGlass.register(containerView, jgFactory);
@@ -1635,7 +1628,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
         containerView.setVisibility(View.INVISIBLE);
         container.addView(containerView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
-        applyJgGlass(); // JG: native geometry/drag/keyboard lifecycle, shared glass material.
+        applyJgGlass();
 
         if (topBulletinContainer == null) {
             topBulletinContainer = new FrameLayout(getContext());
@@ -2218,7 +2211,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         if (dismissed) {
             return false;
         }
-        if (getWindow() != null) org.telegram.ui.Components.blur3.LiquidTouch.dispatch(getWindow().getDecorView(), ev); // JG
+        if (getWindow() != null) org.telegram.ui.Components.blur3.LiquidTouch.dispatch(getWindow().getDecorView(), ev);
         return super.dispatchTouchEvent(ev);
     }
 

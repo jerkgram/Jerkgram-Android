@@ -25,7 +25,6 @@ import java.util.ArrayList;
 public class JgSettingsFragment extends BaseFragment implements org.telegram.messenger.NotificationCenter.NotificationCenterDelegate {
 
     private UniversalRecyclerView listView;
-    // JG: inline controls retain the original storage keys and side effects.
     private final java.util.HashMap<Integer, Runnable> actions = new java.util.HashMap<>();
 
     private void toggle(ArrayList<UItem> items, int id, int label, JgSettingsStore store,
@@ -44,8 +43,6 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
     }
 
 
-    // JG: filtering publishes an immutable policy asynchronously; redraw only
-    // after publication, not immediately after enqueueing a storage mutation.
     @Override public boolean onFragmentCreate() {
         if (!super.onFragmentCreate()) return false;
         org.telegram.messenger.NotificationCenter.getGlobalInstance().addObserver(this,
@@ -127,7 +124,6 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
         items.add(UItem.asSettingsCell(90, R.drawable.msg_block, getString(R.string.JgFilterTitle)));
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(getString(R.string.Jg_SectionMediaStories)));
-        // JG: expose the real transfer policy on the main settings page, without Local Premium.
         JgTransferControls.add(items, this);
         if (!org.telegram.messenger.JgGhostMode.isBotSession(currentAccount)) {
             toggle(items, 240, R.string.JgStoryHidden, account, org.telegram.messenger.JgStoryPrivacy.HIDDEN, false, null);
@@ -181,6 +177,8 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
         }
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(getString(R.string.Jg_SectionAppearance)));
+        items.add(JgAppearanceSettingsFragment.qualityRow(272));
+        actions.put(272, () -> JgAppearanceSettingsFragment.showQuality(this, () -> listView.adapter.update(true)));
         items.add(UItem.asSwitch(270, getString(R.string.Jg_GlassInterface)).setChecked(JgAppearance.enabled()));
         actions.put(270, () -> { JgAppearance.setEnabled(!JgAppearance.enabled()); listView.adapter.update(true); });
         if (JgAppearance.enabled()) {
@@ -205,7 +203,6 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
         toggle(items, 340, R.string.Jg_DebugVerboseLogging, JgSettingsStore.global(),
                 JgSettingsStore.Keys.VERBOSE_LOGGING, false, null);
         items.add(UItem.asSettingsCell(ITEM_DEBUG_RESEARCH, R.drawable.menu_premium_tools, getString(R.string.Jg_SectionDebugResearch)));
-        // JG: availability follows the rollout. The saved choice applies to the installation.
         if (AnalyticsRuntime.available()) {
             items.add(UItem.asSwitch(94, getString(R.string.JgAnalyticsConsent)).setChecked(AnalyticsRuntime.isConsented()));
             items.add(UItem.asShadow(getString(R.string.JgAnalyticsDisclosure)));
@@ -253,7 +250,7 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
                 presentFragment(local);
                 break;
             }
-            case 90: { // JG: fragment owner, not the globally selected account.
+            case 90: {
                 JgFilteringFragment filtering=new JgFilteringFragment();filtering.setCurrentAccount(currentAccount);
                 presentFragment(filtering);break;
             }
@@ -267,7 +264,7 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
                 break;
             case ITEM_PROTECTED_CONTENT:
                 JgProtectedSettingsFragment protectedSettings = new JgProtectedSettingsFragment();
-                protectedSettings.setCurrentAccount(currentAccount); // JG: preserve the settings owner.
+                protectedSettings.setCurrentAccount(currentAccount);
                 presentFragment(protectedSettings);
                 break;
             case ITEM_MEDIA_STORIES:

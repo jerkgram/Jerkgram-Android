@@ -27,7 +27,6 @@ import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
 
 import java.nio.ByteBuffer;
-import java.util.Arrays;
 
 public class MessageDrawable extends Drawable {
 
@@ -35,7 +34,6 @@ public class MessageDrawable extends Drawable {
     private int currentBackgroundHeight;
     public Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Paint selectedPaint;
-    // JG: drawable instances are shared by cells; ghost identity is scoped to a draw call.
     private final org.telegram.ui.jerkgram.JgGlassEffect jgGlassEffect = new org.telegram.ui.jerkgram.JgGlassEffect();
     private boolean jgGhost;
     private org.telegram.ui.jerkgram.JgMessageGlassRenderer jgActiveRenderer;
@@ -74,7 +72,6 @@ public class MessageDrawable extends Drawable {
     public Integer overrideColor = null;
     public boolean shadow = true;
     private int[] currentShadowDrawableRadius = new int[]{-1, -1, -1, -1};
-    private Bitmap[] shadowDrawableBitmap = new Bitmap[4];
     private Drawable[] shadowDrawable = new Drawable[4];
     private int[] shadowDrawableColor = new int[]{0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff};
 
@@ -138,7 +135,12 @@ public class MessageDrawable extends Drawable {
     private boolean renderingBackgroundCache;
 
     private boolean isCompact() {
-        return Theme.isCompactMode(resourcesProvider) && currentType != TYPE_PREVIEW && overrideColor == null;
+        return Theme.isCompactMode(jgActiveResources != null ? jgActiveResources : resourcesProvider)
+                && currentType != TYPE_PREVIEW && overrideColor == null;
+    }
+
+    private boolean usesGlass() {
+        return !themePreview && currentType != TYPE_PREVIEW && org.telegram.ui.jerkgram.JgAppearance.enabled();
     }
 
     private int getCompactOutColor() {
@@ -211,7 +213,6 @@ public class MessageDrawable extends Drawable {
     }
 
     public void setTop(int top, int backgroundWidth, int backgroundHeight, int heightOffset, int blurredViewTopOffset, int blurredViewBottomOffset, boolean topNear, boolean bottomNear) {
-        // JG: align the native cached wallpaper sample with this bubble's parent coordinates.
         jgBackdropWidth = backgroundWidth;
         jgBackdropHeight = backgroundHeight;
         jgBackdropTop = top;
@@ -407,12 +408,11 @@ public class MessageDrawable extends Drawable {
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
         if (lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
             currentBackgroundDrawableRadius[idx2][idx] = newRad;
+            backupRect.set(getBounds());
             renderingBackgroundCache = true;
             try {
                 Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
-
-                backupRect.set(getBounds());
 
                 if (drawWithShadow) {
                     shadowDrawableColor[idx] = shadowColor;
@@ -446,15 +446,19 @@ public class MessageDrawable extends Drawable {
                 draw(canvas, shadowPaint);
 
                 backgroundDrawable[idx2][idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, color).array(), new Rect(), null);
+            } catch (RuntimeException | OutOfMemoryError error) {
+                backgroundDrawable[idx2][idx] = null;
+                org.telegram.messenger.FileLog.e(error);
+            } finally {
                 setBounds(backupRect);
-            } catch (Throwable ignore) {
-
+                renderingBackgroundCache = false;
             }
-            renderingBackgroundCache = false;
         }
         lastDrawWithShadow = drawWithShadow;
         backgroundDrawableColor[idx2][idx] = color;
-        return backgroundDrawable[idx2][idx];
+        Drawable cached = backgroundDrawable[idx2][idx];
+        if (cached != null && cached.getAlpha() != alpha) cached.setAlpha(alpha);
+        return cached;
     }
 
     public Drawable getTransitionDrawable(int color) {
@@ -491,11 +495,7 @@ public class MessageDrawable extends Drawable {
         if (isCrossfadeBackground || isCompact()) {
             return null;
         }
-        // JG: glass uses the path instead of the baked fill+shadow nine-patch,
-        // so request Telegram's separately cached shadow for solid-color bubbles too.
-        boolean glass = !themePreview && currentType != TYPE_PREVIEW
-                && org.telegram.ui.jerkgram.JgAppearance.enabled();
-        if (gradientShader == null && !isSelected && crossfadeFromDrawable == null && !glass) {
+        if (gradientShader == null && !isSelected && crossfadeFromDrawable == null && !usesGlass()) {
             return null;
         }
         int newRad = dp(SharedConfig.bubbleRadius);
@@ -512,9 +512,7 @@ public class MessageDrawable extends Drawable {
         boolean forceSetColor = false;
         if (currentShadowDrawableRadius[idx] != newRad) {
             currentShadowDrawableRadius[idx] = newRad;
-            if (shadowDrawableBitmap[idx] != null) {
-                shadowDrawableBitmap[idx].recycle();
-            }
+            backupRect.set(getBounds());
             try {
                 Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
@@ -542,11 +540,13 @@ public class MessageDrawable extends Drawable {
                     draw(canvas, shadowPaint);
                 }
 
-                shadowDrawableBitmap[idx] = bitmap;
                 shadowDrawable[idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, centralColorHint).array(), new Rect(), null);
                 forceSetColor = true;
-            } catch (Throwable ignore) {
-
+            } catch (RuntimeException | OutOfMemoryError error) {
+                shadowDrawable[idx] = null;
+                org.telegram.messenger.FileLog.e(error);
+            } finally {
+                setBounds(backupRect);
             }
         }
         int color = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
@@ -557,25 +557,10 @@ public class MessageDrawable extends Drawable {
         return shadowDrawable[idx];
     }
 
-    @Override
-    protected void finalize() throws Throwable {
-        super.finalize();
-
-        for (Bitmap bitmap : shadowDrawableBitmap) {
-            if (bitmap != null) {
-                bitmap.recycle();
-            }
-        }
-        Arrays.fill(shadowDrawableBitmap, null);
-        Arrays.fill(shadowDrawable, null);
-        Arrays.fill(currentShadowDrawableRadius, -1);
-    }
-
     private static ByteBuffer getByteBuffer(int x1, int x2, int y1, int y2, int centralColorHint) {
         return NinePatchBuilder.createNinePatchChunk(x1, x2, y1, y2, 0, 0, 0, 0, centralColorHint);
     }
 
-    // JG: always restore the shared renderer, including when a transition draw throws.
     public void drawForMessage(Canvas canvas, PathDrawParams params, boolean ghost) {
         drawForMessage(canvas, params, ghost, null, null);
     }
@@ -597,7 +582,6 @@ public class MessageDrawable extends Drawable {
         pathDrawCacheParams = params;
         if (crossfade != null) {
             crossfade.jgGhost = ghost;
-            // JG: keep the outgoing theme snapshot off this cell's live RenderNode.
             crossfade.jgActiveRenderer = null;
             crossfade.jgActiveResources = renderingResources;
             crossfade.pathDrawCacheParams = params;
@@ -651,9 +635,7 @@ public class MessageDrawable extends Drawable {
             return;
         }
         Rect bounds = getBounds();
-        // JG: the opaque nine-patch shortcut cannot render a translucent native bubble path.
-        final boolean jgGlass = paintToUse == null && !themePreview && currentType != TYPE_PREVIEW
-                && org.telegram.ui.jerkgram.JgAppearance.enabled();
+        final boolean jgGlass = paintToUse == null && usesGlass();
         if (!jgGlass && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
             if (background != null) {
@@ -703,7 +685,7 @@ public class MessageDrawable extends Drawable {
         boolean invalidatePath;
         if (pathDrawCacheParams != null) {
             path = pathDrawCacheParams.path;
-            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop);
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, this, rad, nearRad);
         } else {
             path = this.path;
             invalidatePath = true;
@@ -713,7 +695,6 @@ public class MessageDrawable extends Drawable {
         }
 
         if (jgGlass) {
-            // JG: stock drawables are global and have no provider; the cell supplies chat context.
             Theme.ResourcesProvider provider = jgActiveResources != null ? jgActiveResources : resourcesProvider;
             boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
             boolean rendered = jgActiveRenderer != null && jgActiveRenderer.draw(canvas, path, bounds, p,
@@ -732,8 +713,6 @@ public class MessageDrawable extends Drawable {
         }
     }
 
-    // JG: reuse Telegram's service-message wallpaper cache, including the current chat theme.
-    // Lite mode or unavailable cache uses a dense tint; never build a blur in a bubble draw.
     private Paint jgBackdropPaint() {
         Theme.ResourcesProvider provider = jgActiveResources != null ? jgActiveResources : resourcesProvider;
         if (jgBackdropWidth <= 0 || jgBackdropHeight <= 0
@@ -784,7 +763,7 @@ public class MessageDrawable extends Drawable {
         boolean invalidatePath;
         if (pathDrawCacheParams != null) {
             path = pathDrawCacheParams.path;
-            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop);
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, this, rad, nearRad);
         } else {
             path = this.path;
             invalidatePath = true;
@@ -938,12 +917,6 @@ public class MessageDrawable extends Drawable {
                 selectedPaint.setAlpha((int) (Color.alpha(getColor(Theme.key_chat_outBubbleGradientSelectedOverlay)) * (alpha / 255.0f)));
             }
         }
-        if (gradientShader == null) {
-            Drawable background = getBackgroundDrawable();
-            if (background.getAlpha() != alpha) {
-                background.setAlpha(alpha);
-            }
-        }
     }
 
     @Override
@@ -986,6 +959,20 @@ public class MessageDrawable extends Drawable {
         Rect lastRect = new Rect();
         boolean lastDrawFullTop;
         boolean lastDrawFullBottom;
+
+        private int lastShape, lastRadius, lastNearRadius;
+
+        private boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop,
+                                       MessageDrawable owner, int radius, int nearRadius) {
+            int shape = (owner.currentType << 4) | (owner.isOut ? 1 : 0)
+                    | (owner.isTopNear ? 2 : 0) | (owner.isBottomNear ? 4 : 0)
+                    | (owner.botButtonsBottom ? 8 : 0);
+            boolean changed = lastShape != shape || lastRadius != radius || lastNearRadius != nearRadius;
+            lastShape = shape;
+            lastRadius = radius;
+            lastNearRadius = nearRadius;
+            return invalidatePath(bounds, drawFullBottom, drawFullTop) || changed || owner.forceInvalidatePath || path.isEmpty();
+        }
 
         public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop) {
             boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || !drawFullTop || !drawFullBottom;

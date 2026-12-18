@@ -54,7 +54,6 @@ import java.util.ArrayList;
 public class SimpleActionBarMenuOverlay extends FrameLayout {
     private static final float MENU_RADIUS = 22;
 
-    // JG: the new inline overlay bypasses ActionBarMenuItem's popup material.
     private BlurredBackgroundColorProvider jgMenuColors;
     private float glassColorsFactor = 1f;
     private PopupSwipeBackLayout swipeBackListening;
@@ -258,8 +257,6 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
             ((ViewGroup) parent).bringChildToFront(this);
         }
         if (glass != null) {
-            // JG: retain the host's live capture (it excludes this overlay).
-            // Interaction coordinates are already in the overlay's drawing space.
             if (org.telegram.ui.jerkgram.JgAppearance.enabled()) glass.setLiquidGlassEffectAllowed();
             glass.setInteractionView(this);
             glass.onVisibilityChange(true);
@@ -332,7 +329,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
 
     private void finish() {
         if (glass != null) {
-            glass.onVisibilityChange(false); // JG: stop interaction when the overlay closes.
+            glass.onVisibilityChange(false);
             glass.clearReservedBounds();
         }
         setAnimating(false);
@@ -761,7 +758,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
             glass.setBounds(Math.round(bulgedRect.left) - p, Math.round(bulgedRect.top) - p, Math.round(bulgedRect.right) + p, Math.round(bulgedRect.bottom) + p);
             reserveGlass();
             glass.setAlpha((int) (255 * glassAlpha));
-            glass.setTransitionProgress(Utilities.clamp01(m)); // JG: optical morph follows native geometry.
+            glass.setTransitionProgress(Utilities.clamp01(m));
             glass.draw(canvas);
         } else {
             fallbackPaint.setColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, bar.getMenuResourcesProvider()));
@@ -910,7 +907,6 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
         if (trackingOutside) {
             return true;
         }
-        // JG: observe once without replacing native item selection/swipe-back.
         if (glass != null) glass.onInteraction(action, ev.getX(), ev.getY());
         super.dispatchTouchEvent(ev);
         return true;

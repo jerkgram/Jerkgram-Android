@@ -1473,7 +1473,7 @@ public class PushListenerController {
                                     messageOwner.flags |= 256;
                                     if (chat_from_group_id != 0) {
                                         messageOwner.from_id = new TLRPC.TL_peerChat();
-                                        messageOwner.from_id.chat_id = chat_from_group_id; // JG: actor identity, not enclosing group
+                                        messageOwner.from_id.chat_id = chat_from_group_id;
                                     } else if (chat_from_broadcast_id != 0) {
                                         messageOwner.from_id = new TLRPC.TL_peerChannel();
                                         messageOwner.from_id.channel_id = chat_from_broadcast_id;
@@ -1483,7 +1483,7 @@ public class PushListenerController {
                                     } else {
                                         messageOwner.from_id = messageOwner.peer_id;
                                     }
-                                    messageOwner.post = channel && !supergroup; // JG: a broadcast is its own known actor, unlike an unidentified group sender.
+                                    messageOwner.post = channel && !supergroup;
                                     messageOwner.mentioned = mention || pinned;
                                     messageOwner.silent = silent;
                                     messageOwner.from_scheduled = scheduled;

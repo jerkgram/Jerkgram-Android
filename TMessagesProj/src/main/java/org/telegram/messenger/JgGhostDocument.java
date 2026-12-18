@@ -3,7 +3,6 @@ package org.telegram.messenger;
 import org.telegram.tgnet.TLRPC;
 import java.io.File;
 
-// JG: complete local round/voice media only; never promote an unfinished download to playback.
 final class JgGhostDocument {
     static boolean complete(File file, TLRPC.Document document) {
         return file != null && !file.getName().endsWith(".temp") && file.isFile()
@@ -12,10 +11,8 @@ final class JgGhostDocument {
     }
 
     static File find(int account, TLRPC.Message message, String copy, String original) {
-        // JG: filesystem/cache failures preserve the fallback chain, never escape restore.
         try {
         TLRPC.Document document = message.media.document;
-        // JG: resolve the independent receipt archive before Telegram's evictable cache.
         File received = JgReceivedMedia.retainedFile(account, MessageObject.getDialogId(message), message.id, message);
         if (complete(received, document)) return received;
         String[] paths = {copy, original, message.attachPath, document.localPath};

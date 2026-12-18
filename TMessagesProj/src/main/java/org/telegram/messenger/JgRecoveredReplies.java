@@ -10,21 +10,9 @@ import java.util.ArrayList;
 
 import org.telegram.ui.ChatActivity;
 
-// JG v6: Recovered Replies — восстановление reply-хедеров, ссылающихся на удалённые сообщения.
-// Сценарий: B ответил на X (reply_to_msg_id=X), X удалён. Штатный Telegram показывает
-// «Deleted message»; здесь replyMessageObject собирается из Jg-снапшота (capture работает
-// всегда, v5). Живое сообщение B не модифицируется — только его replyMessageObject.
-// Tombstone-механизм (v3–v5.2) не затрагивается.
-//
-// ТОЧКИ ВЫЗОВА (все три пути, иначе фича не срабатывает):
-//   1) onMessagesLoaded  — ОТКРЫТИЕ/ПОДГРУЗКА чата: ChatActivity.didReceivedNotification_messagesDidLoad
-//      сразу после loadReplyMessagesForMessages. Это единственная точка, где Telegram
-//      резолвит replyMessageObject для уже загруженных сообщений; processNewMessages её НЕ покрывает.
-//   2) recoverReply      — НОВОЕ сообщение B в открытом чате: ChatActivity.processNewMessages.
-//   3) onDeletedInOpenChat — УДАЛЕНИЕ X в открытом чате (realtime): ChatActivity.jgHandleDeletedInOpenChat.
+// Recover replies on history load, live delivery and deletion in the open chat.
 public class JgRecoveredReplies {
 
-    // JG: secret replies use random IDs. No shared cache, RPC, or UI-thread database access.
     public static void recoverSecret(int account, long did,
             androidx.collection.LongSparseArray<ArrayList<MessageObject>> unresolved) {
         if (!enabled(account) || !DialogObject.isEncryptedDialog(did) || unresolved.isEmpty()) return;
@@ -77,8 +65,7 @@ public class JgRecoveredReplies {
         return dialogId != 0 && !DialogObject.isEncryptedDialog(dialogId);
     }
 
-    // JG: request-local targets replace the process-global cache. The live owner is the
-    // deduplication authority; reopening a chat/account must never suppress a new owner.
+    // Deduplicate within a request so a reopened chat receives fresh results.
     private static final class Target {
         final MessageObject owner;
         final int messageId, replyId;
@@ -98,7 +85,6 @@ public class JgRecoveredReplies {
                 && owner.getReplyMsgId() == replyId && unresolved(owner);
     }
 
-    // JG: original, immutable IDs are captured on UI, queried on store queue, rechecked on UI.
     private static void recoverTargets(ChatActivity chat, ArrayList<Target> targets) {
         if (targets.isEmpty()) return;
         final int account = chat.getCurrentAccount();
@@ -125,7 +111,6 @@ public class JgRecoveredReplies {
                         boolean changed = false;
                         for (Target target : targets) {
                             MessageObject live = chat.getMessagesDict().get(target.messageId);
-                            // JG: a reload, edit or account switch may replace/repoint the owner.
                             if (live != target.owner || !matches(live, account, dialogId, target.replyId)) continue;
                             JgDeletedMessagesStore.DeletedMessage snapshot = byId.get(target.replyId);
                             if (snapshot == null || snapshot.dialogId != dialogId) continue;
@@ -167,17 +152,13 @@ public class JgRecoveredReplies {
         return true;
     }
 
-    // JG: сборка MessageObject удалённого X из снапшота. Приоритет — полный TL из raw
-    // (текст, peers, media, entities); fallback — поля строки снапшота.
     private static MessageObject buildRecoveredMessageObject(int account, JgDeletedMessagesStore.DeletedMessage snapshot) {
         try {
             TLRPC.Message message = JgDeletedCapture.deserializeSnapshot(snapshot.raw);
             if (message == null) {
-                // JG: битый/отсутствующий raw снапшота → восстановление невозможно (было молча).
                 JgLog.d("JG recovered replies [jg:] build FAILED (raw unusable) mid=" + snapshot.messageId + " dialog=" + snapshot.dialogId + " rawLen=" + (snapshot.raw == null ? -1 : snapshot.raw.length));
                 return null;
             }
-            // JG: гарантируем dialog_id (снапшот может не иметь его после сериализации)
             if (message.dialog_id == 0) {
                 message.dialog_id = snapshot.dialogId;
             }
@@ -187,7 +168,6 @@ public class JgRecoveredReplies {
             if (message.date <= 0) {
                 message.date = snapshot.date;
             }
-            // JG: sender из строки снапшота, если raw потерял from_id
             if (message.from_id == null && snapshot.senderId != 0) {
                 TLRPC.TL_peerUser peer = new TLRPC.TL_peerUser();
                 peer.user_id = snapshot.senderId;
@@ -196,7 +176,6 @@ public class JgRecoveredReplies {
             if (message.peer_id == null) {
                 message.peer_id = JgDeletedCapture.peerForDialog(account, snapshot.dialogId);
             }
-            // JG: сервисные поля для корректного рендера
             message.out = snapshot.out;
             if (message.media != null && message.media instanceof TLRPC.TL_messageMediaEmpty) {
                 message.media = null;
@@ -210,7 +189,6 @@ public class JgRecoveredReplies {
         }
     }
 
-    // JG: keep the native deletion/reply-owner lifecycle, only narrow the archive lookup.
     public static void onDeletedInOpenChat(ChatActivity chat, int deletedMid) {
         if (!gatesPass(chat) || deletedMid <= 0) return;
         java.util.HashSet<Integer> ids = new java.util.HashSet<>();
@@ -228,9 +206,6 @@ public class JgRecoveredReplies {
         recoverTargets(chat, targets);
     }
 
-    // JG: проверка для тапа — если replyMessageObject восстановлен из снапшота,
-    // штатный didPressReplyMessage может не найти сообщение в messagesDict (X удалён
-    // из БД Telegram) → ChatActivity сам обработает no-op / tombstone scroll.
     public static boolean isRecovered(@NonNull MessageObject replyMessageObject) {
         return replyMessageObject.jgRecovered;
     }

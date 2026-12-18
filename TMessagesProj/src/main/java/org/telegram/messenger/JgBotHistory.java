@@ -12,7 +12,6 @@ import java.io.*;
 import java.util.*;
 import java.util.function.Consumer;
 
-// JG: bot-owned durable journal, independent of reusable login slots. No Bot API polling.
 public final class JgBotHistory {
     private static final DispatchQueue queue = new DispatchQueue("jg-bot-history");
     private static final long[] waitingBot = new long[UserConfig.MAX_ACCOUNT_COUNT];
@@ -56,7 +55,6 @@ public final class JgBotHistory {
             return message;
         } finally { data.cleanup(); }
     }
-    // JG: capture actual delivered updates even if the native UI cannot resolve a peer yet.
     public static void captureUpdates(int account,List<TLRPC.Update> updates,List<TLRPC.User> users,List<TLRPC.Chat> chats) {
         long bot=botId(account);if(bot==0)return;
         ArrayList<TLRPC.Message> received=new ArrayList<>();
@@ -107,7 +105,6 @@ public final class JgBotHistory {
         ContentValues row = new ContentValues(); row.put("peer_id", did); row.put("mid", m.id); row.put("date", m.date); row.put("raw", raw); row.put("source", source);
         boolean inserted = db.insertWithOnConflict("messages", null, row, SQLiteDatabase.CONFLICT_IGNORE) != -1;
         if (!inserted) {
-            // JG: only actual newer edits/native state may refresh a live snapshot; imports stay insert-only.
             if ("updates".equals(source) || "native".equals(source) || "available-messages".equals(source)) {
                 try(Cursor previous=db.rawQuery("SELECT raw FROM messages WHERE peer_id=? AND mid=?",new String[]{""+did,""+m.id})) {
                     if(previous.moveToFirst()) {
@@ -324,8 +321,6 @@ public final class JgBotHistory {
             AndroidUtilities.runOnUIThread(()->{if(same(account,bot))callback.accept(result);});
         });
     }
-    // JG: native deletion remains authoritative. Spy owns deleted-message presentation;
-    // reconnect/relogin must not turn a deleted message into an ordinary incoming one.
     public static void removed(int account,long did,List<Integer> ids,int cutoff,boolean hideDialog) {
         long bot=botId(account);if(bot==0||did==0)return;
         ArrayList<Integer> copy=ids==null?null:new ArrayList<>(ids);
@@ -413,8 +408,6 @@ public final class JgBotHistory {
             db.insertWithOnConflict("peers",null,v,SQLiteDatabase.CONFLICT_IGNORE);
         }finally{data.cleanup();}
     }
-    // JG: Bot API file_id is not an MTProto document. Import only representable text,
-    // never invent access hashes, media payloads, delivery states or missing messages.
     private static TLRPC.Message botApiMessage(SQLiteDatabase db,int account,long bot,JSONObject input) throws Exception {
         JSONObject chat=input.getJSONObject("chat");
         long apiId=chat.getLong("id");String type=chat.getString("type");

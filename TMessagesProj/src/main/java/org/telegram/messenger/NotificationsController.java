@@ -1088,7 +1088,6 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     public void processNewMessages(ArrayList<MessageObject> messageObjects, boolean isLast, boolean isFcm, CountDownLatch countDownLatch) {
-        // JG: cold-start push must not bypass rules while preferences load off UI.
         if(!JgFiltering.ready(currentAccount)) {
             ArrayList<MessageObject> pending=new ArrayList<>(messageObjects);
             JgFiltering.afterLoaded(currentAccount,()->processNewMessages(pending,isLast,isFcm,countDownLatch),
@@ -1103,7 +1102,7 @@ public class NotificationsController extends BaseController implements Notificat
         if (messageObjects != null) {
             for (int i = 0; i < messageObjects.size(); ++i) {
                 final MessageObject messageObject = messageObjects.get(i);
-                if (JgFiltering.notificationSuppressed(messageObject)) continue; // JG: before call banners too.
+                if (JgFiltering.notificationSuppressed(messageObject)) continue;
                 if (messageObject != null && messageObject.messageOwner != null&& !messageObject.isOutOwner() && messageObject.messageOwner.action instanceof TLRPC.TL_messageActionConferenceCall) {
                     final TLRPC.TL_messageActionConferenceCall action = (TLRPC.TL_messageActionConferenceCall) messageObject.messageOwner.action;
                     if (!action.active && !action.missed && (getConnectionsManager().getCurrentTime() - messageObject.messageOwner.date) < getMessagesController().callRingTimeout / 1000L) {
@@ -1148,7 +1147,7 @@ public class NotificationsController extends BaseController implements Notificat
 
             for (int a = 0; a < messageObjects.size(); a++) {
                 MessageObject messageObject = messageObjects.get(a);
-                if (JgFiltering.notificationSuppressed(messageObject)) continue; // JG: no hidden popup or text.
+                if (JgFiltering.notificationSuppressed(messageObject)) continue;
                 if (messageObject.messageOwner != null && (messageObject.isImportedForward() ||
                         messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL ||
                         messageObject.messageOwner.silent && (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionContactSignUp || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserJoined)) ||
@@ -1587,7 +1586,6 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     public void processLoadedUnreadMessages(LongSparseArray<Integer> dialogs, ArrayList<TLRPC.Message> messages, ArrayList<MessageObject> push, ArrayList<TLRPC.User> users, ArrayList<TLRPC.Chat> chats, ArrayList<TLRPC.EncryptedChat> encryptedChats, Collection<StoryNotification> storyPushes) {
-        // JG: restored notifications share the same cold-start policy barrier as FCM.
         if (!JgFiltering.ready(currentAccount)) {
             JgFiltering.afterLoaded(currentAccount, () -> processLoadedUnreadMessages(dialogs,messages,push,users,chats,encryptedChats,storyPushes), null);
             return;
@@ -1629,7 +1627,7 @@ public class NotificationsController extends BaseController implements Notificat
                         continue;
                     }
                     MessageObject messageObject = new MessageObject(currentAccount, message, false, false);
-                    if (JgFiltering.notificationSuppressed(messageObject)) continue; // JG
+                    if (JgFiltering.notificationSuppressed(messageObject)) continue;
                     if (isPersonalMessage(messageObject)) {
                         personalCount++;
                     }
@@ -1700,7 +1698,7 @@ public class NotificationsController extends BaseController implements Notificat
             if (push != null) {
                 for (int a = 0; a < push.size(); a++) {
                     MessageObject messageObject = push.get(a);
-                    if (JgFiltering.notificationSuppressed(messageObject)) continue; // JG
+                    if (JgFiltering.notificationSuppressed(messageObject)) continue;
                     int mid = messageObject.getId();
                     if (pushMessagesDict.indexOfKey(mid) >= 0) {
                         continue;
@@ -1798,7 +1796,7 @@ public class NotificationsController extends BaseController implements Notificat
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.notificationsCountUpdated, currentAccount);
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsUnreadCounterChanged, pushDialogsCount);
             });
-            showOrUpdateNotification(!(JgFiltering.policy(currentAccount).enabled && !JgFiltering.policy(currentAccount).rules.isEmpty()) && SystemClock.elapsedRealtime() / 1000 < 60); // JG: filtered restored batches are history.
+            showOrUpdateNotification(!(JgFiltering.policy(currentAccount).enabled && !JgFiltering.policy(currentAccount).rules.isEmpty()) && SystemClock.elapsedRealtime() / 1000 < 60);
 
             if (showBadgeNumber) {
                 setBadge(getTotalAllUnreadCount());
@@ -1821,7 +1819,6 @@ public class NotificationsController extends BaseController implements Notificat
                 continue;
             }
 
-            // JG: aggregate server counts contain unknown senders; never use them with author rules.
             if (!JgFiltering.ready(a)) continue;
             JgFilterRules jgPolicy=JgFiltering.policy(a);
             if(jgPolicy.enabled && !jgPolicy.rules.isEmpty()) {
@@ -1907,7 +1904,7 @@ public class NotificationsController extends BaseController implements Notificat
         if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter) {
             return LocaleController.getString(R.string.NotificationHiddenMessage);
         }
-        String jgService=JgFiltering.serviceText(messageObject); // JG
+        String jgService=JgFiltering.serviceText(messageObject);
         if(jgService!=null)return jgService;
         long dialogId = messageObject.messageOwner.dialog_id;
         long chat_id = messageObject.messageOwner.peer_id.chat_id != 0 ? messageObject.messageOwner.peer_id.chat_id : messageObject.messageOwner.peer_id.channel_id;
@@ -2605,7 +2602,7 @@ public class NotificationsController extends BaseController implements Notificat
         if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter) {
             return LocaleController.getString(R.string.YouHaveNewMessage);
         }
-        String jgService=JgFiltering.serviceText(messageObject); // JG
+        String jgService=JgFiltering.serviceText(messageObject);
         if(jgService!=null)return jgService;
         if (messageObject.isStoryPush || messageObject.isStoryMentionPush) {
             return "!" + messageObject.messageOwner.message;
@@ -4218,7 +4215,6 @@ public class NotificationsController extends BaseController implements Notificat
         return channelId;
     }
 
-    // JG: called after memory policy publication; operates solely on loaded notification objects.
     public void jgRefreshFiltering() {
         notificationsQueue.postRunnable(() -> {
             AndroidUtilities.runOnUIThread(()->{
@@ -4230,10 +4226,9 @@ public class NotificationsController extends BaseController implements Notificat
             if(showBadgeNumber)setBadge(getTotalAllUnreadCount());
         });
     }
-    // JG: remove only matching notifications and lookup entries, without marking anything read.
     private void jgPruneNotifications() {
         pushMessages.removeIf(JgFiltering::notificationSuppressed);
-        personalCount=0; // JG: filtered personal messages must not schedule repeat alerts for remaining group messages.
+        personalCount=0;
         java.util.HashSet<Long> visibleDialogs=new java.util.HashSet<>();
         for(MessageObject message:pushMessages){visibleDialogs.add(message.getDialogId());if(isPersonalMessage(message))personalCount++;}
         delayedPushMessages.removeIf(JgFiltering::notificationSuppressed);
@@ -4267,8 +4262,6 @@ public class NotificationsController extends BaseController implements Notificat
             dismissNotification();
             return;
         }
-        // JG: summaries may only count the filtered, received notification batch.
-        // Keep controller/server totals intact; unknown messages cannot reveal hidden activity.
         final boolean jgFilteredSummary=JgFiltering.policy(currentAccount).enabled
             && !JgFiltering.policy(currentAccount).rules.isEmpty();
         final int jgNotificationCount=jgFilteredSummary?pushMessages.size():total_unread_count;
@@ -5354,7 +5347,7 @@ public class NotificationsController extends BaseController implements Notificat
                 n = storyPushMessages.size();
             } else {
                 n = JgFiltering.policy(currentAccount).enabled && !JgFiltering.policy(currentAccount).rules.isEmpty()
-                    ? messageObjects.size() : Math.max(count, messageObjects.size()); // JG
+                    ? messageObjects.size() : Math.max(count, messageObjects.size());
             }
             String conversationName;
             if (n <= 1 || Build.VERSION.SDK_INT >= 28) {

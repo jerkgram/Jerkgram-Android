@@ -13,7 +13,6 @@ public class TL_update {
 
     }
 
-    // JG: official api.tl bot events; each consumes its complete payload and qts.
     public static class TL_updateBotStopped extends TLRPC.Update {
         public static final int constructor = 0xc4870a49;
         public long user_id;
@@ -55,7 +54,6 @@ public class TL_update {
         }
     }
 
-    // JG: bot reaction updates can be returned inside updates.getDifference.
     public static class TL_updateBotMessageReaction extends TLRPC.Update {
         public static final int constructor = 0xac21d3ce;
         public TLRPC.Peer peer, actor;

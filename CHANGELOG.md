@@ -1,21 +1,21 @@
 # Changelog
 
-## Jerkgram 1.0.0 Stable · Build 3 — source prepared, APK not published
+## Unreleased
 
-The Android release name and number were approved by the owner on 2026-12-09.
-Telegram base: **13.4.0**. This is a source changelog, not an announcement of a
-verified APK release. The Stable label does not establish that device testing passed.
+- **Graphics quality** — Automatic mode adapts effects to available memory and frame times. You can also choose High, Balanced, Low or Emergency in Jerkgram settings.
+- **Chat scrolling** — Long posts reuse text block offsets. The client skips translation checks for distant messages and reuses glass layers during scrolling when the background is unchanged.
+- **Message bubbles** — Text keeps its background when a hardware layer is unavailable. Drawing a cached shadow no longer changes the message bounds.
+- **Memory** — The client releases inactive image and media caches under memory pressure. Reducing effects temporarily keeps your saved graphics preference intact.
+- **Local history** — The archive loads in pages for the current conversation. Repeated history updates skip unchanged records.
 
-- Published the Android client on the Telegram 13.4.0 source base.
-- Included current Jerkgram settings, Ghost controls, local retention/edit history,
-  chat export to JSON/HTML, transfer controls and precise timestamp options.
-- Included glass rendering/profile/call changes and local speech integrations.
-- Reduced outgoing bubble-gradient cache churn and repeated blur bitmap work.
-- Batched glass particles and coalesced repeated transform updates per frame.
-- Reduced unnecessary archive/media scans, allocations and cache invalidations.
-- Added a public self-build configuration using the developer's own API identity.
-- Documented dependency revisions, native build recipes, licensing and release provenance.
-- Replaced the temporary Ghost test label with the approved Android release metadata.
+See the [performance guide](docs/PERFORMANCE.md) for the comparison procedure and the limits of source-level checks.
 
-Performance gains and UI correctness have not been measured on a device for this
-snapshot. See the performance audit for specific source changes and remaining checks.
+## 1.0.0 Stable · Build 3
+
+Based on Telegram for Android 13.4.0.
+
+- Ghost Mode, local filtering, deleted message history and previous edits.
+- Chat export in HTML and JSON with optional media and date filters.
+- Configurable glass effects, profile and call backgrounds, and timestamps with seconds.
+- File transfer controls, local translation and voice transcription.
+- Independent [self-builds](BUILDING.md) with a separate application ID.

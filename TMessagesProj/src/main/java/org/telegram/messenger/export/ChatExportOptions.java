@@ -2,7 +2,6 @@ package org.telegram.messenger.export;
 
 import org.json.JSONObject;
 
-// JG: durable picker hand-off, independent of the visible chat and selected account.
 public final class ChatExportOptions {
     public int account;
     public long userId, dialogId, migratedDialogId;

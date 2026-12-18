@@ -1,4 +1,5 @@
 <resources>
+    <item name="jg_popup_capture" type="id"/>
     <item name="jg_popup_backdrop_bound" type="id"/>
     <item name="jg_glass_panel" type="id"/>
     <item name="jg_original_background" type="id"/>

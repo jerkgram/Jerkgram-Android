@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# JG: developer-only 60s Perfetto capture. Never invoked by the app or build.
-# Use the same device/scenario for baseline and candidate; USB or wireless ADB.
 set -euo pipefail
 label=${1:-candidate}
 case "$label" in baseline|candidate) ;; *) echo 'Usage: profile-jerkgram.sh [baseline|candidate]' >&2; exit 2;; esac

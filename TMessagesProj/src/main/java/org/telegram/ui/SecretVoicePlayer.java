@@ -239,7 +239,6 @@ public class SecretVoicePlayer extends Dialog {
             WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR |
             WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS |
             WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION;
-        // JG: use the message owner and the same capture policy as the chat.
         if (org.telegram.messenger.JgProtectedContent.enabled(messageObject,
                 org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_CAPTURE)) {
             params.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;

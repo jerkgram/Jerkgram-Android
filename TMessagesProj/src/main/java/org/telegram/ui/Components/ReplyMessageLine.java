@@ -65,7 +65,6 @@ public class ReplyMessageLine {
     private long stickerDocumentId;
     public int backgroundColor, nameColor, color1, color2, color3, emojiColor;
     private final View parentView;
-    // JG: a translucent inset sits on the already blurred parent bubble.
     private final Paint jgInsetRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean jgGlassDark, jgGhost, jgOutgoing;
     public final AnimatedColor backgroundColorAnimated;
@@ -699,7 +698,6 @@ public class ReplyMessageLine {
             boolean glass = parentView instanceof org.telegram.ui.Cells.ChatMessageCell
                     && org.telegram.ui.jerkgram.JgAppearance.enabled();
             if (glass) {
-                // JG: the restored day inset, with white surfaces mapped to black at night.
                 int color = jgGlassDark ? (jgGhost ? 0x78000000 : 0x60000000) : jgGhost ? 0x20000000 : 0x60ffffff;
                 backgroundPaint.setColor(Theme.multAlpha(color, alpha));
             }

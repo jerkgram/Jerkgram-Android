@@ -6,7 +6,6 @@ import java.nio.ByteOrder;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/** JG: bounded model extraction and PCM conversion, shared with host tests. */
 public final class JgSpeechFiles {
     public static short[] mono(ByteBuffer pcm, int channels) throws IOException {
         if (channels < 1 || channels > 8 || pcm.remaining() % (channels * 2) != 0) throw new IOException("PCM format");

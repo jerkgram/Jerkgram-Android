@@ -31792,7 +31792,6 @@ public class TLRPC {
                     return new TL_update.TL_updateNewBotConnection();
                 case TL_update.TL_updateUserName.constructor:
                     return new TL_update.TL_updateUserName();
-                // JG: bot-only updates, including difference responses.
                 case TL_update.TL_updateBotStopped.constructor:
                     return new TL_update.TL_updateBotStopped();
                 case TL_update.TL_updateBotMessageReactions.constructor:
@@ -44767,7 +44766,7 @@ public class TLRPC {
         public byte[] bytes;
 
         public int gradientTopColor, gradientBottomColor; //custom
-        public String localPath; //custom — JG: локальный файл-снапшот удалённого фото (не в кэше Telegram)
+        public String localPath; //custom
 
         public static PhotoSize TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
             return TLdeserialize(0, 0, 0, stream, constructor, exception);

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# JG: one entry point for Actions, Codespaces and ordinary Linux workstations.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-arm64-v8a}" in
@@ -19,7 +18,6 @@ mkdir -p dist
 source_apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk'
 test -s "$source_apk"
 build_revision="$(git rev-parse --short HEAD)"
-# JG: isolate a verified build from earlier revisions and failed attempts.
 staging=$(mktemp -d dist/.apk-XXXXXXXX)
 trap 'rm -rf -- "$staging"' EXIT
 name="Jerkgram-${1:-arm64-v8a}-$build_revision.apk"

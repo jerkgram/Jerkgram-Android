@@ -3,7 +3,6 @@ package org.telegram.messenger;
 import java.util.ArrayList;
 import java.util.TreeSet;
 
-/** JG: UTF-16 boundaries shared with Telegram entity offsets; no Android or network work. */
 public final class JgTranslationChunks {
     public static ArrayList<Integer> boundaries(String text, int[] entityBoundaries) {
         TreeSet<Integer> cuts = new TreeSet<>();

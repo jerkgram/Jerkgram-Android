@@ -86,7 +86,6 @@ public class BlurredBackgroundDrawableViewFactory {
         this.linkedDrawables = linkedDrawables;
     }
 
-    // JG: registered UI sources refresh material colors without recreation or polling.
     public void enableAppearanceTracking() {
         if (linkedDrawables == null) linkedDrawables = new ReferenceList<>();
         if (linkedViews == null) linkedViews = new ReferenceList<>();
@@ -173,7 +172,6 @@ public class BlurredBackgroundDrawableViewFactory {
         return create(view, provider, multiwindow, isLiquidGlassEffectAllowed);
     }
 
-    // JG: popup policy applies only to the requested drawable.
     public BlurredBackgroundDrawable create(View view, BlurredBackgroundColorProvider provider,
                                             boolean multiwindow, boolean allowLiquidGlass) {
         final BlurredBackgroundDrawable drawable = createDrawable();
@@ -181,7 +179,6 @@ public class BlurredBackgroundDrawableViewFactory {
             drawable.setLiquidGlassEffectAllowed();
         }
 
-        // JG: view-owned interaction references; no global strong Activity ownership.
         if (allowLiquidGlass && android.os.Build.VERSION.SDK_INT >= 33 && view != null) {
             LiquidTouch.bind(view, drawable);
         }
@@ -198,7 +195,6 @@ public class BlurredBackgroundDrawableViewFactory {
         }
 
         if (viewPositionWatcher != null && parent != null && view != null) {
-            // JG: a long-lived list watcher must not retain every replaced section material.
             final WeakReference<BlurredBackgroundDrawable> drawableRef = new WeakReference<>(drawable);
             viewPositionWatcher.subscribe(view, parent, new ViewPositionWatcher.OnChangedListener() {
                 @Override public boolean isAlive() { return drawableRef.get() != null; }

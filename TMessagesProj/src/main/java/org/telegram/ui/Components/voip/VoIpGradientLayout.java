@@ -68,7 +68,6 @@ public class VoIpGradientLayout extends FrameLayout {
     private final AnimatorSet defaultAnimatorSet;
     private GradientState state;
     private boolean isPaused = false;
-    // JG: hiding the gradient behind a peer backdrop must stop its frame callbacks.
     private boolean backgroundRenderingEnabled = true;
     public volatile boolean lockDrawing = false;
     private final VoIPBackgroundProvider backgroundProvider;
@@ -328,7 +327,7 @@ public class VoIpGradientLayout extends FrameLayout {
     }
 
     public void resume() {
-        if (!backgroundRenderingEnabled) return; // JG: hidden backdrop cannot restart loops.
+        if (!backgroundRenderingEnabled) return;
         if (!isPaused) {
             return;
         }
@@ -341,7 +340,6 @@ public class VoIpGradientLayout extends FrameLayout {
         }
     }
 
-    // JG: separate from the native pause-at-rotation-boundary behavior.
     public void setBackgroundRenderingEnabled(boolean enabled) {
         backgroundRenderingEnabled = enabled;
         syncBackgroundAnimators();

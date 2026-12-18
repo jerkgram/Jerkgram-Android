@@ -13,8 +13,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.HashSet;
 
-// JG: outgoing replies to retained TEXT. No fabricated reply_from, user IDs or server messages.
-// Native composer/storage own the source and outgoing message. This helper only prepares transport.
 public final class JgDeletedReply {
     private static final int[] pending = new int[UserConfig.MAX_ACCOUNT_COUNT]; // UI thread only
     private static final String FALLBACK = "jg_deleted_reply_fallback_v1";
@@ -39,7 +37,6 @@ public final class JgDeletedReply {
         return message != null && message.jgDeleted && isText(account, message);
     }
 
-    // JG: native generated action text is the quote payload; an action is never re-sent or executed.
     public static boolean isService(int account, MessageObject message) {
         return message != null && message.currentAccount == account && message.messageOwner instanceof TLRPC.TL_messageService
                 && message.getId() > 0 && !message.contentNeverLoaded && JgSettingsStore.deletedMessagesEnabled(account)
@@ -67,7 +64,6 @@ public final class JgDeletedReply {
     public static MessageObject composerSnapshot(int account, MessageObject source) {
         TLRPC.Message original = source.messageOwner;
         if (isService(account, source)) {
-            // JG: detach real TL action and freeze the already localized display text/reply context for the composer.
             SerializedData data = new SerializedData(); original.serializeToStream(data);
             SerializedData input = new SerializedData(data.toByteArray());
             TLRPC.Message copy;
@@ -156,11 +152,9 @@ public final class JgDeletedReply {
                 source.messageOwner.action == null ? source.messageOwner.entities : null, params.message, params.entities);
     }
 
-    // JG: share native author/entities formatting with media captions; text transport stays unchanged.
     public static Body body(int account, long author, String original, ArrayList<TLRPC.MessageEntity> originalEntities,
                             String answer, ArrayList<TLRPC.MessageEntity> answerEntities) {
         String name = authorName(account, author);
-        // JG: media without a caption quotes the author alone, without an empty type-label line.
         String quote = original.isEmpty() ? name : name + "\n" + original;
         Body body = new Body(quote + "\n\n" + answer);
         int quoteEnd = quote.length();
@@ -171,7 +165,6 @@ public final class JgDeletedReply {
             TLRPC.MessageEntity entity = mention(account, author);
             if (entity != null) { entity.offset = 0; entity.length = name.length(); body.entities.add(entity); }
         }
-        // JG: author styling is transmitted to official clients together with the existing profile mention.
         TLRPC.TL_messageEntityBold authorBold = new TLRPC.TL_messageEntityBold();
         authorBold.offset = 0; authorBold.length = name.length(); body.entities.add(authorBold);
         appendEntities(account, body.entities, originalEntities, name.length() + 1, original.length(), true);
@@ -189,7 +182,6 @@ public final class JgDeletedReply {
             if (quoted && (entity instanceof TLRPC.TL_messageEntityBlockquote
                     || entity instanceof TLRPC.TL_messageEntityPre || entity instanceof TLRPC.TL_messageEntityCode
                     || entity instanceof TLRPC.TL_messageEntityFormattedDate)) continue;
-            // JG: a body quote is a new outgoing message, not an entitlement to send another user's premium emoji.
             if (quoted && entity instanceof TLRPC.TL_messageEntityCustomEmoji && !UserConfig.getInstance(account).isPremium()) continue;
             TLRPC.MessageEntity result = sendable(account, entity);
             if (result != null) { result.offset += offset; target.add(result); }
@@ -223,7 +215,6 @@ public final class JgDeletedReply {
         if (!isDeletedQuote(account, source)) return false;
         Body body = fallback(account, source, params);
         int limit = MessagesController.getInstance(account).getMaxMessageLength();
-        // JG: generated service text has no corresponding server quote_text; send the compatible body directly.
         if (isDeletedText(account, source) && body.text.length() <= limit && params.scheduleDate == 0 && params.webPage == null && params.mediaWebPage == null
                 && source.messageOwner.message.getBytes(StandardCharsets.UTF_8).length <= MessagesController.getInstance(account).config.quoteLengthMax.get()) {
             params.params = params.params == null ? new HashMap<>() : new HashMap<>(params.params);
@@ -292,8 +283,6 @@ public final class JgDeletedReply {
                 if (session == UserConfig.getInstance(account).getClientUserId()) resume.run();
                 return;
             }
-            // JG: bot replies use the durable formatted body, including the locally hydrated
-            // author. Do not probe a deleted server ID or depend on user history RPCs.
             if (JgGhostMode.isBotSession(account)) {
                 done[0] = true; pending[account]--; looking.remove(request); params.remove(SOURCE);
                 AndroidUtilities.cancelRunOnUIThread(timeout);
@@ -382,7 +371,6 @@ public final class JgDeletedReply {
             body.entities.get(0).length += delta;
             for (int i = 1; i < body.entities.size(); i++) {
                 TLRPC.MessageEntity entity = body.entities.get(i);
-                // JG: the author bold span follows the displayed name, rather than shifting into the quote.
                 if (entity instanceof TLRPC.TL_messageEntityBold && entity.offset == 0 && entity.length == oldName) entity.length = name.length();
                 else entity.offset += delta;
             }
@@ -464,8 +452,6 @@ public final class JgDeletedReply {
         if (!(response instanceof TLRPC.TL_updateShortSentMessage)) {
             inspectSent(account, req, sent, fallback, object); return;
         }
-        // JG: a bot's short ACK confirms sending, not a canonical reply header.
-        // Its retained quote is already in the body; avoid a history read-back RPC.
         if (JgGhostMode.isBotSession(account)) {
             JgLog.force("JG deleted reply a" + account + " server=ACK_ONLY transport=BOT_LOCAL_BODY");
             return;
@@ -588,9 +574,7 @@ public final class JgDeletedReply {
         } finally { data.cleanup(); }
     }
 
-    // JG: only our pending native text replies; same local/random ID, once, after an explicit server rejection.
     public static boolean isReplyError(TLRPC.TL_error error) {
-        // JG: device logs (12): deleted originals also reject with QUOTED_MESSAGE_INVALID.
         return error != null && ("REPLY_MESSAGE_ID_INVALID".equals(error.text) || "REPLY_TO_INVALID".equals(error.text)
                 || "QUOTE_TEXT_INVALID".equals(error.text) || "QUOTED_MESSAGE_INVALID".equals(error.text)
                 || "MSG_ID_INVALID".equals(error.text));

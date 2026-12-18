@@ -235,7 +235,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-        if (getWindow() != null) org.telegram.ui.Components.blur3.LiquidTouch.dispatch(getWindow().getDecorView(), event); // JG
+        if (getWindow() != null) org.telegram.ui.Components.blur3.LiquidTouch.dispatch(getWindow().getDecorView(), event);
         return super.dispatchTouchEvent(event);
     }
 
@@ -246,7 +246,6 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     private Theme.ResourcesProvider jgProvider;
     private View jgGlassTarget;
 
-    // JG: message dialogs opened from glass screens use their presenter's backdrop.
     public void setGlassBackground(org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory factory,
                                    Theme.ResourcesProvider provider) {
         if (progressViewStyle != ALERT_TYPE_MESSAGE) return;
@@ -256,7 +255,6 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     private void applyJgGlass() {
-        // JG: native sheets/dialogs are often shown directly from settings callbacks.
         if (jgFactory == null) {
             BaseFragment presenter = org.telegram.ui.LaunchActivity.getLastFragment();
             if (presenter != null) {
@@ -264,13 +262,21 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 jgProvider = presenter.getResourceProvider();
             }
         }
-        if (progressViewStyle != ALERT_TYPE_MESSAGE) return;
-        if (jgFactory == null || containerView == null || jgGlassTarget == containerView) return;
+        if (progressViewStyle != ALERT_TYPE_MESSAGE || containerView == null || jgGlassTarget == containerView) return;
+        BaseFragment presenter = org.telegram.ui.LaunchActivity.getLastFragment();
+        if (presenter != null && presenter.getParentActivity() != null
+                && (presenter.getParentActivity() == getOwnerActivity()
+                || presenter.getParentActivity() == getContext()
+                || getContext() instanceof android.content.ContextWrapper
+                && ((android.content.ContextWrapper) getContext()).getBaseContext() == presenter.getParentActivity())) {
+            org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory live =
+                    org.telegram.ui.jerkgram.JgPopupBackdrop.factory(containerView, presenter);
+            if (live != null) jgFactory = live;
+        }
+        if (jgFactory == null) return;
         jgGlassTarget = containerView;
         blurredBackground = blurredNativeBackground = false;
         drawBackground = false;
-        // JG: inflateContent may already have installed native window blur and a
-        // translucent window background. Replace that owner, not just its draw flags.
         Window window = getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -1567,7 +1573,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         inflateContent(true);
-        applyJgGlass(); // JG: after native child/layout setup, before showing the window.
+        applyJgGlass();
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
     }
 

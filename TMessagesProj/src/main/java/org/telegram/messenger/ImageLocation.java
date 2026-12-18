@@ -75,7 +75,6 @@ public class ImageLocation {
         }
         ImageLocation imageLocation = new ImageLocation();
         imageLocation.document = document;
-        // JG: stock ImageLoader path branch is cache-only and retains native document decoders.
         if (document.localPath != null && !document.localPath.isEmpty()) {
             imageLocation.path = document.localPath;
         }
@@ -136,8 +135,6 @@ public class ImageLocation {
         } else if (photoSize == null || photo == null) {
             return null;
         }
-        // JG: PhotoSize с локальным файлом-снапшотом (удалённое фото Jerkgram) —
-        // рендерим напрямую с диска, без обращения к кэшу Telegram.
         if (photoSize.localPath != null) {
             ImageLocation imageLocation = new ImageLocation();
             imageLocation.path = photoSize.localPath;
@@ -353,7 +350,6 @@ public class ImageLocation {
         } else if (photoSize == null || document == null) {
             return null;
         }
-        // JG: превью документа из локального файла-снапшота
         if (photoSize.localPath != null) {
             ImageLocation imageLocation = new ImageLocation();
             imageLocation.path = photoSize.localPath;

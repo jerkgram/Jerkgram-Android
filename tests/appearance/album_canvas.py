@@ -8,7 +8,6 @@ import tempfile
 root = Path(__file__).resolve().parents[2]
 cell_path = 'TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java'
 parent_path = 'TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java'
-old_cell = subprocess.check_output(['git', 'show', '4cd7b72a:' + cell_path], cwd=root, text=True)
 cell = (root / cell_path).read_text()
 parent = (root / parent_path).read_text()
 
@@ -38,7 +37,7 @@ static class Transition {float captionEnterProgress;}
 static class Group {Transition transitionParams=new Transition();}
 static class Cell {
  Group currentMessagesGroup=new Group();void setupTextColors(){}
- void oldCaption(Canvas canvas,float alpha){OLD_GUARD canvas.translate(20,30);canvas.clip();canvas.restore();}
+ void oldCaption(Canvas canvas,float alpha){canvas.save(); if(currentMessagesGroup.transitionParams.captionEnterProgress * alpha == 0)return; canvas.translate(20,30);canvas.clip();canvas.restore();}
  void caption(Canvas canvas,float alpha){NEW_GUARD canvas.translate(20,30);canvas.clip();canvas.restore();}
 }
 static void drawParent(Canvas canvas,Cell cell,float progress,boolean old,boolean contain){
@@ -52,15 +51,15 @@ static boolean pristine(Canvas c){return c.getSaveCount()==1&&c.current.x==0&&c.
 static void check(boolean b){if(!b)throw new AssertionError();}
 public static void main(String[] args){
  Canvas broken=new Canvas();Cell cell=new Cell();drawParent(broken,cell,0,true,false);
- check(!pristine(broken)&&broken.current.x==40&&broken.current.y==300); // Original code reproduces the leak.
+ check(!pristine(broken)&&broken.current.x==40&&broken.current.y==300); // The negative control leaks the parent's translation.
  Canvas fixed=new Canvas();for(int frame=0;frame<200;frame++)for(float progress:new float[]{0,.001f,.5f,1}){
   drawParent(fixed,cell,progress,false,false);check(pristine(fixed)); // Cell fix alone balances its early return.
   drawParent(fixed,cell,progress,false,true);check(pristine(fixed));
  }
  Canvas contained=new Canvas();drawParent(contained,cell,0,true,true);check(pristine(contained)); // Parent also contains a leaking child.
- System.out.println("PASS: original album caption leaks parent translation/clip; fixed zero/partial/full-progress frames and parent containment preserve Canvas state");
+ System.out.println("PASS: early return after save leaks parent translation/clip; fixed zero/partial/full-progress frames and parent containment preserve Canvas state");
 }}
-'''.replace('OLD_GUARD', guard(old_cell)).replace('NEW_GUARD', guard(cell)).replace('SAVE', save).replace('RESTORE', restore)
+'''.replace('NEW_GUARD', guard(cell)).replace('SAVE', save).replace('RESTORE', restore)
 (work / 'AlbumCanvasTest.java').write_text(source)
 subprocess.run(['javac', '-d', str(work), str(work / 'AlbumCanvasTest.java')], check=True)
 subprocess.run(['java', '-cp', str(work), 'AlbumCanvasTest'], check=True)

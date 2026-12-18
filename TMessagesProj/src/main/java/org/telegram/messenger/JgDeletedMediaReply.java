@@ -9,7 +9,6 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-// JG: explicit media replies. Store queue resolves/stages full originals; native sender owns every outgoing row/upload.
 public final class JgDeletedMediaReply {
     private static final int[] preparing = new int[UserConfig.MAX_ACCOUNT_COUNT]; // UI only
     private static final long MAX_STAGED_BYTES = 1024L * 1024 * 1024;
@@ -91,7 +90,6 @@ public final class JgDeletedMediaReply {
             return !separate(body(answer.toString(), null), preview);
         }
 
-        // JG: full caption when supported; rounds/long captions get durable normal text linked to the NEW media ID.
         public boolean send(SendMessagesHelper.SendMessageParams template) {
             if (handedOff || !current()) return false;
             JgDeletedReply.Body body = body(template.message, template.entities);
@@ -153,7 +151,6 @@ public final class JgDeletedMediaReply {
         });
     }
 
-    // JG: explicit native upload cancellation releases ONLY our staged payload, never the retained original.
     static void cancelUpload(int account, MessageObject object) {
         if (object == null || object.messageOwner.params == null || !Long.toString(UserConfig.getInstance(account).getClientUserId())
                 .equals(object.messageOwner.params.get("jg_media_reply_anchor_v1"))) return;
@@ -165,7 +162,6 @@ public final class JgDeletedMediaReply {
 
     public interface Callback { void run(Plan plan, int errorString); }
 
-    // JG: only an explicit send; all SQLite, full-file validation and verified copies stay off main.
     public static void prepare(int account, MessageObject source, Callback callback) {
         if (!isDeletedMedia(account, source) || preparing[account] >= 2) {
             callback.run(null, R.string.JgDeletedReplyMediaUnavailable); return;
@@ -201,7 +197,7 @@ public final class JgDeletedMediaReply {
                         TLRPC.PhotoSize largest = JgDeletedMediaDownload.largest(message);
                         JgGhostPhoto.Result photo = JgGhostPhoto.find(account, message, snapshot.mediaPath, snapshot.localPath);
                         if (largest == null || photo.file == null || photo.width < largest.w || photo.height < largest.h) {
-                            JgDeletedMediaDownload.requestForReply(account, snapshot); continue; // JG: request every missing album original before refusing partial dispatch.
+                            JgDeletedMediaDownload.requestForReply(account, snapshot); continue;
                         }
                         original = photo.file; width = photo.width; height = photo.height;
                     } else if (message.media.document instanceof TLRPC.TL_document) {
@@ -230,11 +226,10 @@ public final class JgDeletedMediaReply {
                     } else {
                         item.document.size = upload.length();
                         File thumb = null;
-                        try { thumb = thumb(snapshot, item.document); } catch (Exception ignored) { /* JG: optional preview cannot discard a full original. */ }
+                        try { thumb = thumb(snapshot, item.document); } catch (Exception ignored) {   }
                         if (thumb != null) plan.staged.add(thumb);
                     }
                     String caption = message.message == null ? "" : message.message;
-                    // JG: quote real captions only; native media cards already identify the media type.
                     if (!caption.isEmpty() && plan.original.length() > 0) plan.original.append('\n');
                     int offset = plan.original.length(); plan.original.append(caption);
                     for (TLRPC.MessageEntity entity : message.entities) {

@@ -4984,9 +4984,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         return;
                     }
 
-                    // JG: stock hides this action for no-forwards media and its direct path may only
-                    // see a preview/cache file. Route protected media through the complete-original
-                    // acquisition owner, then publish it with Telegram's normal MediaStore path.
                     if (currentMessageObject != null && org.telegram.messenger.JgProtectedContent.allow(
                             currentMessageObject, org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_SAVE)) {
                         MessageObject.GroupedMessages protectedGroup = parentChatActivity != null
@@ -17582,7 +17579,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR |
                 WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM |
                 WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
-            // JG: avatarsDialogId belongs to the previous opening until onPhotoShow runs.
             long captureDialogId = messageObject != null ? messageObject.getDialogId() : dialogId;
             if (captureDialogId == 0 && chatActivity != null) captureDialogId = chatActivity.getDialogId();
             if (captureDialogId == 0 && object != null) captureDialogId = object.dialogId;

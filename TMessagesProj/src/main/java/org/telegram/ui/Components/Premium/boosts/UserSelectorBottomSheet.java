@@ -536,7 +536,6 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
 
     @Override
     protected void onPreDraw(Canvas canvas, int top, float progressToFullView) {
-        // JG: SelectorHeaderCell owns the title; the sheet ActionBar must not paint a second one.
         if (actionBar.getTitleTextView() != null) actionBar.getTitleTextView().setAlpha(0f);
         final float minTop = AndroidUtilities.statusBarHeight - dp(8);
         final float fromY = Math.max(top, minTop) + dp(8);

@@ -183,7 +183,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     @Override
     public boolean onFragmentCreate() {
-        NotificationCenter.getGlobalInstance().addObserver(this,NotificationCenter.jgFilteringChanged); // JG
+        NotificationCenter.getGlobalInstance().addObserver(this,NotificationCenter.jgFilteringChanged);
         super.onFragmentCreate();
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.contactsDidLoad);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.updateInterfaces);
@@ -226,7 +226,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     @Override
     public void onFragmentDestroy() {
-        NotificationCenter.getGlobalInstance().removeObserver(this,NotificationCenter.jgFilteringChanged); // JG
+        NotificationCenter.getGlobalInstance().removeObserver(this,NotificationCenter.jgFilteringChanged);
         super.onFragmentDestroy();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.contactsDidLoad);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.updateInterfaces);
@@ -354,7 +354,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 }
             }
         };
-        searchListViewAdapter.setCurrentAccount(currentAccount); // JG
+        searchListViewAdapter.setCurrentAccount(currentAccount);
         searchListViewAdapter.includeSearch = false;
         int inviteViaLink;
         if (chatId != 0) {
@@ -1187,7 +1187,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if(id==NotificationCenter.jgFilteringChanged && (args.length==0 || (Integer)args[0]!=currentAccount))return; // JG
+        if(id==NotificationCenter.jgFilteringChanged && (args.length==0 || (Integer)args[0]!=currentAccount))return;
         if (id == NotificationCenter.contactsDidLoad || id==NotificationCenter.jgFilteringChanged) {
             if (listViewAdapter != null) {
                 if (!sortByName) {

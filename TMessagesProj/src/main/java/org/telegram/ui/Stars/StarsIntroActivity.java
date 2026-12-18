@@ -1,6 +1,6 @@
 package org.telegram.ui.Stars;
 
-import org.telegram.messenger.JgLocalBalance; // JG: presentation only
+import org.telegram.messenger.JgLocalBalance;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
@@ -223,7 +223,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
     public boolean onFragmentCreate() {
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starOptionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starBalanceUpdated);
-        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starTransactionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starSubscriptionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.botStarsUpdated);
@@ -241,7 +241,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         super.onFragmentDestroy();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starOptionsLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starBalanceUpdated);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.jgLocalBalanceChanged);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starTransactionsLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starSubscriptionsLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.botStarsUpdated);
@@ -509,13 +509,12 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
     }
 
     private void updateBalance() {
-        // JG: account balance notifications can arrive before createView.
         if (starBalanceTextView == null || buyButton == null) return;
         final StarsController s = StarsController.getInstance(currentAccount);
 
         final SpannableStringBuilder sb = new SpannableStringBuilder();
         sb.append(starBalanceIcon);
-        sb.append(JgLocalBalance.enabled(currentAccount, false) ? JgLocalBalance.saved(currentAccount, false) : formatStarsAmount(s.getBalance(), 0.66f, ' ')); // JG
+        sb.append(JgLocalBalance.enabled(currentAccount, false) ? JgLocalBalance.saved(currentAccount, false) : formatStarsAmount(s.getBalance(), 0.66f, ' '));
         starBalanceTextView.setText(sb);
 
         buyButton.setText(LocaleController.getString(s.getBalance().amount > 0 ? R.string.StarsBuyMore : R.string.StarsBuy), true);
@@ -791,7 +790,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
     @Override
     public void onResume() {
         super.onResume();
-        if (starBalanceTextView != null) updateBalance(); // JG
+        if (starBalanceTextView != null) updateBalance();
         if (iconTextureView != null) {
             iconTextureView.setPaused(false);
             iconTextureView.setDialogVisible(false);
@@ -993,7 +992,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             super.onAttachedToWindow();
             updateBalance(false);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starBalanceUpdated);
-            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged);
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.botStarsUpdated);
         }
 
@@ -1001,7 +1000,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starBalanceUpdated);
-            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.jgLocalBalanceChanged);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.botStarsUpdated);
         }
 
@@ -1031,11 +1030,10 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             boolean loading;
             long balance;
             if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
-                loading = !c.balanceAvailable() && !JgLocalBalance.enabled(currentAccount, false); // JG
+                loading = !c.balanceAvailable() && !JgLocalBalance.enabled(currentAccount, false);
                 balance = c.getBalance().amount;
 
                 if (tc != null) {
-                    // JG: optional TON loading must not hide an available Stars balance.
                     tonAmount = tc.getBalanceAmount();
                 }
             } else {
@@ -1043,7 +1041,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
                 loading = stats == null || stats.status == null;
                 balance = stats != null && stats.status != null ? stats.status.current_balance.amount : 0;
             }
-            // JG: only the current user's balance, never a bot's revenue.
             final boolean ownBalance = dialogId == UserConfig.getInstance(currentAccount).getClientUserId();
             final CharSequence visualStars = ownBalance && JgLocalBalance.enabled(currentAccount, false)
                     ? JgLocalBalance.saved(currentAccount, false)

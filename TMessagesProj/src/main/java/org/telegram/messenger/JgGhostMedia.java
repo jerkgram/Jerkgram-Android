@@ -10,7 +10,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 
-// JG: prepares detached snapshot media on the store queue. No disk work at bind/injection.
 public final class JgGhostMedia {
     private static final int MAX_RAW_BYTES = 4 * 1024 * 1024;
     private static final int MAX_THUMB_BYTES = 256 * 1024;
@@ -19,7 +18,7 @@ public final class JgGhostMedia {
     public final String filePath;
     public final String mode;
     public final boolean fromRaw;
-    public int retainedTtl; // JG: presentation marker survives clearing the detached timer.
+    public int retainedTtl;
 
     JgGhostMedia(TLRPC.Message message, String filePath, String mode, boolean fromRaw) {
         this.message = message;
@@ -28,19 +27,17 @@ public final class JgGhostMedia {
         this.fromRaw = fromRaw;
     }
 
-    // JG: capture only loaded in-memory IDs on UI; queue never inspects mutable chat lists.
     public static final class Window {
         private int oldestRealId = Integer.MAX_VALUE;
         private int newestId = Integer.MIN_VALUE;
         private final long dialogId;
         private final boolean allowNewer;
-        private final java.util.HashSet<Integer> loadedIds = new java.util.HashSet<>();
+        private boolean populated;
 
         public Window(java.util.ArrayList<MessageObject> loaded) {
             this(loaded, 0, true);
         }
 
-        // JG: message IDs are comparable only inside their own dialog namespace.
         public Window(java.util.ArrayList<MessageObject> loaded, long dialogId, boolean allowNewer) {
             this.dialogId = dialogId;
             this.allowNewer = allowNewer;
@@ -53,13 +50,13 @@ public final class JgGhostMedia {
 
         public void include(int messageId) {
             if (messageId == 0 || messageId < 0 && !DialogObject.isEncryptedDialog(dialogId)) return;
-            loadedIds.add(messageId);
+            populated = true;
             oldestRealId = Math.min(oldestRealId, messageId);
             newestId = Math.max(newestId, messageId);
         }
 
         public int oldestId() {
-            return DialogObject.isEncryptedDialog(dialogId) && allowNewer && !loadedIds.isEmpty()
+            return DialogObject.isEncryptedDialog(dialogId) && allowNewer && populated
                     ? Integer.MIN_VALUE : oldestRealId;
         }
         public int newestId() {
@@ -67,8 +64,7 @@ public final class JgGhostMedia {
         }
 
         public boolean includes(int messageId) {
-            return loadedIds.contains(messageId)
-                    || (messageId >= oldestId() && messageId <= newestId());
+            return populated && messageId >= oldestId() && messageId <= newestId();
         }
     }
 
@@ -76,19 +72,16 @@ public final class JgGhostMedia {
         return !"LABEL".equals(mode);
     }
 
-    // JG: a round still is rendered media, but must not advertise a complete video file.
     public boolean mediaExists() {
         return rendered() && !"ROUND_PREVIEW".equals(mode) && !"DOCUMENT_PREVIEW".equals(mode)
                 && !"SERVICE".equals(mode);
     }
 
-    // JG: a native document still is not a downloadable/playable deleted original.
     public static boolean previewOnly(MessageObject message) {
         return message != null && message.jgDeleted && message.getDocument() != null
                 && !message.attachPathExists && !message.mediaExists;
     }
 
-    // JG: only verified retained visual documents; rounds retain their tested route.
     public static boolean localVideo(MessageObject message) {
         return message != null && message.jgDeleted && message.attachPathExists
                 && (message.type == MessageObject.TYPE_VIDEO || message.type == MessageObject.TYPE_GIF)
@@ -97,18 +90,14 @@ public final class JgGhostMedia {
     }
 
     public static JgGhostMedia prepare(int account, JgDeletedMessagesStore.DeletedMessage snapshot) {
-        // JG: exact restore endpoint on store queue, including prepared-cache hits.
         if ("photo".equals(snapshot.mediaType)) JgGhostPhotoDiagnostics.expect(account, snapshot);
-        // JG: cache preparation off main; cloning a prepared TL keeps UI objects detached.
         JgGhostMedia cached = JgGhostMediaCache.get(account, snapshot);
         if (cached != null) return cached;
         JgGhostMedia prepared = prepareUncached(account, snapshot);
-        // JG: round still thumbs have local-only TL fields; keep each UI owner detached.
         JgGhostMediaCache.put(account, snapshot, prepared);
         return prepared;
     }
 
-    // JG: automatic original completion invalidates the old preview, on store queue only.
     static JgGhostMedia refreshOriginal(int account, JgDeletedMessagesStore.DeletedMessage snapshot) {
         if (snapshot == null) return null;
         JgGhostMedia prepared = prepareUncached(account, snapshot);
@@ -116,7 +105,6 @@ public final class JgGhostMedia {
         return prepared;
     }
 
-    // JG: round-only refresh after a completed download must bypass a cached local still.
     static JgGhostMedia refreshRound(int account, JgDeletedMessagesStore.DeletedMessage snapshot) {
         if (snapshot == null || !"round".equals(snapshot.mediaType)) return null;
         JgGhostMedia prepared = prepareUncached(account, snapshot);
@@ -124,7 +112,6 @@ public final class JgGhostMedia {
         return prepared;
     }
 
-    // JG: refresh only the downloaded original; retained rounds keep their existing resolver.
     static JgGhostMedia refreshVisual(int account, JgDeletedMessagesStore.DeletedMessage snapshot) {
         if (snapshot == null || !("video".equals(snapshot.mediaType) || "gif".equals(snapshot.mediaType))) return null;
         JgGhostMedia prepared = prepareUncached(account, snapshot);
@@ -144,39 +131,31 @@ public final class JgGhostMedia {
             message.random_id = JgDeletedMessagesStore.getInstance(account).secretRandomId(snapshot.dialogId, snapshot.messageId);
         }
         JgDeletedIdentity.restoreOutgoing(account, message, snapshot.out, snapshot.senderId, snapshot.dialogId);
-        // JG: native service text/layout comes from the action, not message.message.
-        // No synthetic photo/document or action replay when restoring a notification.
         if (fromRaw && message.action != null) {
             return new JgGhostMedia(message, null, "SERVICE", true);
         }
-        // JG: text/entities and non-file native media (contact/location/poll/webpage)
-        // already live in the original TL snapshot; do not erase them as missing files.
         if (fromRaw && snapshot.mediaType == null) {
             message.attachPath = "";
             boolean nativeMedia = message.media != null && !(message.media instanceof TLRPC.TL_messageMediaEmpty);
             return new JgGhostMedia(message, null, nativeMedia ? "NATIVE" : "LABEL", true);
         }
-        // JG: separate actual copy bytes/bounds from stale SQLite metadata before resolution.
         if ("photo".equals(snapshot.mediaType)) JgGhostPhotoDiagnostics.prepare(account, snapshot, message);
-        // JG: photo resolution may recover a larger cached original before clearing attachPath.
         JgGhostPhoto.Result photoSelection = "photo".equals(snapshot.mediaType)
                 ? JgGhostPhoto.find(account, message, snapshot.mediaPath, snapshot.localPath) : null;
-// JG: resolve complete native document before clearing the serialized original path.
         File documentFile = message.media != null && message.media.document != null
                 ? JgGhostDocument.find(account, message, snapshot.mediaPath, snapshot.localPath) : null;
         if ("round".equals(snapshot.mediaType)) {
-            JgLog.force("JG ghost round mid=" + snapshot.messageId + ": roundAttr="
+            if (JgLog.isVerboseEnabled()) JgLog.force("JG ghost round mid=" + snapshot.messageId + ": roundAttr="
                     + MessageObject.isRoundVideoMessage(message) + ", complete=" + (documentFile != null));
         }
         if (message.media != null && message.media.document != null && !"voice".equals(snapshot.mediaType)) {
-            JgLog.force("JG native media prepare a" + account + " mid=" + snapshot.messageId
+            if (JgLog.isVerboseEnabled()) JgLog.force("JG native media prepare a" + account + " mid=" + snapshot.messageId
                     + " type=" + snapshot.mediaType + " expected=" + message.media.document.size
                     + " resolvedBytes=" + (documentFile != null ? documentFile.length() : 0)
                     + " complete=" + (documentFile != null));
         }
-        // JG: diagnose full document attributes and actual resolution before clearing raw path.
-        JgGhostRound.trace(account, snapshot, message, documentFile);
-        // Never let the serialized Telegram attachPath win over the retained JG copy.
+        if (JgLog.isVerboseEnabled()) JgGhostRound.trace(account, snapshot, message, documentFile);
+        // Prefer the retained file over a stale serialized attachPath.
         message.attachPath = "";
         try {
             String path = usable(snapshot.mediaPath) ? snapshot.mediaPath : null;
@@ -184,12 +163,10 @@ public final class JgGhostMedia {
             if (path == null && usable(snapshot.localPath)) {
                 path = snapshot.localPath;
             }
-            // JG: recover full photo bytes before considering stripped previews. Queue-side only.
             String inlinePhoto = null;
             try {
                 inlinePhoto = fullPhotoBytes(account, snapshot, message, photoSelection);
             } catch (Throwable t) {
-                // JG: optional full-byte recovery cannot discard an otherwise usable local photo.
                 JgLog.force("JG ghost photo full-byte recovery failed mid=" + snapshot.messageId
                         + " reason=" + t.getClass().getSimpleName());
             }
@@ -199,7 +176,6 @@ public final class JgGhostMedia {
                 mode = retained != null ? "COPY" : "INLINE";
                 photoSelection = JgGhostPhoto.find(account, message, path, snapshot.localPath);
             }
-            // JG: prefer the largest actual local image; upgrade a previously small retained copy.
             if (photoSelection != null && photoSelection.file != null) {
                 path = photoSelection.file.getAbsolutePath();
                 mode = path.equals(snapshot.mediaPath) ? "COPY" : "PATH";
@@ -207,10 +183,8 @@ public final class JgGhostMedia {
                     String retained = JgDeletedMessagesStore.getInstance(account).retainGhostPhoto(snapshot, photoSelection.file);
                     if (retained != null) { path = retained; mode = "COPY"; }
                 }
-                JgGhostPhoto.trace(snapshot.messageId, photoSelection, "COPY".equals(mode) ? "COPY" : "ORIG");
+                if (JgLog.isVerboseEnabled()) JgGhostPhoto.trace(snapshot.messageId, photoSelection, "COPY".equals(mode) ? "COPY" : "ORIG");
             }
-            // JG: incomplete legacy round/voice copies fall back to a still, never a broken player.
-            // JG: videos/GIFs/audio/files/stickers also require a complete document, never a thumbnail.
             if (message.media != null && message.media.document != null) {
                 path = documentFile != null ? documentFile.getAbsolutePath() : null;
                 mode = path != null && path.equals(snapshot.mediaPath) ? "COPY" : "PATH";
@@ -220,7 +194,6 @@ public final class JgGhostMedia {
                     if (retained != null) { path = retained; mode = "COPY"; }
                 }
             }
-            // JG: keep native video/GIF/round metadata and album identity for still-only media.
             if (path == null && message.media != null && message.media.document != null
                     && ("round".equals(snapshot.mediaType) || "video".equals(snapshot.mediaType)
                     || "gif".equals(snapshot.mediaType))) {
@@ -240,8 +213,6 @@ public final class JgGhostMedia {
                     }
                 }
                 if (!"round".equals(snapshot.mediaType)) {
-                    // JG: original document identity remains downloadable even without a still.
-                    // Dimensions are layout metadata; no generated image or conversion.
                     if (snapshot.mediaW > 0 && snapshot.mediaH > 0) {
                         document.thumbs.clear();
                         document.thumbs.add(size(null, snapshot.mediaW, snapshot.mediaH));
@@ -257,9 +228,7 @@ public final class JgGhostMedia {
                 TLRPC.Document document = message.media.document;
                 // Old captures could save q_*.jpg as a video. A preview is never a playable file.
                 if (path != null && documentFileMatches(path, document)) {
-                    // JG: preserve TL_documentAttributeAudio.voice through the same native path.
                     traceVoice(snapshot, message, fromRaw, "COPY".equals(mode) ? "COPY" : "PATH");
-                    // JG: retain the best existing still for complete videos too; remote thumbs may be gone.
                     if ("round".equals(snapshot.mediaType) || "video".equals(snapshot.mediaType)
                             || "gif".equals(snapshot.mediaType)) {
                         try {
@@ -272,7 +241,6 @@ public final class JgGhostMedia {
                                 document.video_thumbs.clear();
                             }
                         } catch (Throwable t) {
-                            // JG: optional still failure must never discard a valid full video.
                             JgLog.force("JG document still unavailable mid=" + snapshot.messageId
                                     + " reason=" + t.getClass().getSimpleName());
                         }
@@ -295,15 +263,12 @@ public final class JgGhostMedia {
                     return new JgGhostMedia(message, path, mode, fromRaw);
                 }
             }
-            // JG: missing bytes do not erase a real document's voice/audio attributes.
-            // FileLoader and the recovery coordinator can still complete this exact owner.
             if (fromRaw && message.media != null && message.media.document != null) {
                 message.media.document.localPath = null;
                 message.attachPath = "";
                 return new JgGhostMedia(message, null, "DOCUMENT_PREVIEW", true);
             }
             traceVoice(snapshot, message, fromRaw, "MISSING");
-            // JG: without usable TL document metadata, only a decoded still image is safe.
             if (path != null && (!fromRaw || imageBounds(path).outWidth > 0)) {
                 BitmapFactory.Options bounds = imageBounds(path);
                 if (bounds.outWidth > 0 && bounds.outHeight > 0) {
@@ -311,13 +276,12 @@ public final class JgGhostMedia {
                     return new JgGhostMedia(message, null, "THUMB", fromRaw);
                 }
             }
-            if (photoSelection != null && photoSelection.file == null) JgGhostPhoto.trace(snapshot.messageId, photoSelection, "THUMB");
+            if (photoSelection != null && photoSelection.file == null && JgLog.isVerboseEnabled()) JgGhostPhoto.trace(snapshot.messageId, photoSelection, "THUMB");
             String preview = preview(account, snapshot, message);
             if (preview != null) {
                 BitmapFactory.Options bounds = imageBounds(preview);
                 // A real preview is displayed as a still photo, never a fabricated document/video.
                 message.media = photo(preview, bounds.outWidth, bounds.outHeight);
-                // JG: album layout uses original proportions, not rounded stripped-thumbnail bounds.
                 if ("photo".equals(snapshot.mediaType) && snapshot.mediaW > 0 && snapshot.mediaH > 0) {
                     TLRPC.PhotoSize layoutSize = message.media.photo.sizes.get(0);
                     layoutSize.w = snapshot.mediaW;
@@ -334,7 +298,6 @@ public final class JgGhostMedia {
         return new JgGhostMedia(message, null, "LABEL", fromRaw);
     }
 
-    // JG: only decoded bytes covering the largest declared photo can replace a full copy.
     private static String fullPhotoBytes(int account, JgDeletedMessagesStore.DeletedMessage snapshot,
                                         TLRPC.Message message, JgGhostPhoto.Result selected) throws Exception {
         if (!"photo".equals(snapshot.mediaType) || snapshot.thumbB64 == null
@@ -358,7 +321,7 @@ public final class JgGhostMedia {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0
                 || (long) bounds.outWidth * bounds.outHeight < requiredPixels) return null;
-        JgLog.force("JG ghost photo full bytes mid=" + snapshot.messageId + " bytes=" + bytes.length
+        if (JgLog.isVerboseEnabled()) JgLog.force("JG ghost photo full bytes mid=" + snapshot.messageId + " bytes=" + bytes.length
                 + " dimensions=" + bounds.outWidth + "x" + bounds.outHeight);
         return preview(account, snapshot, message);
     }
@@ -366,7 +329,7 @@ public final class JgGhostMedia {
     private static void traceVoice(JgDeletedMessagesStore.DeletedMessage snapshot,
                                    TLRPC.Message message, boolean fromRaw, String file) {
         if ("voice".equals(snapshot.mediaType)) {
-            JgLog.force("JG ghost voice mid=" + snapshot.messageId + ": raw=" + (fromRaw ? "y" : "n")
+            if (JgLog.isVerboseEnabled()) JgLog.force("JG ghost voice mid=" + snapshot.messageId + ": raw=" + (fromRaw ? "y" : "n")
                     + ", voiceAttr=" + (MessageObject.isVoiceMessage(message) ? "y" : "n") + ", file=" + file);
         }
     }
@@ -407,7 +370,6 @@ public final class JgGhostMedia {
         try (FileInputStream in = new FileInputStream(path)) {
             int first = in.read();
             int second = in.read();
-            // JG: legacy JPEG/PNG posters must never masquerade as a complete video.
             boolean image = (first == 0xff && second == 0xd8) || (first == 0x89 && second == 0x50);
             return !image || (document.mime_type != null && document.mime_type.startsWith("image/"));
         }
@@ -432,8 +394,6 @@ public final class JgGhostMedia {
 
     private static TLRPC.MessageMedia photo(String path, int width, int height) {
         TLRPC.TL_messageMediaPhoto media = new TLRPC.TL_messageMediaPhoto();
-        // JG: TL_photo requires a byte-array field even for a purely local preview.
-        // SerializedData silently skips null arrays, shifting date/vector on read-back.
         media.flags = 1;
         media.photo = new TLRPC.TL_photo();
         media.photo.file_reference = new byte[0];
@@ -466,7 +426,6 @@ public final class JgGhostMedia {
                 // A malformed DB preview must not prevent the raw inline preview fallback.
             }
         }
-        // JG: upgrade old inline stripped data when a higher-resolution existing thumb is available.
         bytes = JgGhostPreview.best(account, message, bytes);
         if (bytes == null) {
             return null;
@@ -476,7 +435,6 @@ public final class JgGhostMedia {
         }
         byte[] image = JgGhostPreview.jpegBytes(bytes);
         if (image == null) return null;
-        // JG: content key prevents ImageLoader from reusing an older tiny preview at the same path.
         byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(image);
         StringBuilder name = new StringBuilder();
         for (byte b : digest) name.append(String.format(java.util.Locale.US, "%02x", b & 255));

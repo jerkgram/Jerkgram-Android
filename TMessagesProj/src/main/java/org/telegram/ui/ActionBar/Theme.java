@@ -1863,7 +1863,6 @@ public class Theme {
             return Theme.isCurrentThemeDark();
         }
 
-        // JG: wallpaper-only source for bubble glass. Never expose captured chat rows here.
         default org.telegram.utils.glass.source.GlassSource getMessageGlassSource() {
             return null;
         }

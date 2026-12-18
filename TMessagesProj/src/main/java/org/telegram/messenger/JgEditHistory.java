@@ -9,20 +9,20 @@ import org.telegram.tgnet.TLRPC;
 import java.util.ArrayList;
 import java.util.Arrays;
 
-// JG: account-owned native database; all reads/writes run on its storage queue.
 public final class JgEditHistory {
     private static void schema(SQLiteDatabase db) throws Exception {
         db.executeFast("CREATE TABLE IF NOT EXISTS jg_edit_history(did INTEGER, mid INTEGER, stamp INTEGER, body BLOB, PRIMARY KEY(did,mid,stamp,body))").stepThis().dispose();
     }
     private static byte[] encode(TLRPC.Message m) {
         SerializedData d = new SerializedData();
-        d.writeString(m.message == null ? "" : m.message);
-        d.writeInt32(m.entities.size());
-        for (TLRPC.MessageEntity e : m.entities) e.serializeToStream(d);
-        byte[] b = d.toByteArray(); d.cleanup(); return b;
+        try {
+            d.writeString(m.message == null ? "" : m.message);
+            d.writeInt32(m.entities.size());
+            for (TLRPC.MessageEntity e : m.entities) e.serializeToStream(d);
+            return d.toByteArray();
+        } finally { d.cleanup(); }
     }
     private static void insert(SQLiteDatabase db, long did, int mid, TLRPC.Message m, byte[] bytes) throws Exception {
-        // JG: reuse the bytes already encoded for comparison; edits were serialized twice.
         NativeByteBuffer buffer = new NativeByteBuffer(bytes.length);
         SQLitePreparedStatement st = null;
         try {
@@ -32,7 +32,6 @@ public final class JgEditHistory {
             st.bindByteBuffer(4,buffer); st.step();
         } finally { if(st != null) st.dispose(); buffer.reuse(); }
     }
-    // JG: invoked before replacement, inside the native write transaction. No server history queries.
     public static void capture(SQLiteDatabase db, TLRPC.Message next) {
         if(!JgProtectedContent.canArchive(next) || next.id <= 0 || next.edit_date <= 0 || next.action != null) return;
         long did = MessageObject.getDialogId(next);
@@ -44,6 +43,8 @@ public final class JgEditHistory {
             data = c.byteBufferValue(0); if(data == null) return;
             TLRPC.Message old = TLRPC.Message.TLdeserialize(data,data.readInt32(false),false);
             if(!JgProtectedContent.canArchive(old) || old instanceof TLRPC.TL_messageEmpty || old.edit_date > next.edit_date) return;
+            if (old.entities.isEmpty() && next.entities.isEmpty()
+                    && java.util.Objects.equals(old.message, next.message)) return;
             byte[] oldBytes = encode(old), nextBytes = encode(next);
             if (Arrays.equals(oldBytes, nextBytes)) return;
             schema(db); insert(db,did,next.id,old,oldBytes); insert(db,did,next.id,next,nextBytes);

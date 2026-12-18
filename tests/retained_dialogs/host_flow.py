@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['javac', str(path / 'RetainedCheck.java')], check=True)
     subprocess.run(['java', '-cp', td, 'RetainedCheck'], check=True)
     storage = (java / 'MessagesStorage.java').read_text()
-    flush = storage.split('public void jgClearRetainedSecretUnread(', 1)[1].split('// JG: storage queue', 1)[0]
+    flush = storage.split('public void jgClearRetainedSecretUnread(', 1)[1].split('public void jgArchiveSecretHistory(', 1)[0]
     sql = re.findall(r'database.executeFast\("([^"]+)" \+ did\)', flush)
     assert len(sql) == 2
     dbfile = path / 'account.sqlite'

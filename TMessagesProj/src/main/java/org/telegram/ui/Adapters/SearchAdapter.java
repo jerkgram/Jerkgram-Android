@@ -105,7 +105,7 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
         });
     }
 
-    private int jgAccount=UserConfig.selectedAccount; // JG: stable owner, never a later selected account.
+    private int jgAccount=UserConfig.selectedAccount;
     public void setCurrentAccount(int account) {jgAccount=account;searchAdapterHelper.setCurrentAccount(account);}
     public void setUseUserCell(boolean value) {
         useUserCell = value;
@@ -149,7 +149,7 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
             if (allowUsernameSearch) {
                 searchAdapterHelper.queryServerSearch(query, true, allowChats, allowBots, allowSelf, false, channelId, allowPhoneNumbers, -1, 1);
             }
-            final int currentAccount = jgAccount; // JG
+            final int currentAccount = jgAccount;
             final ArrayList<TLRPC.TL_contact> contactsCopy = new ArrayList<>(ContactsController.getInstance(currentAccount).contacts);
             searchInProgress = true;
             searchReqId = searchPointer++;
@@ -244,7 +244,6 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
     private void updateSearchResults(int searchReqIdFinal, final ArrayList<Object> users, final ArrayList<CharSequence> names, ArrayList<ContactsController.Contact> unregistredContacts) {
         AndroidUtilities.runOnUIThread(() -> {
             if (searchReqIdFinal == searchReqId) {
-                // JG: keep label/object indices aligned, without touching ContactsController data.
                 for(int i=users.size()-1;i>=0;i--) {
                     Object object=users.get(i);
                     if(object instanceof ContactsController.Contact)object=((ContactsController.Contact)object).user;
@@ -252,7 +251,7 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
                 }
                 searchResult = users;
                 searchResultNames = names;
-                if(unregistredContacts!=null)unregistredContacts.removeIf(contact -> org.telegram.messenger.JgFiltering.objectHidden(jgAccount,contact.user)); // JG
+                if(unregistredContacts!=null)unregistredContacts.removeIf(contact -> org.telegram.messenger.JgFiltering.objectHidden(jgAccount,contact.user));
                 this.unregistredContacts = unregistredContacts;
                 searchAdapterHelper.mergeResults(users);
                 searchInProgress = false;

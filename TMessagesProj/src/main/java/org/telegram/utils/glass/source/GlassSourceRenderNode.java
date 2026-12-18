@@ -34,7 +34,6 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
     private GlassSource glassCaptureSourceCanvas;
 
     private boolean noClip;
-    // JG: only explicitly opted-in, blurred backdrops use a reduced recording grid.
     private int recordingDownsample = 1;
 
     public void setRecordingDownsample(int downsample) {
@@ -49,7 +48,6 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
         return (int) Math.ceil(size / (double) recordingDownsample);
     }
 
-    // JG: a detached screen must release retained images and GPU recording commands.
     public void discardDisplayList() {
         if (inRecording) throw new IllegalStateException("recording in progress");
         renderNode.discardDisplayList();
@@ -80,7 +78,18 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
         renderNode.setPosition(0, 0, recordingSize(width), recordingSize(height));
     }
 
+    private boolean retainedScrollNodes;
+
     public void setScrollableNoiseSuppressor(DownscaleScrollableNoiseSuppressor scrollableNoiseSuppressor, int index) {
+        setScrollableNoiseSuppressor(scrollableNoiseSuppressor, index, false);
+    }
+
+    public boolean hasRetainedScrollNodes() {
+        return retainedScrollNodes && scrollableNoiseSuppressor != null && glassCaptureSourceCanvas == null;
+    }
+
+    public void setScrollableNoiseSuppressor(DownscaleScrollableNoiseSuppressor scrollableNoiseSuppressor, int index, boolean retainedScrollNodes) {
+        this.retainedScrollNodes = retainedScrollNodes;
         this.scrollableNoiseSuppressor = scrollableNoiseSuppressor;
         this.scrollableNoiseSuppressorIndex = index;
     }
@@ -198,7 +207,7 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
 
     @Override
     public int getDownsample() {
-        if (recordingDownsample != 1) return recordingDownsample; // JG: lens uses the same smaller grid.
+        if (recordingDownsample != 1) return recordingDownsample;
         final GlassFadeBlurredDrawable.GlassFadeDownsampledSource capture = getDownsampledCapture();
         if (capture != null) {
             return capture.getDownsample();
@@ -236,7 +245,6 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
             if (capture == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && scrollableNoiseSuppressor != null) {
                 scrollableNoiseSuppressor.drawInline(canvas, scrollableNoiseSuppressorIndex);
             } else if (capture == null) {
-                // JG: direct recordings also support the reduced-resolution lens path.
                 if (recordingDownsample != 1) canvas.scale(recordingDownsample, recordingDownsample);
                 canvas.drawRenderNode(renderNode);
             }

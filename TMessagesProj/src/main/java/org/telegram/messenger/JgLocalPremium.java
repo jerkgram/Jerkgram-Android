@@ -1,8 +1,6 @@
 package org.telegram.messenger;
 
-/** JG: local capabilities, never a replacement for UserConfig.isPremium() or User.premium. */
 public final class JgLocalPremium {
-    // JG: require a fresh explicit opt-in; legacy enablement must not force a model download.
     public static final String TRANSCRIBE = "Jg_LocalSpeechOfflineOptIn";
     public static final String SPEECH_LANGUAGE = "Jg_LocalSpeechLanguage";
     public static boolean transcribe(int account) {
@@ -13,7 +11,7 @@ public final class JgLocalPremium {
     public static final String TRANSLATE = "Jg_LocalTranslate";
     public static final String AUTO = "Jg_LocalTranslateAuto";
     public static final String WIFI_MODELS = "Jg_LocalTranslateWifiModels";
-    public static final String DOWNLOAD_WIFI = "Jg_DownloadWifiOnly"; // JG: preserve legacy automatic mode.
+    public static final String DOWNLOAD_WIFI = "Jg_DownloadWifiOnly";
     public static final String UPLOAD = "Jg_UploadAcceleration";
     public static final String DOWNLOAD = "Jg_LocalDownloadMode";
     public static final String EFFECTS = "Jg_LocalEffects";
@@ -35,10 +33,7 @@ public final class JgLocalPremium {
         return enabled(account) && JgSettingsStore.account(account).getBoolean(EFFECTS, false);
     }
     public static int downloadMode(int account) {
-        // JG: transfer scheduling is independent of cosmetic Local Premium and subscriptions.
-        // Preserve existing explicit modes; accelerated is the default for an unset preference.
         int mode = JgSettingsStore.account(account).getInt(DOWNLOAD, 1);
-        // JG: 2 remains legacy Wi-Fi-only fast; 3 is explicit Ultra.
         if (mode < 0 || mode > 3) return 0;
         if (JgSettingsStore.account(account).getBoolean(DOWNLOAD_WIFI, mode == 2)
                 && !ApplicationLoader.isConnectedToWiFi()) return 0;

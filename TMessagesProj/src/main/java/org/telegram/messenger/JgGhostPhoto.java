@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory;
 import org.telegram.tgnet.TLRPC;
 import java.io.File;
 
-// JG: rank real local images by decoded pixel dimensions, never compressed byte count.
 public final class JgGhostPhoto {
     public static final class Result {
         public File file;
@@ -25,7 +24,6 @@ public final class JgGhostPhoto {
     public static Result find(int account, TLRPC.Message message, String copy, String original) {
         Result result = new Result();
         try {
-            // JG: a completed receipt copy may precede the journal path update.
             if (message != null) result.consider(JgReceivedMedia.retainedFile(
                     account, MessageObject.getDialogId(message), message.id, message));
             if (copy != null) result.consider(new File(copy));

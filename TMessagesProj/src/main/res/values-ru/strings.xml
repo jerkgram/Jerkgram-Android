@@ -263,7 +263,6 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
-    <!-- JG: Jerkgram strings (RU) -->
     <string name="Jg_Settings">Jerkgram</string>
     <string name="Jg_SettingsInfo">Дополнительные функции и настройки</string>
     <string name="Jg_ComingSoon">Этот раздел находится в разработке и появится в одном из будущих обновлений Jerkgram.</string>
@@ -327,7 +326,6 @@
     <string name="Jg_DeletedNounSticker">стикер</string>
     <string name="Jg_DeletedNounAudio">аудио</string>
     <string name="Jg_DeletedNounFile">файл</string>
-    <!-- JG v7: метки типа для ghost-медиа -->
     <string name="Jg_MediaLabelPhoto">[Фото]</string>
     <string name="Jg_MediaLabelVideo">[Видео %1$s]</string>
     <string name="Jg_MediaLabelGif">[GIF]</string>
@@ -343,11 +341,9 @@
     <string name="Jg_DeletedMessagesCount">Сохранено: %1$d</string>
     <string name="Jg_Anonymous">Неизвестный</string>
 
-    <!-- JG: native outgoing deleted-text replies. -->
     <string name="JgDeletedReplyUnknownAuthor">Неизвестный автор</string>
     <string name="JgDeletedReplyQuoteUnverified">Ответ отправлен, но Telegram не смог прикрепить сохранённую цитату.</string>
 
-    <!-- JG: compatible replies containing deleted media originals. -->
     <string name="JgDeletedReplyPhoto">Фото</string>
     <string name="JgDeletedReplyVideo">Видео</string>
     <string name="JgDeletedReplyRound">Видеосообщение</string>
@@ -358,7 +354,6 @@
     <string name="JgDeletedReplyMediaUnavailable">Оригинал целиком или полный альбом недоступен. Если возможно, начнётся загрузка. Ответ сохранён; попробуйте отправить его снова после загрузки.</string>
     <string name="JgDeletedReplyMediaSchedule">Отправьте этот ответ с медиа сейчас. Отложенная отправка ответа с отдельным текстом или повторением не поддерживается.</string>
 
-    <!-- JG: per-account Ghost Mode -->
     <string name="Jg_ReadGhost">Не отмечать прочитанным</string>
     <string name="Jg_HideOnline">Скрывать онлайн</string>
     <string name="Jg_HideTyping">Скрывать набор текста</string>
@@ -384,13 +379,18 @@
     <string name="JgProtectedUnavailable">Полный оригинал недоступен.</string>
     <string name="JgProtectedUnknownAuthor">Неизвестный автор</string>
     <string name="JgReopenSavedMedia">Открыть сохранённое одноразовое медиа</string>
+    <string name="Jg_RenderQuality">Качество графики</string>
+    <string name="Jg_ModeAuto">Авто</string>
+    <string name="Jg_ModeHigh">Высокое</string>
+    <string name="Jg_ModeBalanced">Баланс</string>
+    <string name="Jg_ModeLow">Низкое</string>
+    <string name="Jg_ModeEmergency">Аварийный режим</string>
     <string name="Jg_GlassInterface">Прозрачный интерфейс</string>
     <string name="Jg_GlassInterfaceAbout">Стеклянный фон во всех настройках, вложенных меню, профилях и панелях. При выключении панели становятся непрозрачными, а фон с аватаром скрывается. Для всех аккаунтов.</string>
     <string name="Jg_GlassTransparency">Прозрачность панелей</string>
     <string name="Jg_GlassPercent">%1$d%%</string>
     <string name="Jg_GlassTransparencyAbout">Чем выше значение, тем лучше виден фон сквозь панели. Текст и значки остаются чёткими. Изменения применяются сразу.</string>
 
-    <!-- JG: bot account login -->
     <string name="JgBotLogin">Войти как бот</string>
     <string name="JgBotLoginDescription">Введите токен от @BotFather. Новые сообщения будут появляться в этом аккаунте. Telegram ограничивает ботов: старая история может быть недоступна, а писать можно только в доступные боту чаты.</string>
     <string name="JgBotTokenInvalid">Введите корректный токен бота.</string>
@@ -407,7 +407,6 @@
     <string name="JgStoryDeleteConfirm">Удалить эту локальную копию истории?</string>
     <string name="JgStoryPrivacyInfo">Скрытые просмотры не отправляются после выключения. Накопительные отметки для этих авторов остаются заблокированы, чтобы не раскрыть прежние просмотры. Локальные копии сохраняются после истечения и очистки кэша.</string>
 
-    <!-- JG: account-local visibility rules. -->
     <string name="JgFilterTitle">Фильтрация</string>
     <string name="JgFilterEnabled">Включить локальную фильтрацию</string>
     <string name="JgFilterHide">Скрыть локально</string>
@@ -512,7 +511,6 @@
     <string name="JgEditedTime">Изменено (сервер)</string>
     <string name="JgTimestampUnavailable">Время неизвестно</string>
 
-    <!-- JG: user-initiated local chat export. Other locales use English fallback. -->
     <string name="JgExportChat">Экспорт чата</string>
     <string name="JgExportDescription">Экспорт всего чата (всех тем) или периода. JSON и HTML разбиты на связанные страницы; медиа сохраняются рядом. Файлы останутся в выбранной папке.</string>
     <string name="JgExportSecret">Секретный чат: экспортируются только сообщения и медиа, уже сохранённые на этом устройстве. Докачки нет. Экспорт не восстанавливает отсутствующие или удалённые сообщения.</string>

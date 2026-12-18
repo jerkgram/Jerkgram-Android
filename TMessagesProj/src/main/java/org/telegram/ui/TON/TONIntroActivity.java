@@ -1,6 +1,6 @@
 package org.telegram.ui.TON;
 
-import org.telegram.messenger.JgLocalBalance; // JG: presentation only
+import org.telegram.messenger.JgLocalBalance;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
@@ -127,7 +127,7 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
     public boolean onFragmentCreate() {
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starOptionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starBalanceUpdated);
-        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.jgLocalBalanceChanged);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starTransactionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starSubscriptionsLoaded);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.botStarsUpdated);
@@ -146,7 +146,7 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
         }
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starOptionsLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starBalanceUpdated);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.jgLocalBalanceChanged); // JG
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.jgLocalBalanceChanged);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starTransactionsLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starSubscriptionsLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.botStarsUpdated);
@@ -359,7 +359,6 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
 
         final SpannableStringBuilder sb = new SpannableStringBuilder();
         sb.append(starBalanceIcon);
-        // JG: keep balance and all downstream financial calculations real.
         sb.append(JgLocalBalance.enabled(currentAccount, true) ? JgLocalBalance.saved(currentAccount, true) : formatStarsAmount(balance, 0.66f, ' '));
         starBalanceTextView.setText(sb);
 
@@ -613,7 +612,7 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
     @Override
     public void onResume() {
         super.onResume();
-        if (starBalanceTextView != null) updateBalance(); // JG
+        if (starBalanceTextView != null) updateBalance();
         if (iconTextureView != null) {
             iconTextureView.setPaused(false);
         }

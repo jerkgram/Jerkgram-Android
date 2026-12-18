@@ -5,7 +5,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-// JG: byte-preserving photo copy. An unlinked source path must not invalidate its open file.
 public final class JgGhostPhotoFiles {
     public static void copy(File source, File destination) throws IOException {
         if (source.equals(destination)) return;

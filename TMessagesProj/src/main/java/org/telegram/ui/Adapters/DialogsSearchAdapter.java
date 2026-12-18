@@ -284,7 +284,6 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private boolean filter(Object obj) {
-        // JG: preserve the explicit management picker; all normal search surfaces hide chats.
         boolean picker=dialogsActivity!=null && dialogsActivity.getArguments()!=null && dialogsActivity.getArguments().getBoolean("jgFilterPicker",false);
         if(!picker) {
             if(!org.telegram.messenger.JgFiltering.ready(currentAccount))return false;
@@ -399,7 +398,6 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
         return lastMessagesSearchString;
     }
 
-    // JG: raw cursors must advance even when the visible projection of a page is empty.
     private MessageObject jgGlobalSearchCursor;
     private String jgForumQuery;
     private int jgForumOffset, jgForumBudget=4, jgGlobalBudget=4;
@@ -481,10 +479,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;
                             }
-                            if(!org.telegram.messenger.JgFiltering.suppressed(messageObjects.get(a)))searchForumResultMessages.add(messageObjects.get(a)); // JG
+                            if(!org.telegram.messenger.JgFiltering.suppressed(messageObjects.get(a)))searchForumResultMessages.add(messageObjects.get(a));
                         }
                         searchWas = true;
-                        jgForumOffset=req.add_offset+res.messages.size(); // JG: raw count, not visible count.
+                        jgForumOffset=req.add_offset+res.messages.size();
                         localMessagesSearchEndReached = res.messages.size() != 20;
                         if (searchId > 0) {
                             lastMessagesSearchId = searchId;
@@ -582,7 +580,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
             long id = MessageObject.getPeerId(lastMessage.messageOwner.peer_id);
             req.offset_peer = MessagesController.getInstance(currentAccount).getInputPeer(id);
         } else {
-            jgGlobalSearchCursor=null;jgGlobalBudget=4; // JG: new query.
+            jgGlobalSearchCursor=null;jgGlobalBudget=4;
             req.offset_rate = 0;
             req.offset_id = 0;
             req.offset_peer = new TLRPC.TL_inputPeerEmpty();
@@ -637,7 +635,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         if (req.offset_id == 0) {
                             searchResultMessages.clear();
                         }
-                        jgGlobalSearchCursor=messageObjects.isEmpty()?null:messageObjects.get(messageObjects.size()-1); // JG: raw page tail.
+                        jgGlobalSearchCursor=messageObjects.isEmpty()?null:messageObjects.get(messageObjects.size()-1);
                         nextSearchRate = res.next_rate;
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
@@ -660,7 +658,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                                     continue;
                                 }
                             }
-                            if (!org.telegram.messenger.JgFiltering.suppressed(msg)) searchResultMessages.add(msg); // JG
+                            if (!org.telegram.messenger.JgFiltering.suppressed(msg)) searchResultMessages.add(msg);
                             long dialog_id = MessageObject.getDialogId(message);
                             ConcurrentHashMap<Long, Integer> read_max = message.out ? MessagesController.getInstance(currentAccount).dialogs_read_outbox_max : MessagesController.getInstance(currentAccount).dialogs_read_inbox_max;
                             Integer value = read_max.get(dialog_id);
@@ -1032,7 +1030,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
             for (int i = 0; i < result.size(); ++i) {
                 if (!filter(result.get(i))) {
                     result.remove(i);
-                    if(i<names.size())names.remove(i); // JG: paired presentation labels.
+                    if(i<names.size())names.remove(i);
                     i--;
                 }
             }
@@ -1118,7 +1116,6 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
 
     int waitingResponseCount;
 
-    // JG: rerun only the current query, including restoring results when a rule is removed.
     private boolean jgLastAllowPublicPosts;
     public void jgRefreshFiltering() {
         for(int i=searchResult.size()-1;i>=0;i--)if(!filter(searchResult.get(i))){searchResult.remove(i);if(i<searchResultNames.size())searchResultNames.remove(i);}
@@ -1371,7 +1368,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                             for (int i = 0; i < msgs.messages.size(); ++i) {
                                 TLRPC.Message msg = msgs.messages.get(i);
                                 MessageObject object=new MessageObject(currentAccount,msg,false,true);
-                                if(!org.telegram.messenger.JgFiltering.suppressed(object))publicPosts.add(object); // JG
+                                if(!org.telegram.messenger.JgFiltering.suppressed(object))publicPosts.add(object);
                             }
                             if (delegate != null) {
                                 delegate.searchStateChanged(waitingResponseCount > 0, true);

@@ -8,7 +8,6 @@ plugins {
 }
 
 include ':TMessagesProj'
-// JG: self-build needs no credentials for unrelated distribution channels.
 include ':TMessagesProj_AppStandalone'
 if (!providers.gradleProperty('JG_SELF_BUILD').map { it.toBoolean() }.getOrElse(false)) {
     include ':TMessagesProj_App'

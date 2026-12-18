@@ -19,7 +19,6 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicIntegerArray;
 
-/** JG: explicit offline file ASR. Never records a microphone or sends audio to a service. */
 public final class JgLocalSpeech {
     private static final ThreadPoolExecutor worker = new ThreadPoolExecutor(0, 1, 15, TimeUnit.SECONDS,
             new SynchronousQueue<>(), runnable -> new Thread(runnable, "jg-local-speech"));
@@ -32,8 +31,6 @@ public final class JgLocalSpeech {
                 && !preferServer(message)
                 && (message.isVoice() || message.isRoundVideo());
     }
-    // JG: prefer native ASR for Premium, eligible trials and boosted groups.
-    // Secret/expired/deleted sources cannot be addressed by the cloud transcription RPC.
     public static boolean preferServer(MessageObject message) {
         return message != null && message.messageOwner != null
                 && (message.isVoice() || message.isRoundVideo())
@@ -47,7 +44,6 @@ public final class JgLocalSpeech {
     public static boolean clearLocalResultForServer(MessageObject message) {
         if (!preferServer(message) || !message.messageOwner.voiceTranscriptionFinal
                 || message.messageOwner.voiceTranscriptionId != 0) return false;
-        // JG: only local transcripts use final=true/id=0. Never discard a Telegram result.
         message.messageOwner.voiceTranscription = null;
         message.messageOwner.voiceTranscriptionFinal = false;
         message.messageOwner.voiceTranscriptionOpen = false;
@@ -100,7 +96,6 @@ public final class JgLocalSpeech {
         } catch (RejectedExecutionException busy) { installing = false; error(R.string.JgSpeechBusy); }
     }
 
-    // JG: worker-only preparation shared by in-message ASR and optional prefetch.
     private static boolean prepareModel(String language, java.util.function.BooleanSupplier active) {
         boolean success = false;
         File destination = modelDirectory(language);
@@ -149,7 +144,6 @@ public final class JgLocalSpeech {
         return success;
     }
 
-    // JG: private staging permission, unrelated to protected-content switches.
     public static final String ACCESS = "jg_local_speech_file";
 
     public static void transcribe(MessageObject message) {
@@ -166,8 +160,6 @@ public final class JgLocalSpeech {
         pending = job;
         cancelInstall = false;
         NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, message);
-        // JG: acquire/decrypt a complete private copy through native FileLoader. No
-        // manual audio download, microphone, external application or audio upload.
         JgProtectedResources.acquire(message, ACCESS, (audio, acquireError) -> {
             if (audio == null || !active.getAsBoolean() || message.messageOwner != source) {
                 if (audio != null) JgProtectedResources.QUEUE.postRunnable(audio::delete);

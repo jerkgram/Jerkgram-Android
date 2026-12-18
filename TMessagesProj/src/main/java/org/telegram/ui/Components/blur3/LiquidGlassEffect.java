@@ -27,11 +27,35 @@ public class LiquidGlassEffect {
     private float[] effectPoolCenterX;
     private float[] effectPoolCenterY;
 
+    private static volatile String plainCode, arrowCode;
+    private static volatile boolean unsupported;
+
+    private static String code(boolean arrow) {
+        String text = arrow ? arrowCode : plainCode;
+        if (text == null) {
+            text = AndroidUtilities.readRes(arrow ? R.raw.liquid_glass_arrow_shader : R.raw.liquid_glass_shader);
+            if (arrow) arrowCode = text;
+            else plainCode = text;
+        }
+        return text;
+    }
+
+    public static boolean supported() { return !unsupported; }
+
+    public static LiquidGlassEffect create(RenderNode node) {
+        if (unsupported) return null;
+        try {
+            return new LiquidGlassEffect(node);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            unsupported = true;
+            org.telegram.messenger.FileLog.e(error);
+            return null;
+        }
+    }
+
     public LiquidGlassEffect(RenderNode node) {
         this.node = node;
-        final String code = AndroidUtilities.readRes(R.raw.liquid_glass_shader);
-        shader = plainShader = new RuntimeShader(code);
-        node.setRenderEffect(effect = RenderEffect.createRuntimeShaderEffect(shader, "img"));
+        shader = plainShader = new RuntimeShader(code(false));
     }
 
     private int downsample;
@@ -47,7 +71,6 @@ public class LiquidGlassEffect {
     private boolean interactionDirty;
     private float transition;
 
-    // JG: transition has zero strain at rest and at the fully expanded endpoint.
     public boolean setTransition(float strain) {
         if (Math.abs(transition - strain) < .0001f) return false;
         transition = strain;
@@ -57,7 +80,6 @@ public class LiquidGlassEffect {
 
     private float touchX = .5f, touchY = .5f, motionX, motionY, pressure;
 
-    // JG: reuse the compiled shader; RenderEffect snapshots uniforms on supported Android.
     public boolean setInteraction(float x, float y, float mx, float my, float p) {
         if (Math.abs(x-touchX) + Math.abs(y-touchY) + Math.abs(mx-motionX)
                 + Math.abs(my-motionY) + Math.abs(p-pressure) < .0001f) return false;
@@ -113,6 +135,29 @@ public class LiquidGlassEffect {
         float nodeOffsetX, float nodeOffsetY,
         int downsample
     ) {
+        if (unsupported) return;
+        try {
+            updateUniforms(width, height, bodyX, bodyY, radiusLeftTop, radiusRightTop, radiusRightBottom,
+                    radiusLeftBottom, thickness, intensity, index, foregroundColor, nodeOffsetX, nodeOffsetY, downsample);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            unsupported = true;
+            org.telegram.messenger.FileLog.e(error);
+        }
+    }
+
+    private void updateUniforms(
+        float width, float height,
+        float bodyX, float bodyY,
+        float radiusLeftTop, float radiusRightTop, float radiusRightBottom, float radiusLeftBottom,
+
+        float thickness,
+        float intensity,
+        float index,
+        int foregroundColor,
+
+        float nodeOffsetX, float nodeOffsetY,
+        int downsample
+    ) {
         if (radiusLeftTop + radiusLeftBottom > height) {
             float a = radiusLeftTop / (radiusLeftTop + radiusLeftBottom);
             radiusLeftTop = height * a;
@@ -143,13 +188,12 @@ public class LiquidGlassEffect {
             arrowChanged = false;
             if (arrowHeight > 0) {
                 if (arrowShader == null) {
-                    arrowShader = new RuntimeShader(AndroidUtilities.readRes(R.raw.liquid_glass_arrow_shader));
+                    arrowShader = new RuntimeShader(code(true));
                 }
                 shader = arrowShader;
             } else {
                 shader = plainShader;
             }
-            // JG: arrow and plain shaders have different uniforms; apply interaction only to the plain surface.
             if (shader == plainShader) {
                 shader.setFloatUniform("transition_strain", transition);
                 shader.setFloatUniform("touch_point", touchX, touchY);
@@ -185,7 +229,7 @@ public class LiquidGlassEffect {
             }
 
             // and the last one for a node off the grid of the screen, e.g. a view on its way
-            final int poolSize = downsample * downsample + 1;
+            final int poolSize = Math.min(16, downsample * downsample) + 1;
             if (effectPool == null || effectPool.length != poolSize) {
                 effectPool = new RenderEffect[poolSize];
                 effectPoolCenterX = new float[poolSize];
@@ -199,7 +243,7 @@ public class LiquidGlassEffect {
         final float centerY = (bodyY + height / 2 - nodeOffsetY) / downsample;
         final boolean onGrid = nodeOffsetX == (int) nodeOffsetX && nodeOffsetY == (int) nodeOffsetY;
         final int effectIndex = onGrid
-            ? Math.floorMod((int) -nodeOffsetY, downsample) * downsample + Math.floorMod((int) -nodeOffsetX, downsample)
+            ? (Math.floorMod((int) -nodeOffsetY, downsample) * downsample + Math.floorMod((int) -nodeOffsetX, downsample)) % (effectPool.length - 1)
             : effectPool.length - 1;
         RenderEffect phaseEffect = effectPool[effectIndex];
         if (phaseEffect == null || effectPoolCenterX[effectIndex] != centerX || effectPoolCenterY[effectIndex] != centerY) {

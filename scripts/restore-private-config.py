@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JG: restore build credentials from an encrypted GitHub secret, never from Git."""
+"""Restore build credentials from an encrypted GitHub secret, never from Git."""
 import base64
 import json
 import os
@@ -21,14 +21,12 @@ SIGNING_KEYS = {"RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD", "RELEASE_STORE_PASS
 
 
 def compatible_build_vars(contents):
-    """JG: adapt legacy private bundles to the upstream configuration API.
+    """Adapt legacy private bundles to the upstream configuration API.
 
     This is not an API identity or credential. Keep an explicit value intact;
     otherwise fail closed until the owner configures carrier verification.
     """
     source = contents.decode("utf-8")
-    # JG: Telegram 13.4 moved the server currency set into typed AppConfig.
-    # Apply this even when a bundle already declares SUPPORTS_FPNV.
     source = source.replace(
         "MessagesController.getInstance(UserConfig.selectedAccount).directPaymentsCurrency",
         "MessagesController.getInstance(UserConfig.selectedAccount).config.directPaymentsCurrency.get()",
@@ -38,8 +36,7 @@ def compatible_build_vars(contents):
     closing = source.rfind("}")
     if closing < 0:
         raise ValueError("Invalid BuildVars class layout")
-    return (source[:closing] + "    // JG: legacy private configuration has no carrier-login authorization.\n"
-            + "    public static boolean SUPPORTS_FPNV = false;\n" + source[closing:]).encode("utf-8")
+    return (source[:closing] + "    public static boolean SUPPORTS_FPNV = false;\n" + source[closing:]).encode("utf-8")
 
 
 def write_private(target, contents):
@@ -68,7 +65,6 @@ def restore():
     config = json.loads(raw)
     if set(config.get("files", {})) != ALLOWED or set(config.get("signing", {})) != SIGNING_KEYS:
         raise SystemExit("Unexpected private configuration layout; refusing to write files.")
-    # JG: validate the entire payload before making any writes.
     files = {name: base64.b64decode(data, validate=True) for name, data in config["files"].items()}
     build_vars_path = "TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java"
     files[build_vars_path] = compatible_build_vars(files[build_vars_path])

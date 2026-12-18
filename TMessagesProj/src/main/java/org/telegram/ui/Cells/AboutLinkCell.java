@@ -214,10 +214,8 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
         }
     }
 
-    // JG: opaque white fade masks form a coloured stripe on a transparent profile.
-    // Reserve space for More in the text clip, rather than painting over glyphs.
     public void setGlassBackground(org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory factory) {
-        if (jgGlass) return; // JG: recycled rows do not reinstall/re-measure the control.
+        if (jgGlass) return;
         jgGlass = true;
         bottomShadow.setVisibility(GONE);
         showMoreTextBackgroundView.setBackground(null);
@@ -297,7 +295,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
 
         float viewAlpha = showMoreTextBackgroundView.getAlpha();
         if (viewAlpha > 0) {
-            // JG: restore both the alpha layer and its translated parent canvas.
             final int save = canvas.save();
             canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255), Canvas.ALL_SAVE_FLAG);
             showMoreBackgroundDrawable.setAlpha((int) (alpha * 255));
@@ -307,7 +304,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
         }
         viewAlpha = bottomShadow.getAlpha();
         if (viewAlpha > 0 && (!jgGlass || !org.telegram.ui.jerkgram.JgAppearance.enabled())) {
-            // JG: restore both the alpha layer and its translated parent canvas.
             final int save = canvas.save();
             canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255), Canvas.ALL_SAVE_FLAG);
             canvas.translate(bottomShadow.getLeft(), bottomShadow.getTop());
@@ -322,7 +318,6 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
     private void drawText(Canvas canvas) {
         canvas.save();
         canvas.clipRect(dp(18 - 8), dp(8), getWidth() - dp(18), getHeight());
-        // JG: the collapsed description must not draw under its transparent More label.
         if (jgGlass && shouldExpand && expandT < 1f && showMoreTextBackgroundView.getWidth() > 0) {
             float right = showMoreTextBackgroundView.getRight();
             float left = right - showMoreTextBackgroundView.getWidth() * (1f - Math.max(0, expandT));

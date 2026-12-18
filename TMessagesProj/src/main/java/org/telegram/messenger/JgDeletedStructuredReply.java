@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
-// JG: retained non-file payloads use stock native cards and the existing durable NEW-ID reply link.
 public final class JgDeletedStructuredReply {
     private static final int[] preparing = new int[UserConfig.MAX_ACCOUNT_COUNT]; // UI only
 
@@ -136,7 +135,6 @@ public final class JgDeletedStructuredReply {
     }
     public interface Callback { void run(Plan plan, int error); }
 
-    // JG: exact current-account archive row; serialization, text formatting and parent lookup stay on its store queue.
     public static void prepare(int account, MessageObject source, Callback callback) {
         if (!isDeleted(account, source) || preparing[account] >= 2) { callback.run(null, R.string.JgDeletedReplyStructuredUnavailable); return; }
         preparing[account]++;
@@ -190,7 +188,6 @@ public final class JgDeletedStructuredReply {
             return;
         }
         if (m.rich_message != null) {
-            // JG: full native formatter, not its 1024-character preview; all article text remains in the quote.
             CharSequence[] value = {MessageObject.formatRichMessage(m.rich_message, false, false, Integer.MAX_VALUE)};
             ArrayList<TLRPC.MessageEntity> styled = MediaDataController.getInstance(p.account).getEntities(value, false);
             p.line(value[0].toString()); if (styled != null) p.entities.addAll(styled);
@@ -226,10 +223,8 @@ public final class JgDeletedStructuredReply {
             p.line(media.title); p.line(media.address); p.line(Double.toString(media.geo.lat) + ", " + Double.toString(media.geo._long));
             if (media instanceof TLRPC.TL_messageMediaVenue) p.location = media;
             else { TLRPC.TL_messageMediaGeo point = new TLRPC.TL_messageMediaGeo(); point.geo = media.geo; p.location = point; }
-            // JG: a retained live location is a fixed captured coordinate, not a new location subscription.
         }
     }
-    // JG: an older retained checklist may exceed today's native limits; its complete text still sends.
     private static boolean canCreateChecklist(int account, TLRPC.TodoList list) {
         MessagesController controller = MessagesController.getInstance(account);
         if (list.title == null || list.title.text == null || list.title.text.isEmpty()

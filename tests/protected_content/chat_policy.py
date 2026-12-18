@@ -85,7 +85,7 @@ profile = (j / 'ui/ProfileActivity.java').read_text()
 assert '() -> (currentEncryptedChat != null || isPeerNoForwards()) && !jgLocalContentAllowed' in profile
 assert 'enabled(currentAccount, getDialogId(), operation)' in profile
 viewer = (j / 'ui/PhotoViewer.java').read_text()
-capture = viewer.split('// JG: avatarsDialogId', 1)[1].split('windowLayoutParams.softInputMode', 1)[0]
+capture = viewer.split('long captureDialogId = messageObject', 1)[1].split('windowLayoutParams.softInputMode', 1)[0]
 assert 'object.dialogId' in capture and 'messageObject.currentAccount' in capture
 assert 'avatarsDialogId' not in capture
 print('PASS source wiring: secret profile permission and current media owner')

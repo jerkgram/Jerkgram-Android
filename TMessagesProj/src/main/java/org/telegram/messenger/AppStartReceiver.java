@@ -22,7 +22,6 @@ public class AppStartReceiver extends BroadcastReceiver {
                     SharedConfig.appLocked = true;
                     SharedConfig.saveConfig();
                 }
-                // JG: restore the existing account/network owners even if Android rejects startService.
                 ApplicationLoader.postInitApplication();
                 for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
                     if (UserConfig.getInstance(account).isClientActivated()) {

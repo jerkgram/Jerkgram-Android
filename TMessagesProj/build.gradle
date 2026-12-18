@@ -116,9 +116,7 @@ dependencies {
     api project(':TMessagesProj_Modules:jlatexmath')
     api project(':TMessagesProj_Modules:webrtc')
 
-    // JG: on-device translation; message text never leaves the device.
     implementation 'com.google.mlkit:translate:17.0.3'
-    // JG: offline file speech recognition; models are opt-in downloads.
     implementation 'com.alphacephei:vosk-android:0.3.75'
 
     implementation 'com.google.android.recaptcha:recaptcha:18.7.1'
@@ -156,12 +154,10 @@ android {
     }
 
     defaultConfig {
-        // JG: service credentials come from the encrypted build configuration.
         manifestPlaceholders += rootProject.ext.jgManifestKeys
         minSdkVersion 23
         targetSdkVersion 36
 
-        // JG: compile only the requested native architectures in cloud builds.
         ndk {
             abiFilters(*rootProject.ext.jgBuildAbis)
         }
@@ -273,7 +269,6 @@ def getProps(String propName) {
         return "";
     }
 }
-// JG: Firebase is optional for self-build; never invent service credentials.
 if (!rootProject.ext.jgSelfBuild || file('google-services.json').isFile()) {
     apply plugin: 'com.google.gms.google-services'
 }

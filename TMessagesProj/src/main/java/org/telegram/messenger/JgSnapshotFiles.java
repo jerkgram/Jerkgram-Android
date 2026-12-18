@@ -5,7 +5,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-// JG: same-size SQLite files can contain new transactions. Always copy and publish atomically.
 public final class JgSnapshotFiles {
     public static void copy(File source, File destination) throws IOException {
         File parent = destination.getParentFile();

@@ -1905,7 +1905,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                 allowSetAdmin &= !UserObject.isDeleted(user);
             }
 
-            boolean result = allowSetAdmin || (ChatObject.canBlockUsers(currentChat) && canEditAdmin) || peerId>0; // JG
+            boolean result = allowSetAdmin || (ChatObject.canBlockUsers(currentChat) && canEditAdmin) || peerId>0;
             if (resultOnly || !result) {
                 return result;
             }
@@ -1916,7 +1916,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
             ItemOptions.makeOptions(this, view)
                 .setScrimViewBackground(listView.getClipBackground(view))
                 .addIf(peerId>0, R.drawable.msg_block, getString(org.telegram.messenger.JgFiltering.actionLabel(currentAccount,"G|u"+peerId)),
-                    () -> org.telegram.messenger.JgFiltering.toggle(currentAccount,"G|u"+peerId)) // JG
+                    () -> org.telegram.messenger.JgFiltering.toggle(currentAccount,"G|u"+peerId))
                 .addIf(allowSetAdmin, R.drawable.msg_admins, editingAdmin ? getString(R.string.EditAdminRights) : getString(R.string.SetAsAdmin), () -> openRightsFor.run(0))
                 .addIf(canChangePermission, R.drawable.msg_permissions, getString("ChangePermissions", R.string.ChangePermissions), () -> {
                     if (participant instanceof TLRPC.TL_channelParticipantAdmin || participant instanceof TLRPC.TL_chatParticipantAdmin) {
@@ -1944,7 +1944,6 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         } else {
 
             ItemOptions options = ItemOptions.makeOptions(this, view);
-            // JG: local rules are available independently of moderation permissions.
             if(peerId>0)options.add(R.drawable.msg_block,
                 getString(org.telegram.messenger.JgFiltering.actionLabel(currentAccount,"G|u"+peerId)),
                 () -> org.telegram.messenger.JgFiltering.toggle(currentAccount,"G|u"+peerId));

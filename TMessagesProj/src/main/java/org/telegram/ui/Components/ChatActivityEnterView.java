@@ -979,7 +979,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     private boolean ignoreTextChange;
     private int innerTextChange;
     private MessageObject replyingMessageObject;
-    // JG: bounded async preparation belongs to this composer selection, never the chat renderer.
     private JgDeletedMediaReply.Plan jgMediaReplyPlan;
     private JgDeletedStructuredReply.Plan jgStructuredReplyPlan;
     private int jgMediaReplyTicket;
@@ -5094,7 +5093,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             String textFinal = SendMessagesHelper.getTrimmedString(messageEditText.getText().toString());
             final int limit = accountInstance.getMessagesController().getMaxMessageLength();
             if (textFinal.length() != 0) {
-                // JG: include the compatible quote in paid-send confirmation before dispatch.
                 count += JgDeletedStructuredReply.isDeleted(currentAccount, replyingMessageObject) && jgStructuredReplyPlan != null && jgStructuredReplyPlan.matches(currentAccount, replyingMessageObject)
                         ? jgStructuredReplyPlan.messageCount(textFinal)
                         : JgDeletedMediaReply.isDeletedMedia(currentAccount, replyingMessageObject) && jgMediaReplyPlan != null && jgMediaReplyPlan.matches(currentAccount, replyingMessageObject)
@@ -11352,7 +11350,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void setReplyingMessageObject(MessageObject messageObject, ChatActivity.ReplyQuote quote, MessageObject replyingTopMessage) {
-        // JG: cancellation/reselection cannot send a prepared original into a different reply.
         if (messageObject == null || replyingMessageObject == null || messageObject.currentAccount != replyingMessageObject.currentAccount
                 || messageObject.getId() != replyingMessageObject.getId() || messageObject.getDialogId() != replyingMessageObject.getDialogId()) {
             jgMediaReplyTicket++; jgPreparingMediaReply = false;
@@ -11771,7 +11768,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
-    // JG: preparation errors preserve both text and reply panel; only full staged originals enter dispatch.
     private void jgMediaReplyError(int resource) {
         if (parentFragment != null) BulletinFactory.of(parentFragment).createSimpleBulletin(R.raw.error, LocaleController.getString(resource)).show();
     }
@@ -11808,7 +11804,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 jgMediaReplyError(R.string.SlowmodeSendError); return true;
             }
         }
-        // JG: prepare complete structured data before native confirmation and composer cleanup.
         if (editingMessageObject == null && audioToSend == null && videoToSendMessageObject == null
                 && JgDeletedStructuredReply.isDeleted(currentAccount, replyingMessageObject)
                 && messageEditText != null && !TextUtils.isEmpty(AndroidUtilities.getTrimmedString(messageEditText.getText()))) {
@@ -12335,7 +12330,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public boolean processSendingText(CharSequence text, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
-        // JG: snapshot the whole answer before native chunking/clearing the reply panel.
         if ((JgDeletedReply.isDeletedQuote(currentAccount, replyingMessageObject) || JgDeletedMediaReply.isDeletedMedia(currentAccount, replyingMessageObject) || JgDeletedStructuredReply.isDeleted(currentAccount, replyingMessageObject))
                 && !TextUtils.isEmpty(AndroidUtilities.getTrimmedString(text))) {
             boolean mediaReply = JgDeletedMediaReply.isDeletedMedia(currentAccount, replyingMessageObject);

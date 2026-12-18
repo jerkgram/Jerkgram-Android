@@ -856,7 +856,7 @@ public class MessagesStorage extends BaseController {
     }
 
     public void cleanup(boolean isLogin) {
-        JgBotHistory.reset(currentAccount); // JG: rebuild this slot from its bot-owned archive after cleanup.
+        JgBotHistory.reset(currentAccount);
         storageQueue.postRunnable(() -> {
             cleanupInternal(true);
             openDatabase(1);
@@ -4505,7 +4505,6 @@ public class MessagesStorage extends BaseController {
         if (message == null) {
             return false;
         }
-        // JG: every native destructive media path offers the complete source to the private archive first.
         JgRetainedMedia.beforeExpiry(currentAccount, message);
         int type = 0;
         long id = 0;
@@ -4584,7 +4583,6 @@ public class MessagesStorage extends BaseController {
 
     public void deleteDialog(long did, int messagesOnly) {
         storageQueue.postRunnable(() -> {
-            // JG: a clear/logout while the archive is being saved invalidates its UI refresh.
             final long archiveOwner = getUserConfig().getClientUserId();
             final JgDeletedMessagesStore archiveStore = JgDeletedMessagesStore.getInstance(currentAccount);
             final long archiveGeneration = archiveStore.getMediaGeneration();
@@ -4605,7 +4603,6 @@ public class MessagesStorage extends BaseController {
                         return;
                     }
                 }
-                // JG: persist before destructive cache work, including secret-chat file unlink.
                 if (JgSettingsStore.deletedMessagesEnabled(currentAccount)
                         && !JgReceivedMessages.archiveDialog(this, currentAccount, did)) {
                     FileLog.e("JG dialog cleanup deferred: archive commit failed");
@@ -4698,8 +4695,6 @@ public class MessagesStorage extends BaseController {
                         state6.dispose();
                         state6 = null;
                         updateWidgets(did);
-                // JG: clearHistory removes visible rows before archive publication finishes.
-                // Refill from committed local records after cleanup, including an empty chat.
                 if (JgSettingsStore.deletedMessagesEnabled(currentAccount)) {
                     AndroidUtilities.runOnUIThread(() -> {
                         if (archiveOwner == getUserConfig().getClientUserId()
@@ -4805,8 +4800,6 @@ public class MessagesStorage extends BaseController {
                     long did = cursor.longValue(0);
                     int pinnedNum = cursor.intValue(1);
                     if (!DialogObject.isEncryptedDialog(did)) {
-                        // JG: a server dialog reset must not erase conversations absent
-                        // from the server (remote clear/kick). Explicit deletion is separate.
                         if (!JgSettingsStore.deletedMessagesEnabled(currentAccount)
                                 || DialogObject.isFolderDialogId(did) || new_dialogs_dict.get(did) != null) {
                             dids.add(did);
@@ -4840,7 +4833,6 @@ public class MessagesStorage extends BaseController {
                 database.executeFast("DELETE FROM chat_pinned_v2 WHERE uid IN " + ids).stepThis().dispose();
                 database.executeFast("DELETE FROM dialogs WHERE did IN " + ids).stepThis().dispose();
                 database.executeFast("DELETE FROM messages_v2 WHERE uid IN " + ids).stepThis().dispose();
-                // JG: preserve poll bindings of conversations excluded from this reset too.
                 database.executeFast("DELETE FROM polls_v2 WHERE uid IN " + ids).stepThis().dispose();
                 database.executeFast("DELETE FROM widget_state WHERE uid IN " + ids).stepThis().dispose();
                 database.executeFast("DELETE FROM widget_heights WHERE uid IN " + ids).stepThis().dispose();
@@ -9281,7 +9273,6 @@ public class MessagesStorage extends BaseController {
         final boolean scheduled = mode == ChatActivity.MODE_SCHEDULED;
         final boolean quickReplies = mode == ChatActivity.MODE_QUICK_REPLIES;
         final boolean welcomeMessages = mode == ChatActivity.MODE_WELCOME_MESSAGES;
-        // JG: bot history is a local archive, not a partial server-history cache.
         final boolean jgBotArchive = getUserConfig().getCurrentUser() != null
                 && getUserConfig().getCurrentUser().bot && mode == ChatActivity.MODE_DEFAULT && threadMessageId == 0;
         try {
@@ -11501,7 +11492,6 @@ public class MessagesStorage extends BaseController {
     }
 
     private void putUsersAndChatsInternal(List<TLRPC.User> users, List<TLRPC.Chat> chats, boolean withTransaction, long jgBotId) {
-        // JG: an archive serialization failure must not abort native peer persistence.
         try { JgBotHistory.peers(currentAccount, jgBotId, users, chats); } catch (Exception e) { FileLog.e(e); }
         try {
             if (withTransaction) {
@@ -11522,7 +11512,7 @@ public class MessagesStorage extends BaseController {
         if (users != null && users.isEmpty() && chats != null && chats.isEmpty()) {
             return;
         }
-        final long jgBotId = JgBotHistory.botId(currentAccount); // JG: capture login identity before enqueue.
+        final long jgBotId = JgBotHistory.botId(currentAccount);
         if (useQueue) {
             storageQueue.postRunnable(() -> putUsersAndChatsInternal(users, chats, withTransaction, jgBotId));
         } else {
@@ -12235,9 +12225,8 @@ public class MessagesStorage extends BaseController {
     }
 
     private void putMessagesInternal(ArrayList<TLRPC.Message> messages, boolean withTransaction, boolean doNotUpdateDialogDate, int downloadMask, boolean ifNoLastMessage, int mode, long threadMessageId, long jgBotId) {
-        // JG: persist originals before any cache/index changes.
         if (mode == 0) JgReceivedMessages.record(this, currentAccount, messages);
-        if (mode == 0) JgBotHistory.record(currentAccount, jgBotId, messages, "updates"); // JG: durable bot-owned journal.
+        if (mode == 0) JgBotHistory.record(currentAccount, jgBotId, messages, "updates");
         if (messages != null) {
             ArrayList<TL_ephemeral.EphemeralMessage> ephemeralMessages = null;
             for (TLRPC.Message message : messages) {
@@ -12956,7 +12945,6 @@ public class MessagesStorage extends BaseController {
                     if (message == null) {
                         continue;
                     }
-                    // JG: preserve the locally observed version before the native replacement.
                     if (mode == 0) JgEditHistory.capture(database, message);
                     fixUnsupportedMedia(message);
                     long topicId = MessageObject.getTopicId(currentAccount, message, getForumTypeFlags(message.dialog_id));
@@ -13738,7 +13726,7 @@ public class MessagesStorage extends BaseController {
         if (messages == null || messages.isEmpty()) {
             return;
         }
-        final long jgBotId = JgBotHistory.botId(currentAccount); // JG: preserve the producer identity.
+        final long jgBotId = JgBotHistory.botId(currentAccount);
         if (useQueue) {
             storageQueue.postRunnable(() -> putMessagesInternal(messages, withTransaction, doNotUpdateDialogDate, downloadMask, ifNoLastMessage, mode, threadMessageId, jgBotId));
         } else {
@@ -14819,15 +14807,12 @@ public class MessagesStorage extends BaseController {
         }
     }
 
-    // JG: TL_message_secret omits random_id; read its account/dialog-scoped native mapping.
     private long jgSecretRandomId(long did, int mid) throws Exception {
         SQLiteCursor cursor = database.queryFinalized("SELECT random_id FROM randoms_v2 WHERE uid=" + did + " AND mid=" + mid + " LIMIT 1");
         try { return cursor.next() ? cursor.longValue(0) : 0; }
         finally { cursor.dispose(); }
     }
 
-    // JG: remote secret flush clears local unread state without sending receipts or
-    // deleting the history, random-id reply mapping, attachments or dialog row.
     public void jgClearRetainedSecretUnread(long did) {
         if (!DialogObject.isEncryptedDialog(did)) return;
         storageQueue.postRunnable(() -> {
@@ -14838,7 +14823,6 @@ public class MessagesStorage extends BaseController {
         });
     }
 
-    // JG: storage queue owns the native rows; store queue copies bytes before FileLoader's barrier.
     public void jgArchiveSecretHistory(long did) {
         if (!DialogObject.isEncryptedDialog(did) || !JgSettingsStore.deletedMessagesEnabled(currentAccount)) return;
         storageQueue.postRunnable(() -> {
@@ -15020,7 +15004,6 @@ public class MessagesStorage extends BaseController {
                 LongSparseArray<ArrayList<Integer>> messagesByDialogs = new LongSparseArray<>();
                 String ids = TextUtils.join(",", messages);
                 ArrayList<File> filesToDelete = new ArrayList<>();
-                // JG: retain photos/rounds before their files are physically removed.
                 ArrayList<JgDeletedCapture.CapturedMessage> jgMediaBeforeCleanup = new ArrayList<>();
                 ArrayList<String> namesToDelete = new ArrayList<>();
                 ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();
@@ -15071,7 +15054,6 @@ public class MessagesStorage extends BaseController {
                                 deletedMessages.add(message);
                             }
                             data.reuse();
-                            // JG: secret TTL expiry also owns retained media, even when deletion display is off.
                             if (DialogObject.isEncryptedDialog(did)) {
                                 message.dialog_id = did;
                                 message.id = mid;
@@ -15079,9 +15061,6 @@ public class MessagesStorage extends BaseController {
                                 catch (Exception e) { FileLog.e("JG secret reply identity lookup failed", e); }
                                 JgRetainedMedia.beforeExpiry(currentAccount, message);
                             }
-                            // JG: DB already holds the complete native message; copy on store queue.
-                            // JG: also retain ordinary text before cold/local timer deletion;
-                            // this path must not depend on a media attachment being present.
                             if (JgSettingsStore.deletedMessagesEnabled(currentAccount)
                                     || !DialogObject.isEncryptedDialog(did) && deleteFiles
                                     && message.media != null
@@ -15216,7 +15195,6 @@ public class MessagesStorage extends BaseController {
 
                 deleteFromDownloadQueue(idsToDelete, true);
                 AndroidUtilities.runOnUIThread(() -> getFileLoader().cancelLoadFiles(namesToDelete));
-                // JG: ordering barrier, no UI blocking and no storage/FileLoader queue wait.
                 if (!jgMediaBeforeCleanup.isEmpty()) {
                     JgDeletedMessagesStore jgStore = JgDeletedMessagesStore.getInstance(currentAccount);
                     jgStore.getQueue().postRunnable(() -> {
@@ -15357,7 +15335,7 @@ public class MessagesStorage extends BaseController {
                         cursor = null;
                     }
                     database.executeFast(String.format(Locale.US, "DELETE FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, did)).stepThis().dispose();
-                    JgBotHistory.removed(currentAccount, did, messages, 0, false); // JG: prevent ordinary-message resurrection.
+                    JgBotHistory.removed(currentAccount, did, messages, 0, false);
                     database.executeFast(String.format(Locale.US, "DELETE FROM messages_topics WHERE mid IN(%s) AND uid = %d", ids, did)).stepThis().dispose();
                     database.executeFast(String.format(Locale.US, "DELETE FROM polls_v2 WHERE mid IN(%s) AND uid = %d", ids, did)).stepThis().dispose();
                     database.executeFast(String.format(Locale.US, "DELETE FROM widget_state WHERE mid IN(%s) AND uid = %d", ids, did)).stepThis().dispose();
@@ -15797,7 +15775,6 @@ public class MessagesStorage extends BaseController {
         return null;
     }
 
-    // JG: only deletion-time batches; no history read, UI I/O or cross-queue blocking.
     private void jgQueueMediaRetention(ArrayList<JgDeletedCapture.CapturedMessage> captured) {
         if (captured.isEmpty()) return;
         JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(currentAccount);
@@ -15814,11 +15791,9 @@ public class MessagesStorage extends BaseController {
             ArrayList<Long> dialogsIds = new ArrayList<>();
             LongSparseArray<Integer[]> dialogsToUpdate = new LongSparseArray<>();
 
-            // JG: cutoff deletion is a history event, independent of file cleanup.
             final boolean jgCaptureHistory = JgSettingsStore.deletedMessagesEnabled(currentAccount);
             if (jgCaptureHistory) JgReceivedMessages.archiveCutoff(this, currentAccount, -channelId, mid);
             ArrayList<File> filesToDelete = new ArrayList<>();
-            // JG: channel deletion by cutoff needs the same retention ordering as explicit IDs.
             ArrayList<JgDeletedCapture.CapturedMessage> jgMediaBeforeCleanup = new ArrayList<>();
             ArrayList<String> namesToDelete = new ArrayList<>();
             ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();
@@ -15880,14 +15855,12 @@ public class MessagesStorage extends BaseController {
 
             deleteFromDownloadQueue(idsToDelete, true);
             AndroidUtilities.runOnUIThread(() -> getFileLoader().cancelLoadFiles(namesToDelete));
-            // JG: final store-queue barrier includes all preceding bounded capture batches.
             jgQueueMediaRetention(jgMediaBeforeCleanup);
             JgDeletedMessagesStore jgCutoffStore = JgDeletedMessagesStore.getInstance(currentAccount);
             final long jgCutoffGeneration = jgCutoffStore.getMediaGeneration();
             final long jgCutoffOwner = getUserConfig().getClientUserId();
             jgCutoffStore.getQueue().postRunnable(() -> {
                 getFileLoader().deleteFiles(filesToDelete, 0);
-                // JG: refresh only after all queued text/media snapshots are committed.
                 if (jgCaptureHistory) AndroidUtilities.runOnUIThread(() -> {
                     if (jgCutoffOwner == getUserConfig().getClientUserId()
                             && jgCutoffGeneration == jgCutoffStore.getMediaGeneration()) {
@@ -16599,9 +16572,8 @@ public class MessagesStorage extends BaseController {
 
     // put messages in data base while load history
     public void putMessages(TLRPC.messages_Messages messages, long dialogId, int load_type, int max_id, boolean createDialog, int mode, long threadMessageId) {
-        final long jgBotId = JgBotHistory.botId(currentAccount); // JG
+        final long jgBotId = JgBotHistory.botId(currentAccount);
         storageQueue.postRunnable(() -> {
-            // JG: network history contributes to the same persistent journal.
             if (mode == 0) JgReceivedMessages.record(this, currentAccount, messages.messages);
             if (mode == 0) JgBotHistory.record(currentAccount, jgBotId, messages.messages, "available-messages");
             SQLitePreparedStatement state_messages = null;
@@ -16797,7 +16769,6 @@ public class MessagesStorage extends BaseController {
                             channelId = message.peer_id.channel_id;
                         }
 
-                        // JG: explicit edit replacement also covers channel/bot update batches.
                         if (load_type == -2) JgEditHistory.capture(database, message);
                         if (load_type == -2) {
                             cursor = database.queryFinalized(String.format(Locale.US, "SELECT mid, data, ttl, mention, read_state, send_state, custom_params FROM messages_v2 WHERE mid = %d AND uid = %d", message.id, MessageObject.getDialogId(message)));

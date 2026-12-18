@@ -8,24 +8,83 @@ import org.telegram.ui.ActionBar.*;
 import org.telegram.ui.Components.*;
 import java.util.ArrayList;
 
-// JG: paged local archive; external local-file viewing never invokes story read RPCs.
-public class JgStorySettingsFragment extends BaseFragment {
+public class JgStorySettingsFragment extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private UniversalRecyclerView list;
     private final ArrayList<JgStoryArchive.Entry> rows=new ArrayList<>();
     private int offset;
-    private boolean visible;
-    private final Runnable refresh = new Runnable(){public void run(){if(!visible)return;reload();AndroidUtilities.runOnUIThread(this,2000);}};
-    @Override public void onResume(){super.onResume();visible=true;AndroidUtilities.cancelRunOnUIThread(refresh);refresh.run();}
-    @Override public void onPause(){visible=false;AndroidUtilities.cancelRunOnUIThread(refresh);super.onPause();}
+    private boolean visible, loading, dirty, progressPending;
+    private int generation;
+    private final java.util.HashSet<String> downloads = new java.util.HashSet<>();
+    private final Runnable progress = () -> {
+        progressPending = false;
+        if (visible && list != null) list.adapter.update(false);
+    };
+
+    @Override public void onResume() {
+        super.onResume();
+        if (visible) return;
+        visible = true;
+        getNotificationCenter().addObserver(this, NotificationCenter.jgStoryArchiveChanged);
+        getNotificationCenter().addObserver(this, NotificationCenter.fileLoadProgressChanged);
+        reload();
+    }
+
+    @Override public void onPause() {
+        stopObserving();
+        super.onPause();
+    }
+
+    @Override public void onFragmentDestroy() {
+        stopObserving();
+        rows.clear();
+        super.onFragmentDestroy();
+    }
+
+    private void stopObserving() {
+        if (!visible) return;
+        visible = loading = dirty = progressPending = false;
+        generation++;
+        AndroidUtilities.cancelRunOnUIThread(progress);
+        getNotificationCenter().removeObserver(this, NotificationCenter.jgStoryArchiveChanged);
+        getNotificationCenter().removeObserver(this, NotificationCenter.fileLoadProgressChanged);
+    }
+
+    @Override public void didReceivedNotification(int id, int account, Object... args) {
+        if (!visible || account != currentAccount) return;
+        if (id == NotificationCenter.jgStoryArchiveChanged) reload();
+        if (id == NotificationCenter.fileLoadProgressChanged && !progressPending
+                && args.length > 0 && downloads.contains(args[0])) {
+            progressPending = true;
+            AndroidUtilities.runOnUIThread(progress, 250);
+        }
+    }
 
     @Override public View createView(Context context){
         actionBar.setTitle(LocaleController.getString(R.string.Jg_SectionMediaStories));actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick(){@Override public void onItemClick(int id){if(id==-1)finishFragment();}});
         FrameLayout root=new FrameLayout(context);list=new UniversalRecyclerView(this,this::fill,this::click,null);
-        root.addView(list,LayoutHelper.createFrame(-1,-1));JgGlass.install(this,root,list);fragmentView=root;reload();return root;
+        root.addView(list,LayoutHelper.createFrame(-1,-1));JgGlass.install(this,root,list);fragmentView=root;return root;
     }
-    private void reload(){JgStoryArchive.list(currentAccount,offset,result->{if(isFinished)return;rows.clear();rows.addAll(result);if(list!=null)list.adapter.update(true);});}
+    private void reload() {
+        if (!visible) return;
+        if (loading) { dirty = true; return; }
+        loading = true;
+        int page = offset, token = generation;
+        java.lang.ref.WeakReference<JgStorySettingsFragment> owner = new java.lang.ref.WeakReference<>(this);
+        JgStoryArchive.list(currentAccount, page, result -> {
+            JgStorySettingsFragment screen = owner.get();
+            if (screen == null || !screen.visible || screen.generation != token) return;
+            screen.loading = false;
+            if (page == screen.offset) {
+                screen.rows.clear();
+                screen.rows.addAll(result);
+                if (screen.list != null) screen.list.adapter.update(true);
+            }
+            if (screen.dirty) { screen.dirty = false; screen.reload(); }
+        });
+    }
     private void fill(ArrayList<UItem> items,UniversalAdapter adapter){
+        downloads.clear();
         if(!JgGhostMode.isBotSession(currentAccount))items.add(UItem.asSwitch(1,LocaleController.getString(R.string.JgStoryHidden)).setChecked(JgStoryPrivacy.hidden(currentAccount)));
         items.add(UItem.asSwitch(2,LocaleController.getString(R.string.JgStoryAuto)).setChecked(JgSettingsStore.account(currentAccount).getBoolean(JgStoryArchive.AUTO,false)));
         items.add(UItem.asShadow(LocaleController.getString(R.string.JgStoryPrivacyInfo)));
@@ -36,10 +95,12 @@ public class JgStorySettingsFragment extends BaseFragment {
             String name=MessagesController.getInstance(currentAccount).getFullName(e.peer);
             if(name==null||name.isEmpty())name=Long.toString(e.peer);
             String progress="";
-            if(e.state==0||e.state==2){
+            if((e.state==0||e.state==2) && e.story.media != null){
                 org.telegram.tgnet.TLObject media=e.story.media.document;
                 if(media==null&&e.story.media.photo!=null)media=FileLoader.getClosestPhotoSizeWithSize(e.story.media.photo.sizes,Integer.MAX_VALUE);
-                Float value=media==null?null:ImageLoader.getInstance().getFileProgress(FileLoader.getAttachFileName(media));
+                String filename = media == null ? null : FileLoader.getAttachFileName(media);
+                if (filename != null) downloads.add(filename);
+                Float value = filename == null ? null : ImageLoader.getInstance().getFileProgress(filename);
                 if(value!=null)progress=" · "+Math.round(value*100)+"%";
             }
             items.add(UItem.asSettingsCell(100+i,R.drawable.msg_media,name+" · "+LocaleController.formatDateChat(e.story.date)+" · "+LocaleController.getString(e.state==1?R.string.JgStoryReady:e.state==2?R.string.JgStoryFailed:e.state==3?R.string.Cancel:R.string.JgStoryQueued)+" · "+AndroidUtilities.formatFileSize(e.bytes)+progress));
@@ -66,8 +127,7 @@ public class JgStorySettingsFragment extends BaseFragment {
             if(which==0)JgStoryArchive.openLocal(currentAccount,e,getParentActivity());
             if(which==1)JgStoryArchive.capture(currentAccount,e.peer,e.story,true);
             if(which==2)JgStoryArchive.cancel(currentAccount,e,false);
-            if(which==3)showDialog(new AlertDialog.Builder(getParentActivity()).setMessage(LocaleController.getString(R.string.JgStoryDeleteConfirm)).setPositiveButton(LocaleController.getString(R.string.Delete),(d,w)->{JgStoryArchive.cancel(currentAccount,e,true);reload();}).setNegativeButton(LocaleController.getString(R.string.Cancel),null).create());
-            if(which!=3)reload();
+            if(which==3)showDialog(new AlertDialog.Builder(getParentActivity()).setMessage(LocaleController.getString(R.string.JgStoryDeleteConfirm)).setPositiveButton(LocaleController.getString(R.string.Delete),(d,w)->{JgStoryArchive.cancel(currentAccount,e,true);}).setNegativeButton(LocaleController.getString(R.string.Cancel),null).create());
         });showDialog(b.create());
     }
 }

@@ -490,7 +490,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     public static class MediaPage extends FrameLayout {
-        private boolean jgProfilePage; // JG: page owner, independent of fullscreen progress.
+        private boolean jgProfilePage;
         public long lastCheckScrollTime;
         public boolean fastScrollEnabled;
         public ObjectAnimator fastScrollAnimator;
@@ -3702,7 +3702,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return 0;
     }
 
-    // JG: use the same account policy for availability and click handling.
     private boolean jgProtectedForwardEnabled() {
         return org.telegram.messenger.JgProtectedContent.enabled(profileActivity.getCurrentAccount(),dialog_id,
                 org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_FORWARD);
@@ -5861,8 +5860,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             actionModeAnimation.cancel();
         }
         if (show) {
-            // JG: a translucent selection bar cannot mask the tabs beneath it.
-            // Hide the underlying controls for the entire transition, not just at its end.
             if (viewType == VIEW_TYPE_PROFILE_ACTIVITY) {
                 scrollSlidingTextTabStrip.setVisibility(INVISIBLE);
                 if (searchTagsList != null) searchTagsList.setVisibility(INVISIBLE);
@@ -7244,7 +7241,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             }
             updateProgressViewLayout(mediaPages[a]);
             if (sections) {
-                // JG: tab changes recreate native sections; keep the profile material here too.
                 BlurredBackgroundDrawableViewFactory glass = viewType == VIEW_TYPE_PROFILE_ACTIVITY
                         ? profileActivity.getJgGlassFactory() : null;
                 if (glass != null) {
@@ -11447,7 +11443,6 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         protected void drawBackground(Canvas canvas) {}
     }
 
-    // JG: profile media panes inherit the shared backdrop; full-screen media keeps stock surfaces.
     private boolean usesJgProfileGlass() {
         return viewType == VIEW_TYPE_PROFILE_ACTIVITY && org.telegram.ui.jerkgram.JgAppearance.enabled();
     }
@@ -13234,7 +13229,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             invalidate();
             for (MediaPage page : mediaPages) {
                 if (page != null) {
-                    updatePageBackground(page); // JG: restore stock fills when glass is turned off.
+                    updatePageBackground(page);
                     page.invalidate();
                 }
             }

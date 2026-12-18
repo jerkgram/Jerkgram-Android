@@ -20,8 +20,6 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** JG: bounded on-device ML Kit worker. Only language models use the network.
- * Private, account/user-owned translation cache; no message text in logs. */
 public final class JgLocalTranslator {
     private static final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(64), runnable -> new Thread(runnable, "jg_local_translate"));
@@ -51,7 +49,12 @@ public final class JgLocalTranslator {
             taskKey = account + ":" + user + ":" + epoch + ":" + key;
             ArrayList<Utilities.Callback<TLRPC.TL_textWithEntities>> callbacks = pending.get(taskKey);
             if (callbacks != null) {
-                if (callbacks.size() < 64) callbacks.add(callback); else callback.run(null);
+                if (callbacks.size() < 64) callbacks.add(callback);
+                else AndroidUtilities.runOnUIThread(() -> callback.run(null));
+                return;
+            }
+            if (pending.size() >= 65) {
+                AndroidUtilities.runOnUIThread(() -> callback.run(null));
                 return;
             }
             callbacks = new ArrayList<>(); callbacks.add(callback); pending.put(taskKey, callbacks);
@@ -84,8 +87,15 @@ public final class JgLocalTranslator {
                     // Never log source, result or the SDK exception (it may include source text).
                     if (!(e instanceof java.util.concurrent.CancellationException))
                         FileLog.e("JG local translation unavailable: " + e.getClass().getSimpleName());
-                } finally { if (db != null) db.close(); }
-                finish(taskKey, account, user, epoch, result);
+                } finally {
+                    try {
+                        if (db != null) db.close();
+                    } catch (RuntimeException error) {
+                        FileLog.e("JG translation cache close failed");
+                    } finally {
+                        finish(taskKey, account, user, epoch, result);
+                    }
+                }
             });
         } catch (java.util.concurrent.RejectedExecutionException e) { finish(taskKey, account, user, epoch, null); }
     }
@@ -153,7 +163,6 @@ public final class JgLocalTranslator {
         } finally { translator.close(); }
     }
 
-    // JG: release model/client resources promptly when settings, account or cache generation changes.
     private static <T> T await(com.google.android.gms.tasks.Task<T> task, int seconds, java.util.function.BooleanSupplier active) throws Exception {
         long deadline = android.os.SystemClock.elapsedRealtime() + seconds * 1000L;
         task.addOnCompleteListener(Runnable::run, ignored -> {

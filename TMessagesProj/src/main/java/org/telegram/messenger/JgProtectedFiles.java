@@ -9,7 +9,6 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import org.telegram.messenger.secretmedia.EncryptedFileInputStream;
 
-// JG: background-only streaming original copy; publish only a verified, synced complete file.
 final class JgProtectedFiles {
     static void copy(File source, File target, long expected) throws Exception {
         long length = source.length();

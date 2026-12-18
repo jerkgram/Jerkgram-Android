@@ -284,7 +284,7 @@ public class ReactionsLayoutInBubble {
                         } else if (reactionCount.count <= 3 && totalCount <= 3) {
                             for (int j = 0; j < messageObject.messageOwner.reactions.recent_reactions.size(); j++) {
                                 TLRPC.MessagePeerReaction recent = messageObject.messageOwner.reactions.recent_reactions.get(j);
-                                if(org.telegram.messenger.JgFiltering.reactionHidden(currentAccount,messageObject.getDialogId(),recent.peer_id))continue; // JG
+                                if(org.telegram.messenger.JgFiltering.reactionHidden(currentAccount,messageObject.getDialogId(),recent.peer_id))continue;
                                 VisibleReaction visibleReactionPeer = VisibleReaction.fromTL(recent.reaction);
                                 VisibleReaction visibleReactionCount = VisibleReaction.fromTL(reactionCount.reaction);
                                 TLObject object = MessagesController.getInstance(currentAccount).getUserOrChat(MessageObject.getPeerId(recent.peer_id));
@@ -328,7 +328,7 @@ public class ReactionsLayoutInBubble {
                     reactionButtons.get(i).reactionCount.lastDrawnPosition = pointer++;
                 }
             }
-            hasUnreadReactions = org.telegram.messenger.JgFiltering.visibleUnreadReaction(messageObject)!=null; // JG
+            hasUnreadReactions = org.telegram.messenger.JgFiltering.visibleUnreadReaction(messageObject)!=null;
         }
         for (int i = 0; i < oldButtons.size(); i++) {
             oldButtons.get(i).detach();

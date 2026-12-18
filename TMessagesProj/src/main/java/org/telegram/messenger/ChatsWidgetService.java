@@ -186,7 +186,7 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
             FileLog.e(e);
         }
 
-        MessageObject original=messageObjects.get(id); // JG: only an actual visible predecessor may supply the widget preview.
+        MessageObject original=messageObjects.get(id);
         boolean jgHidden=JgFiltering.hidden(original);
         MessageObject message = JgFilteredMentions.preview(accountInstance.getCurrentAccount(),id,original);
         TLRPC.Dialog dialog = dialogs.get(id);
@@ -337,7 +337,7 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
             }
             rv.setTextViewText(R.id.shortcut_widget_item_message, "");
         }
-        int jgUnread=dialog==null?0:JgFiltering.unread(accountInstance.getCurrentAccount(),dialog.id,0,dialog.unread_count); // JG
+        int jgUnread=dialog==null?0:JgFiltering.unread(accountInstance.getCurrentAccount(),dialog.id,0,dialog.unread_count);
         if (jgUnread > 0) {
             rv.setTextViewText(R.id.shortcut_widget_item_badge, String.format("%d", jgUnread));
             rv.setViewVisibility(R.id.shortcut_widget_item_badge, View.VISIBLE);
@@ -397,7 +397,7 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
         accountInstance.getMessagesController().putUsers(users, true);
         accountInstance.getMessagesController().putChats(chats, true);
         int jgAccount=accountInstance.getCurrentAccount();
-        JgFiltering.load(jgAccount); // JG: do not expose cold widgets before policy hydration.
+        JgFiltering.load(jgAccount);
         dids.removeIf(did -> !JgFiltering.ready(jgAccount) || JgFiltering.chatHidden(jgAccount,did));
         messageObjects.clear();
         for (int a = 0, N = messages.size(); a < N; a++) {

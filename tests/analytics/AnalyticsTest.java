@@ -24,7 +24,6 @@ public final class AnalyticsTest {
         q = new AnalyticsQueue(dir.toFile()); check(q.consent); check(q.installationId().equals(id)); check(q.batch().get(0).id.equals(event));
         q.enqueue(AnalyticsQueue.Name.install_registered, 1); check(q.size() == 2);
         q.consent(false); q.consent(true); q.enqueue(AnalyticsQueue.Name.install_registered, 2); check(q.size() == 0);
-        // JG: an untouched v2 journal inherits the default without replacing installation identity.
         Path defaultDir = Files.createTempDirectory("analytics-default");
         AnalyticsQueue untouched = new AnalyticsQueue(defaultDir.toFile(), false);
         String existingId = untouched.installationId();

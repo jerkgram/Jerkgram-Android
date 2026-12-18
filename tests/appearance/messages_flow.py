@@ -101,7 +101,7 @@ public static void main(String[] args){JgGlassEffect material=new JgGlassEffect(
 for(boolean dark:new boolean[]{false,true})for(boolean selected:new boolean[]{false,true})for(int panel:new int[]{26,77,255})for(int backdrop:new int[]{Color.BLACK,Color.WHITE,0xff806030}){
 JgAppearance.panel=panel;nativeFill.setColor(dark?0xff303948:0xffd4e8cc);
 Canvas normal=new Canvas(backdrop,70),ghost=new Canvas(backdrop,70);material.draw(normal,path,bounds,nativeFill,dark,false,selected,null);material.draw(ghost,path,bounds,nativeFill,dark,true,selected,null);
-check(light(ghost.color)<light(normal.color)); if(dark&&backdrop==Color.BLACK)check(light(normal.color)>90);check(normal.fills==2&&ghost.fills==(dark?2:3)&&normal.strokes==1&&ghost.strokes==1);
+check(light(ghost.color)<light(normal.color)); if(dark&&backdrop==Color.BLACK)check(light(normal.color)>90);check(normal.fills==(dark?1:2)&&ghost.fills==(dark?1:3)&&normal.strokes==1&&ghost.strokes==1);
 check(nativeFill.getAlpha()==255&&nativeFill.getShader()==null);
 }
 JgAppearance.panel=77;nativeFill.setColor(0xff526272);material.draw(new Canvas(Color.BLACK,10),path,bounds,nativeFill,true,false,false,null);

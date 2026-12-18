@@ -337,7 +337,6 @@ public class FileUploadOperation {
                     uploadChunkSize = chunkSize;
                 }
                 maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
-                // JG: opt-in bounded upload window; keep native parts, DCs and subscription gates.
                 if (!slowNetwork && totalFileSize >= 1024 * 1024
                         && JgSettingsStore.account(currentAccount).getBoolean(JgLocalPremium.UPLOAD, false)) {
                     maxRequestsCount = Math.max(maxRequestsCount,

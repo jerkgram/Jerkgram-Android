@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# JG: install the same Android toolchain used by the local working build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
@@ -18,13 +17,11 @@ if ! command -v sdkmanager >/dev/null 2>&1; then
     mkdir -p "$ANDROID_HOME/cmdline-tools"
     mv "$tools_tmp/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 fi
-# JG: SDK licensing stays in the isolated build environment.
 sdkmanager --sdk_root="$ANDROID_HOME" --licenses <<< $'y\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny\ny' >/dev/null
 sdkmanager --sdk_root="$ANDROID_HOME" \
     'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' \
     'ndk;27.2.12479018' 'ndk;28.2.13676358' 'cmake;3.22.1'
 printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
-# JG: SDK-only setup lets independent builders configure their own API identity.
 if [[ "${1:-}" != "--sdk-only" ]]; then
     python3 scripts/restore-private-config.py
 fi

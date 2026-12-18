@@ -12,14 +12,35 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.messenger.JgPerformance;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
 
 import java.util.ArrayList;
 
-// JG: global material controls and independent account-bound video-avatar playback.
 public final class JgAppearanceSettingsFragment extends BaseFragment {
-    private static final int ANIMATION = 1, GLASS = 2;
+    private static final int ANIMATION = 1, GLASS = 2, QUALITY = 3;
+
+    private static String[] modes() {
+        return new String[]{getString(R.string.Jg_ModeAuto), getString(R.string.Jg_ModeHigh),
+                getString(R.string.Jg_ModeBalanced), getString(R.string.Jg_ModeLow), getString(R.string.Jg_ModeEmergency)};
+    }
+
+    static UItem qualityRow(int id) {
+        return UItem.asButton(id, getString(R.string.Jg_RenderQuality), modes()[JgPerformance.selection()]);
+    }
+
+    static void showQuality(BaseFragment owner, Runnable update) {
+        if (owner.getParentActivity() == null) return;
+        owner.showDialog(new AlertDialog.Builder(owner.getParentActivity(), owner.getResourceProvider())
+                .setTitle(getString(R.string.Jg_RenderQuality))
+                .setItems(modes(), (dialog, index) -> {
+                    JgPerformance.select(index);
+                    if (owner.getFragmentView() != null) update.run();
+                }).create());
+    }
+
     private static final int[] LEVELS = {0, 25, 50, 70, 85, 90};
     private UniversalRecyclerView list;
 
@@ -39,6 +60,7 @@ public final class JgAppearanceSettingsFragment extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.Jg_SectionAppearance)));
+        items.add(qualityRow(QUALITY));
         items.add(UItem.asSwitch(GLASS, getString(R.string.Jg_GlassInterface)).setChecked(JgAppearance.enabled()));
         items.add(UItem.asShadow(getString(R.string.Jg_GlassInterfaceAbout)));
         if (JgAppearance.enabled()) {
@@ -58,6 +80,10 @@ public final class JgAppearanceSettingsFragment extends BaseFragment {
     }
 
     private void onItemClick(UItem item, View view, int position, float x, float y) {
+        if (item.id == QUALITY) {
+            showQuality(this, () -> list.adapter.update(true));
+            return;
+        }
         if (item.id == GLASS) {
             JgAppearance.setEnabled(!JgAppearance.enabled());
             list.adapter.update(true);

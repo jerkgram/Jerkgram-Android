@@ -27,7 +27,6 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
-    // JG: EXPERIMENT (not production) — effective applicationId for Jerkgram Firebase test
     defaultConfig.applicationId = rootProject.ext.jgSelfBuild ? "com.jerkgram.android.selfbuild" : "com.jerkgram.android"
 
 
@@ -48,7 +47,6 @@ android {
     }
 
     signingConfigs {
-        // JG: AGP's normal local debug keystore is used only for explicit self-builds.
         if (!rootProject.ext.jgSelfBuild) {
             debug {
                 storeFile file("../TMessagesProj/config/release.keystore")
@@ -77,7 +75,6 @@ android {
             debuggable true
             jniDebuggable true
             signingConfig signingConfigs.debug
-            // JG: EXPERIMENT — .web suffix temporarily removed so afatDebug == com.jerkgram.android
             minifyEnabled false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
@@ -109,7 +106,6 @@ android {
     productFlavors {
         afat {
             ndk {
-                // JG: match the library ABI selection; ordinary builds stay universal.
                 abiFilters(*rootProject.ext.jgBuildAbis)
             }
             sourceSets.standalone {
@@ -121,7 +117,6 @@ android {
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
     defaultConfig {
-        // JG: service credentials come from the encrypted build configuration.
         manifestPlaceholders += rootProject.ext.jgManifestKeys
         minSdkVersion 23
         targetSdkVersion 36
@@ -156,7 +151,6 @@ telegramApp {
     apkName = "app.apk"
 }
 
-// JG: fail before compiling if the private bundle cannot sign an in-place update.
 def apkSigning = android.signingConfigs.debug
 def pinnedCertificate = rootProject.file('.github/signing-certificate.sha256')
 tasks.register('verifyJerkgramApkSigning') {
@@ -184,7 +178,6 @@ tasks.register('verifyJerkgramApkSigning') {
     }
 }
 
-// JG: Firebase is optional for self-build; never invent service credentials.
 if (!rootProject.ext.jgSelfBuild || file('google-services.json').isFile()) {
     apply plugin: 'com.google.gms.google-services'
 }

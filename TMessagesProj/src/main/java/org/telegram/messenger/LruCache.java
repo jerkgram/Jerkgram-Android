@@ -124,6 +124,10 @@ public class LruCache<T> {
      * @param maxSize the maximum size of the cache before returning. May be -1
      *     to evict even 0-sized elements.
      */
+    final void trimInactive() {
+        trimToSize(maxSize / 2, null);
+    }
+
     private void trimToSize(int maxSize, String justAdded) {
         synchronized (this) {
             Iterator<HashMap.Entry<String, T>> iterator = map.entrySet().iterator();

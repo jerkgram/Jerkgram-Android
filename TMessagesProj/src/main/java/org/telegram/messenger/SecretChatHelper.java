@@ -77,7 +77,6 @@ public class SecretChatHelper extends BaseController {
     private SparseArray<SparseIntArray> requestedHoles = new SparseArray<>();
     private SparseArray<TLRPC.EncryptedChat> acceptingChats = new SparseArray<>();
     public ArrayList<TLRPC.Update> delayedEncryptedChatUpdates = new ArrayList<>();
-    // JG: random IDs belong to an encrypted dialog, never to the whole account.
     private final android.util.LongSparseArray<ArrayList<Long>> pendingEncMessagesToDelete = new android.util.LongSparseArray<>();
     private boolean startingSecretChat = false;
 
@@ -162,7 +161,6 @@ public class SecretChatHelper extends BaseController {
     }
 
     public void sendMessagesReadMessage(TLRPC.EncryptedChat encryptedChat, ArrayList<Long> random_ids, TLRPC.Message resendMessage) {
-        // JG: suppress before allocating a service sequence number; never break retransmitted packets.
         if (resendMessage == null && JgGhostMode.readGhost(currentAccount)) return;
         if (!(encryptedChat instanceof TLRPC.TL_encryptedChat)) {
             return;
@@ -249,8 +247,6 @@ public class SecretChatHelper extends BaseController {
             });
         }
         if (newChat instanceof TLRPC.TL_encryptedChatDiscarded && newChat.history_deleted) {
-            // JG: remote revocation must not erase our local conversation. Explicit local
-            // deletion still goes through MessagesController.deleteDialog normally.
             if (JgSettingsStore.deletedMessagesEnabled(currentAccount)) {
                 getMessagesStorage().jgArchiveSecretHistory(dialog_id);
             } else {
@@ -1146,9 +1142,7 @@ public class SecretChatHelper extends BaseController {
                     return newMessage;
                 } else if (serviceMessage.action instanceof TLRPC.TL_decryptedMessageActionFlushHistory) {
                     long did = DialogObject.makeEncryptedDialogId(chat.id);
-                    getMessagesStorage().jgArchiveSecretHistory(did); // JG: before remote flush, not local clear.
-                    // JG: keep native rows and dialog identity as well as the archive. Removing
-                    // them here made the retained conversation disappear on the next launch.
+                    getMessagesStorage().jgArchiveSecretHistory(did);
                     final boolean retainHistory = JgSettingsStore.deletedMessagesEnabled(currentAccount);
                     AndroidUtilities.runOnUIThread(() -> {
                         TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(did);
@@ -1169,7 +1163,6 @@ public class SecretChatHelper extends BaseController {
                         }
                         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                         if (!retainHistory) getNotificationCenter().postNotificationName(NotificationCenter.removeAllMessagesFromDialog, did, false, null);
-                        // JG: wait for native deletion and queued copies, then refill the visible local archive.
                         getMessagesStorage().getStorageQueue().postRunnable(() -> {
                             JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(currentAccount);
                             store.getQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() ->

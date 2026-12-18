@@ -434,7 +434,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     };
     private Paint actionBarBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    // JG: profile cards/header share a peer-avatar source; the toolbar uses live list content.
     private org.telegram.ui.jerkgram.JgProfileBackdrop jgProfileBackdrop;
     private BlurredBackgroundDrawableViewFactory jgProfileGlassFactory;
     private BlurredBackgroundDrawable jgProfileHeaderGlass, jgProfileToolbarGlass, jgSharedMediaGlass;
@@ -583,7 +582,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ImageLocation uploadingImageLocation;
 
     private final static int add_contact = 1;
-    private static final int jg_export_chat = 9147; // JG: same export from peer and chat menus.
+    private static final int jg_export_chat = 9147;
     private final static int block_contact = 2;
     private final static int share_contact = 3;
     private final static int edit_contact = 4;
@@ -674,11 +673,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int infoHeaderRowEmpty;
     private int infoEndRowEmpty;
     private int phoneRow;
-    // JG: Jerkgram profile technical info rows (user profiles)
     private int jgUserIdRow;
     private int jgDcRow;
     private int jgAvatarDcRow;
-    // JG: Jerkgram profile technical info rows (basic groups, supergroups, channels)
     private int jgChatIdRow;
     private int noteRow;
     private int locationRow;
@@ -1405,8 +1402,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 paint.setColor(currentColor);
                 updateBackgroundPaint();
                 final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * hasColorAnimated.set(hasColorById);
-                // JG: the backdrop is already behind this header. Painting the same
-                // material again darkens it into a separate horizontal band.
                 if ((jgProfileHeaderGlass == null || !org.telegram.ui.jerkgram.JgAppearance.enabled() || isPulledDown) && progressToGradient < 1) {
                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, paint);
                 }
@@ -2104,7 +2099,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public boolean onFragmentCreate() {
-        NotificationCenter.getGlobalInstance().addObserver(this,NotificationCenter.jgFilteringChanged); // JG
+        NotificationCenter.getGlobalInstance().addObserver(this,NotificationCenter.jgFilteringChanged);
         userId = arguments.getLong("user_id", 0);
         chatId = arguments.getLong("chat_id", 0);
         topicId = arguments.getLong("topic_id", 0);
@@ -2262,7 +2257,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         getNotificationCenter().addWeakObserver(this, NotificationCenter.profileMusicUpdated);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.updatedChatRanks);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
-        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.jgProtectedChatChanged); // JG
+        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.jgProtectedChatChanged);
         updateRowsIds();
         if (listAdapter != null) {
             listAdapter.notifyDataSetChanged();
@@ -2381,7 +2376,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
-        NotificationCenter.getGlobalInstance().removeObserver(this,NotificationCenter.jgFilteringChanged); // JG
+        NotificationCenter.getGlobalInstance().removeObserver(this,NotificationCenter.jgFilteringChanged);
         super.onFragmentDestroy();
         if (sharedMediaLayout != null) {
             sharedMediaLayout.onDestroy();
@@ -2413,7 +2408,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         getNotificationCenter().removeObserver(this, NotificationCenter.profileMusicUpdated);
         getNotificationCenter().removeObserver(this, NotificationCenter.updatedChatRanks);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.jgProtectedChatChanged); // JG
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.jgProtectedChatChanged);
         if (avatarsViewPager != null) {
             avatarsViewPager.onDestroy();
         }
@@ -2589,18 +2584,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     finishFragment();
                 } else if (id == jg_export_chat) {
-                    // JG: the profile has its own menu; it does not dispatch through ChatActivity.
                     TLRPC.User exportUser = userId != 0 ? getMessagesController().getUser(userId) : null;
                     String title = exportUser != null ? UserObject.getUserName(exportUser)
                             : currentChat != null ? currentChat.title : Long.toString(getDialogId());
                     long migrated = chatInfo != null && chatInfo.migrated_from_chat_id != 0 ? -chatInfo.migrated_from_chat_id : 0;
                     org.telegram.messenger.export.ChatExportUi.show(ProfileActivity.this, getDialogId(), migrated,
                             title, DialogObject.isEncryptedDialog(getDialogId()));
-                } else if (id == 9920) { // JG: local filtering, never Telegram block/delete.
+                } else if (id == 9920) {
                     org.telegram.messenger.JgFiltering.toggle(currentAccount,
                         org.telegram.messenger.JgFiltering.quickRule(currentAccount,userId!=0?userId:-chatId,userId!=0));
                 } else if (id == 9919) {
-                    long did = getDialogId(); // JG: includes the encrypted dialog identity.
+                    long did = getDialogId();
                     org.telegram.messenger.JgProtectedContent.setChatAllowed(currentAccount,did,
                         !org.telegram.messenger.JgProtectedContent.enabled(currentAccount,did,org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_COPY));
                     createActionBarMenu(false);
@@ -3523,7 +3517,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         scrimBlur3Factory.setSourceRootView(viewPositionWatcher, (ViewGroup) fragmentView);
 
         FrameLayout frameLayout = (FrameLayout) fragmentView;
-        // JG: the full-screen backing surface is opaque; only foreground panels are translucent.
         frameLayout.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         jgProfileBackdrop = new org.telegram.ui.jerkgram.JgProfileBackdrop(context, resourcesProvider);
         jgProfileBackdrop.setOwner(this);
@@ -3531,7 +3524,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 : getMessagesController().getChat(chatId));
         frameLayout.addView(jgProfileBackdrop, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         jgProfileGlassFactory = jgProfileBackdrop.factory(viewPositionWatcher, frameLayout);
-        org.telegram.ui.jerkgram.JgGlass.register(frameLayout, jgProfileGlassFactory); // JG: child controls/popups share this avatar source.
+        org.telegram.ui.jerkgram.JgGlass.register(frameLayout, jgProfileGlassFactory);
 
         if (myProfile) {
             bottomButtonsContainer = new FrameLayout(context);
@@ -4097,7 +4090,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         ttlIconView.setImageResource(R.drawable.msg_mini_autodelete_timer);
         otherItem.addView(ttlIconView, LayoutHelper.createFrame(12, 12, Gravity.CENTER_VERTICAL | Gravity.LEFT, 8, 2, 0, 0));
         otherItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
-        otherItem.setBlurredBackgroundFactory(jgProfileGlassFactory, org.telegram.ui.jerkgram.JgGlass.panel(resourcesProvider)); // JG: same glass as the profile.
+        otherItem.setBlurredBackgroundFactory(jgProfileGlassFactory, org.telegram.ui.jerkgram.JgGlass.panel(resourcesProvider));
 
         int scrollTo;
         int scrollToPosition = 0;
@@ -4241,7 +4234,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         listView.setLegacySections(false);
-        // JG: separate retained nodes per visible section; one shared node clipped longer cards.
         jgProfileSectionGlass = org.telegram.ui.jerkgram.JgGlass.applySections(
                 listView, jgProfileGlassFactory, resourcesProvider, dp(16));
         listView.applyPaddingToSections = false;
@@ -4360,7 +4352,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             listView.stopScroll();
-            // JG: tap changes local visibility; long press retains copy/change actions.
             if ((position == phoneRow || position == numberRow)
                     && userId == getUserConfig().getClientUserId()) {
                 String key = "Jg_HideOwnPhone_" + userId;
@@ -4370,7 +4361,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             if (position == jgUserIdRow || position == jgChatIdRow) {
-                // JG: Jerkgram - copy ID to clipboard on tap
                 String copyText = jerkgramRowCopyText(position);
                 if (copyText != null) {
                     AndroidUtilities.addToClipboard(copyText);
@@ -4709,7 +4699,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         });
 
-        // JG: Jerkgram - copy text (exact ID being displayed) for clickable technical info rows
         listView.setOnItemLongClickListener(new RecyclerListView.OnItemLongClickListener() {
 
             private int pressCount = 0;
@@ -4717,7 +4706,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             public boolean onItemClick(View view, int position) {
                 if (position == jgUserIdRow || position == jgChatIdRow) {
-                    // JG: Jerkgram - copy ID to clipboard on long press
                     String copyText = jerkgramRowCopyText(position);
                     if (copyText != null) {
                         AndroidUtilities.addToClipboard(copyText);
@@ -5270,7 +5258,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         jgProfileToolbarGlass = getBaseSimpleGlass().factory.create(topView, org.telegram.ui.jerkgram.JgGlass.panel(resourcesProvider))
                 .setPadding(0).setRadius(0);
         topView.setBackgroundColorId(peerColor, false);
-        topView.setBackgroundColor(Color.TRANSPARENT); // JG: the avatar glass supplies the header surface.
+        topView.setBackgroundColor(Color.TRANSPARENT);
         frameLayout.addView(topView);
 
         animatedStatusView = new AnimatedStatusView(context, 20, 60);
@@ -5987,8 +5975,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // only the images of the header: its texts (the name, the status) and buttons are over the glass, not under it
         iBlur3Capture = (c, p) -> {
             final ViewGroup root = (ViewGroup) fragmentView;
-            // JG: the native menu/header capture must include the same backdrop
-            // as profile cards; transparent areas must not sample an empty black source.
             final boolean jgGlass = org.telegram.ui.jerkgram.JgAppearance.enabled();
             if (jgGlass) captureHeaderImage(jgProfileBackdrop, c, p, root);
             // over the media only they are under the glass: the rows above them would show through the pages' overscan
@@ -7386,7 +7372,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
-            boolean result = (canEditAdmin || canEditTag || canRestrict || allowKick || !self); // JG: local action needs no admin rights
+            boolean result = (canEditAdmin || canEditTag || canRestrict || allowKick || !self);
             if (resultOnly || !result) {
                 return result;
             }
@@ -7408,7 +7394,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     .setScrimViewBackground(bg)
                     .setLongPressSelectionEnabled(false)
                     .addIf(!self, R.drawable.msg_block, getString(org.telegram.messenger.JgFiltering.actionLabel(currentAccount,"G|u"+user.id)),
-                        () -> org.telegram.messenger.JgFiltering.toggle(currentAccount,"G|u"+user.id)) // JG
+                        () -> org.telegram.messenger.JgFiltering.toggle(currentAccount,"G|u"+user.id))
                     .addIf(!self, R.drawable.msg_discussion, getString(R.string.SendMessage), () -> {
                         presentFragment(ChatActivity.of(user.id));
                     })
@@ -7536,7 +7522,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         presentFragment(fragment);
     }
 
-    // JG: Jerkgram - returns the exact ID text displayed in a clickable technical info row, or null if not copyable
     private String jerkgramRowCopyText(int position) {
         if (position == jgUserIdRow) {
             TLRPC.User user = getMessagesController().getUser(userId);
@@ -7693,7 +7678,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             final ItemOptions o = ItemOptions.makeOptions(this, view);
             o.setScrimViewBackground(listView.getClipBackground(view));
             o.setLongPressSelectionEnabled(false);
-            // JG: own profile shares the persisted local phone mask with SettingsActivity.
             if (user.id == getUserConfig().getClientUserId()) {
                 final String key = "Jg_HideOwnPhone_" + user.id;
                 final boolean hidden = JgSettingsStore.account(currentAccount).getBoolean(key, false);
@@ -9012,7 +8996,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else {
                             expandAnimator.setDuration(0);
                         }
-                        topView.setBackgroundColor(Color.TRANSPARENT); // JG: the avatar glass supplies the header surface.
+                        topView.setBackgroundColor(Color.TRANSPARENT);
 
                         if (!doNotSetForeground) {
                             BackupImageView imageView = avatarsViewPager.getCurrentItemView();
@@ -9433,11 +9417,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @SuppressWarnings("unchecked")
     @Override
     public void didReceivedNotification(int id, int account, final Object... args) {
-        if(id==NotificationCenter.jgFilteringChanged) { // JG
+        if(id==NotificationCenter.jgFilteringChanged) {
             if(args.length>0 && (Integer)args[0]==currentAccount)createActionBarMenu(false);
             return;
         }
-        // JG: an account-wide setting or this peer's override changes capture permission immediately.
         if (id == NotificationCenter.jgProtectedChatChanged) {
             long did = getDialogId();
             if ((Integer) args[0] == currentAccount && ((Long) args[1] == 0L || (Long) args[1] == did)) {
@@ -10378,7 +10361,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         final AnimatorSet animatorSet = new AnimatorSet();
         animatorSet.setDuration(playProfileAnimation == 2 ? 250 : 180);
-        // JG: live translucent section RenderNodes must not be cached into a moving list layer.
         listView.setLayerType(org.telegram.ui.jerkgram.JgAppearance.enabled()
                 ? View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE, null);
 
@@ -10405,7 +10387,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 layoutParams.width = (int) ((AndroidUtilities.displaySize.x - dp(32)) / 1.38f);
                 nameTextView.setLayoutParams(layoutParams);
             }
-            // JG: clear every transition frame beneath translucent sections.
             fragmentView.setBackgroundColor(org.telegram.ui.jerkgram.JgAppearance.enabled()
                     ? getThemedColor(Theme.key_windowBackgroundGray) : Color.TRANSPARENT);
             setAvatarAnimationProgress(0);
@@ -10696,7 +10677,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarContainer2.invalidate();
                 profileTransitionInProgress = false;
                 previousTransitionFragment = null;
-                updateCommunityArrowItem(); // JG: the chat transition badge must not remain over the expanded avatar.
+                updateCommunityArrowItem();
                 previousTransitionMainFragment = null;
                 fragmentView.invalidate();
             }
@@ -11033,7 +11014,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         infoHeaderRowEmpty = -1;
         infoEndRowEmpty = -1;
         phoneRow = -1;
-        // JG: reset Jerkgram profile technical info rows
         jgUserIdRow = -1;
         jgDcRow = -1;
         jgAvatarDcRow = -1;
@@ -11230,7 +11210,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 infoStartRow = rowCount;
-                // JG: Jerkgram profile technical info (user profiles only, gated by Jerkgram Settings toggle)
                 if (JgSettingsStore.currentAccount().getBoolean(JgSettingsStore.Keys.PROFILE_INFO, true)) {
                     jgUserIdRow = rowCount++;
                     if (user != null && userId == getUserConfig().getClientUserId()) {
@@ -11389,7 +11368,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaRow = rowCount++;
             }
         } else if (chatId != 0) {
-            // JG: Jerkgram profile technical info (chats, gated by Jerkgram Settings toggle)
             if (JgSettingsStore.currentAccount().getBoolean(JgSettingsStore.Keys.PROFILE_INFO, true)) {
                 jgChatIdRow = rowCount++;
             }
@@ -12452,7 +12430,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int applyPeerColor(int color, boolean actionBar, Boolean online) {
-        // JG: the glass header has no solid peer-color fill beneath its text.
         if (actionBar && org.telegram.ui.jerkgram.JgAppearance.enabled()) {
             return Boolean.TRUE.equals(online) ? getThemedColor(Theme.key_windowBackgroundWhiteBlueText)
                     : org.telegram.ui.jerkgram.JgGlass.secondaryText(resourcesProvider);
@@ -12495,15 +12472,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         Context context = actionBar.getContext();
         otherItem.removeAllSubItems();
-        // JG: profiles rebuild this menu on updates; retain the entry on every rebuild.
         if (!myProfile && !isSettings() && (userId != 0 || chatId != 0)) {
             otherItem.addSubItem(jg_export_chat, R.drawable.msg_download, getString(R.string.JgExportChat));
         }
-        // JG: shared eligibility excludes self and non-dialog screens.
         String jgRule=org.telegram.messenger.JgFiltering.quickRule(currentAccount,userId!=0?userId:-chatId,userId!=0);
         if(jgRule!=null)otherItem.addSubItem(9920,R.drawable.msg_block,
             getString(org.telegram.messenger.JgFiltering.actionLabel(currentAccount,jgRule)));
-        // JG: this changes only local protected-content policy, never the server chat flags.
         if(userId!=0 || chatId!=0)otherItem.addSubItem(9919,R.drawable.msg_copy,
             LocaleController.getString(org.telegram.messenger.JgProtectedContent.enabled(currentAccount,
                 getDialogId(),org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_COPY)
@@ -13552,7 +13526,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             return dontApplyPeerColor(color, false);
                         }
                     };
-                    aboutLinkCell.setGlassBackground(jgProfileGlassFactory); // JG: no opaque bio fade.
+                    aboutLinkCell.setGlassBackground(jgProfileGlassFactory);
                     break;
                 }
                 case VIEW_TYPE_TEXT: {
@@ -13761,7 +13735,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         public void setBackground(View view, int viewType) {
-            // JG: these rows used to draw opaque white on top of an already glass section.
             if (viewType == VIEW_TYPE_LOCATION || viewType == VIEW_TYPE_HOURS
                     || viewType == VIEW_TYPE_PREMIUM_TEXT_CELL || viewType == VIEW_TYPE_STARS_TEXT_CELL
                     || viewType == VIEW_TYPE_BOT_APP) view.setBackgroundColor(Color.TRANSPARENT);
@@ -13871,7 +13844,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             containsGift = !myProfile && today && !getMessagesController().premiumPurchaseBlocked();
                         }
                     } else if (position == jgUserIdRow || position == jgDcRow || position == jgAvatarDcRow || position == jgChatIdRow) {
-                        // JG: Jerkgram profile technical info
                         TLRPC.User user = getMessagesController().getUser(userId);
                         String text = "";
                         String value = "";
@@ -14726,7 +14698,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            // JG: Jerkgram profile technical info: DC and Avatar DC rows are non-clickable, ID rows are clickable (copy to clipboard)
             int position = holder.getAdapterPosition();
             if (position == jgDcRow || position == jgAvatarDcRow) {
                 return false;
@@ -14769,7 +14740,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
             } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow ||
-                    // JG: Jerkgram profile technical info rows render as TextDetailCell
                     position == jgUserIdRow || position == jgDcRow || position == jgAvatarDcRow || position == jgChatIdRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
@@ -15739,7 +15709,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //        arrayList.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SUBMENUITEM | ThemeDescription.FLAG_IMAGECOLOR, null, null, null, null, Theme.key_actionBarDefaultSubmenuItemIcon));
 
 
-        // JG: topView stays transparent on theme switches; its glass draws the surface.
         arrayList.add(new ThemeDescription(listView, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
         arrayList.add(new ThemeDescription(listView, 0, new Class[]{View.class}, Theme.dividerPaint, null, null, Theme.key_divider));
 
@@ -17248,7 +17217,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return spannableStringBuilder;
     }
 
-    // JG: separate local permission; isPeerNoForwards still reports the server's actual state.
     private boolean jgLocalContentAllowed(String operation) {
         return org.telegram.messenger.JgProtectedContent.enabled(currentAccount, getDialogId(), operation);
     }
@@ -17442,7 +17410,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void themeDelegateThemeColors() {
-        // JG: retain the fork's material on live theme updates.
         if (jgProfileBackdrop != null) jgProfileBackdrop.invalidate();
         if (jgProfileSectionGlass != null) jgProfileSectionGlass.updateColors();
         if (jgProfileHeaderGlass != null) jgProfileHeaderGlass.updateColors();

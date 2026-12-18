@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Locale;
 
-// JG: local rules are independent from Telegram's server block list.
 public class JgFilteringFragment extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private UniversalRecyclerView list;
     private final ArrayList<String> rows=new ArrayList<>();
@@ -68,7 +67,7 @@ public class JgFilteringFragment extends BaseFragment implements NotificationCen
     }
     private void click(UItem item,View view,int position,float x,float y){
         if(item.id==5){JgFilteringFragment hidden=new JgFilteringFragment(true);hidden.setCurrentAccount(currentAccount);presentFragment(hidden);return;}
-        if(item.id==7){JgFiltering.restoreAll(currentAccount);return;} // JG: owner-scoped, history unchanged.
+        if(item.id==7){JgFiltering.restoreAll(currentAccount);return;}
         if(item.id==6){JgFiltering.restoreChats(currentAccount);return;}
         if(item.id==1){JgFiltering.enabled(currentAccount,!JgFiltering.policy(currentAccount).enabled);return;}
         if(item.id==2||item.id==3){pick(item.id==3);return;}

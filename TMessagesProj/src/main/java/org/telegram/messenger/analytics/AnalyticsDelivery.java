@@ -3,7 +3,6 @@ package org.telegram.messenger.analytics;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
-// JG: retry/ack policy shared by the Android worker and loopback-server tests.
 public final class AnalyticsDelivery {
     private AnalyticsDelivery() {}
     public static void send(AnalyticsQueue queue, AnalyticsTransport.Metadata metadata,
@@ -21,8 +20,6 @@ public final class AnalyticsDelivery {
             AnalyticsTransport.Reply reply = transport.post(AnalyticsTransport.payload(queue.installationId(), metadata, batch));
             if (!enabled.getAsBoolean()) return;
             if (reply.status >= 200 && reply.status < 300) {
-                // JG: owner-confirmed v3Ingest contract: every 2xx ACKs this batch,
-                // including newEvents=0/null and responses without a body.
                 Set<String> accepted = new HashSet<>();
                 for (AnalyticsQueue.Event e : batch) accepted.add(e.id);
                 queue.acknowledge(batch, accepted);

@@ -492,7 +492,6 @@ public class ActionBarMenuItem extends FrameLayout {
         if (popupLayout != null) {
             return;
         }
-        // JG: resolve when opening, after the fragment has installed its actual source.
         if (parentMenu != null && parentMenu.parentActionBar != null && parentMenu.parentActionBar.parentFragment != null) {
             BaseFragment owner = parentMenu.parentActionBar.parentFragment;
             BlurredBackgroundDrawableViewFactory glass = owner.getJgGlassFactory();
@@ -774,7 +773,6 @@ public class ActionBarMenuItem extends FrameLayout {
     }
 
     public void redrawPopup(int color) {
-        // JG: color transitions must not replace a live glass material with a solid fill.
         if (popupLayout != null && popupLayout.getBackgroundDrawable() instanceof org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable) return;
         if (popupLayout != null && popupLayout.getBackgroundColor() != color) {
             popupLayout.setBackgroundColor(color);
@@ -841,7 +839,6 @@ public class ActionBarMenuItem extends FrameLayout {
         xOffset = offset;
     }
 
-    // JG: standalone controls (e.g. voice chat) have no parent ActionBar/fragment.
     private ViewGroup jgPopupSource;
     private Theme.ResourcesProvider jgPopupProvider;
 
@@ -958,7 +955,6 @@ public class ActionBarMenuItem extends FrameLayout {
             return;
         }
 
-        // JG: bind on each opening; the reusable popup releases capture on dismissal.
         if (jgPopupSource != null) {
             org.telegram.ui.jerkgram.JgPopupBackdrop.bind(popupLayout, jgPopupSource, jgPopupProvider);
         } else if (parentMenu != null && parentMenu.parentActionBar != null) {

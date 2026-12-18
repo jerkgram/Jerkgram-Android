@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 
-// JG: run against the actual pure-Java copier; no Android device/SQLite runtime claim.
 public final class JgSnapshotFilesTest {
     private static void check(boolean condition, String description) {
         if (!condition) {

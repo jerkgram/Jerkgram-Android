@@ -398,7 +398,7 @@ public class MessagesController extends BaseController implements NotificationCe
     private int statusRequest;
     private int statusSettingState;
     private boolean offlineSent;
-    private boolean jgHideOnline; // JG: stageQueue-owned transition state
+    private boolean jgHideOnline;
     private String uploadingAvatar;
     private final LongSparseArray<ArrayList<MessageObject>> welcomeMessages = new LongSparseArray<>();
 
@@ -6334,8 +6334,6 @@ public class MessagesController extends BaseController implements NotificationCe
                             final int id = viewerObject.getId();
                             mids.remove((Integer) id);
                             if (JgProtectedContent.preserveEphemeral(currentAccount)) {
-                                // JG: the timer expires normally, but the native masked card and the
-                                // separately retained bytes remain available for another local reveal.
                                 JgLog.force("JG retained preserve-viewer-expiry a" + currentAccount + " mid=" + id);
                             } else {
                                 viewerObject.forceExpired = true;
@@ -7345,7 +7343,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, int topicId, boolean forAll, int mode) {
-        // JG: explicit user deletion partitions retained copies from live Telegram messages.
         if (mode == ChatActivity.MODE_DEFAULT && messages != null && !messages.isEmpty()) {
             ArrayList<Integer> selected = new ArrayList<>(messages);
             ArrayList<Long> selectedRandoms = randoms == null ? null : new ArrayList<>(randoms);
@@ -7398,13 +7395,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
-        // JG v2/v5: Deleted Messages — чистый наблюдатель, вызывается ДО стандартной обработки удаления.
-        // v5: capture выполняется ВСЕГДА — тумблер PER_ACCOUNT управляет только отображением.
         try {
-            // JG: bot history is local-only. Queue its cold-row snapshot before native
-            // deletion; memory buckets need not contain the selected message after restart.
-            // JG: auto-delete tasks also arrive here with cacheOnly=true. Their
-            // originals may only exist in SQLite when the chat has not been opened.
             if (mode == ChatActivity.MODE_DEFAULT && taskId == 0
                     && (jgBotAccount() || cacheOnly && !DialogObject.isEncryptedDialog(dialogId))) {
                 JgDeletedCapture.captureRemote(currentAccount, dialogId, messages);
@@ -8622,7 +8613,6 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            // JG: preserve stock presence machinery and reset it on runtime ON/OFF transitions.
             boolean hideOnline = JgSettingsStore.ghostEnabled(currentAccount, JgSettingsStore.Keys.HIDE_ONLINE);
             if (jgHideOnline != hideOnline) {
                 jgHideOnline = hideOnline;
@@ -9300,7 +9290,6 @@ public class MessagesController extends BaseController implements NotificationCe
         return "";
     }
 
-    // JG: rebuild local typing labels on the same queue used by native typing updates.
     public void jgRefreshFilteringTyping() {
         Utilities.stageQueue.postRunnable(() -> {
             updatePrintingStrings();
@@ -9315,13 +9304,12 @@ public class MessagesController extends BaseController implements NotificationCe
 
         for (HashMap.Entry<Long, ConcurrentHashMap<Integer, ArrayList<PrintingUser>>> dialogEntry : printingUsers.entrySet()) {
             Long key = dialogEntry.getKey();
-            if (!JgFiltering.ready(currentAccount) || JgFiltering.chatHidden(currentAccount,key)) continue; // JG
+            if (!JgFiltering.ready(currentAccount) || JgFiltering.chatHidden(currentAccount,key)) continue;
             boolean isEncryptedChat = DialogObject.isEncryptedDialog(key);
             ConcurrentHashMap<Integer, ArrayList<PrintingUser>> threads = dialogEntry.getValue();
 
             for (HashMap.Entry<Integer, ArrayList<PrintingUser>> threadEntry : threads.entrySet()) {
                 Integer threadId = threadEntry.getKey();
-                // JG: never alter receipt state; only the displayed typing participants.
                 ArrayList<PrintingUser> arr = new ArrayList<>(threadEntry.getValue());
                 String jgScope=JgFiltering.dialog(currentAccount,key);
                 arr.removeIf(pu -> JgFiltering.policy(currentAccount).hidden("u"+pu.userId,jgScope));
@@ -10129,7 +10117,6 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             reload = resCount == 0 && (!isInitialLoading || (SystemClock.elapsedRealtime() - lastServerQueryTime.get(dialogId, 0L)) > 60 * 1000 || (isCache && isTopic));
         }
-        // JG: an empty bot cache cannot be filled with a forbidden getHistory request.
         if (!jgBotAccount() && !DialogObject.isEncryptedDialog(dialogId) && isCache && reload) {
             if (mode == ChatActivity.MODE_SCHEDULED) {
                 lastScheduledServerQueryTime.put(dialogId, SystemClock.elapsedRealtime());
@@ -10617,8 +10604,7 @@ public class MessagesController extends BaseController implements NotificationCe
         loadDialogs(folderId, offset, count, fromCache, null);
     }
 
-    // JG: bots receive dialogs/history from updates and local storage; Telegram disallows
-    // messages.getDialogs/getHistory for bot authorizations.
+    // Bot sessions populate history from updates and local storage.
     private boolean jgBotAccount() {
         TLRPC.User self = getUserConfig().getCurrentUser();
         return self != null && self.bot;
@@ -10626,7 +10612,6 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void loadDialogs(final int folderId, int offset, int count, boolean fromCache, Runnable onEmptyCallback) {
         if (jgBotAccount()) {
-            // JG: all bot pages come from durable local data, including explicit refresh.
             if (loadingDialogs.get(folderId)) return;
             loadingDialogs.put(folderId, true);
             JgBotHistory.ensure(currentAccount, () -> {
@@ -10913,7 +10898,6 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
         long dialogId = DialogObject.getPeerDialogId(peer);
-        // JG: never retry user-only peer-dialog discovery for a bot session.
         if (jgBotAccount()) {
             if (taskId != 0) getMessagesStorage().removePendingTask(taskId);
             return;
@@ -11022,7 +11006,6 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private void resetDialogs(boolean query, int seq, int newPts, int date, int qts) {
         if (jgBotAccount()) {
-            // JG: differenceTooLong supplies a new update cursor, not a recoverable history archive.
             Utilities.stageQueue.postRunnable(() -> {
                 gettingDifference = false;
                 getMessagesStorage().setLastSeqValue(seq);
@@ -11215,8 +11198,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 for (int a = 0; a < allDialogs.size(); a++) {
                     TLRPC.Dialog oldDialog = allDialogs.get(a);
                     if (!DialogObject.isEncryptedDialog(oldDialog.id)) {
-                        // JG: mirror native reset retention; do not drop the visible local
-                        // conversation just because it disappeared from server dialogs.
                         if (JgSettingsStore.deletedMessagesEnabled(currentAccount)
                                 && !DialogObject.isFolderDialogId(oldDialog.id)
                                 && new_dialogs_dict.get(oldDialog.id) == null) continue;
@@ -11290,7 +11271,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void migrateDialogs(int offset, int offsetDate, long offsetUser, long offsetChat, long offsetChannel, long accessPeer) {
-        if (jgBotAccount()) return; // JG: user-only server pagination.
+        if (jgBotAccount()) return;
         if (migratingDialogs || offset == -1) {
             return;
         }
@@ -11585,7 +11566,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 if (message.peer_id.channel_id != 0) {
                     TLRPC.Chat chat = chatsDict.get(message.peer_id.channel_id);
-                    // JG: native cached previews remain readable after losing membership.
                     if (chat != null && chat.left && (promoDialogId == 0 || promoDialogId != -chat.id)
                             && !(loadType == DIALOGS_LOAD_TYPE_CACHE && JgSettingsStore.deletedMessagesEnabled(currentAccount))) {
                         continue;
@@ -11704,7 +11684,6 @@ public class MessagesController extends BaseController implements NotificationCe
                         if (!chat.megagroup) {
                             allowCheck = false;
                         }
-                        // JG: retain the cache row without changing the server membership flags.
                         if (ChatObject.isNotInChat(chat) && (promoDialogId == 0 || promoDialogId != d.id)
                                 && !(loadType == DIALOGS_LOAD_TYPE_CACHE && JgSettingsStore.deletedMessagesEnabled(currentAccount))) {
                             continue;
@@ -11955,8 +11934,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 sortDialogs(migrate ? chatsDict : null);
 
-                // JG: restore archive previews after native cache insertion, without a
-                // getHistory request. The native dialog row remains the durable identity.
                 if (loadType == DIALOGS_LOAD_TYPE_CACHE) {
                     for (int i = 0; i < new_dialogs_dict.size(); i++) {
                         TLRPC.Dialog retained = dialogs_dict.get(new_dialogs_dict.keyAt(i));
@@ -11969,7 +11946,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_UNKNOWN) {
                     if (!migrate) {
                         dialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && (loadType == 0 || jgBotAccount()));
-                        if (jgBotAccount()) serverDialogsEndReached.put(folderId, true); // JG: only local pages exist.
+                        if (jgBotAccount()) serverDialogsEndReached.put(folderId, true);
                         if (archivedDialogsCount > 0 && archivedDialogsCount < 20 && folderId == 0) {
                             dialogsEndReached.put(1, true);
                             long[] dialogsLoadOffsetArchived = getUserConfig().getDialogLoadOffsets(folderId);
@@ -12155,9 +12132,6 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
-    // JG: AyuGram retains dialog identity separately from the server's empty history.
-    // Here the existing native dialog row suffices; keep archive messages out of the
-    // server message table and read one indexed preview asynchronously.
     private void jgRestoreArchivedDialog(TLRPC.Dialog dialog, boolean deleteIfMissing) {
         if (!JgSettingsStore.deletedMessagesEnabled(currentAccount)) {
             if (deleteIfMissing) deleteDialog(dialog.id, 3);
@@ -12204,7 +12178,7 @@ public class MessagesController extends BaseController implements NotificationCe
     protected void checkLastDialogMessage(TLRPC.Dialog dialog, TLRPC.InputPeer peer, long taskId) {
         if (jgBotAccount()) {
             if (taskId != 0) getMessagesStorage().removePendingTask(taskId);
-            return; // JG: never probe user-only history for a bot.
+            return;
         }
         if (DialogObject.isEncryptedDialog(dialog.id) || checkingLastMessagesDialogs.indexOfKey(dialog.id) >= 0) {
             return;
@@ -12679,7 +12653,6 @@ public class MessagesController extends BaseController implements NotificationCe
         if (messageObject.getId() < 0) {
             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
         } else {
-            // JG: local consumed state and observers above remain active.
             if (JgGhostMode.readGhost(currentAccount)) return;
             if (messageObject.messageOwner.peer_id.channel_id != 0) {
                 TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
@@ -12706,7 +12679,6 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
         getMessagesStorage().markMentionMessageAsRead(-channelId, mid, did);
-        // JG: only the outbound consumed/mention acknowledgement is suppressed.
         if (JgGhostMode.readGhost(currentAccount)) return;
         if (channelId != 0) {
             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
@@ -12791,7 +12763,6 @@ public class MessagesController extends BaseController implements NotificationCe
         if (createDeleteTask) {
             getMessagesStorage().createTaskForMid(dialogId, mid, time, time, ttl, false);
         }
-        // JG: preserve local TTL cleanup; do not persist/replay a hidden cloud receipt.
         if (JgGhostMode.readGhost(currentAccount)) {
             if (newTaskId != 0) getMessagesStorage().removePendingTask(newTaskId);
             return;
@@ -12841,7 +12812,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        // JG: local storage/unread work already happened; never queue hidden cloud receipts.
         if (!DialogObject.isEncryptedDialog(task.dialogId) && JgGhostMode.readGhost(currentAccount)) return;
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
@@ -13075,7 +13045,6 @@ public class MessagesController extends BaseController implements NotificationCe
             monoForumPeerId = 0;
         }
 
-        // JG: local read, notifications, history indices and secret-chat lifecycle stay stock.
         if (createReadTask && (DialogObject.isEncryptedDialog(dialogId) || !JgGhostMode.readGhost(currentAccount))) {
             Utilities.stageQueue.postRunnable(() -> {
                 ReadTask currentReadTask;
@@ -15083,7 +15052,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                     if (!pushMessages.isEmpty()) {
                                         AndroidUtilities.runOnUIThread(() -> getNotificationsController().processNewMessages(pushMessages, true, false, null));
                                     }
-                                    JgReceivedMessages.recordDelivery(getMessagesStorage(), currentAccount, res.new_messages); // JG: background channel difference.
+                                    JgReceivedMessages.recordDelivery(getMessagesStorage(), currentAccount, res.new_messages);
                                     getMessagesStorage().putMessages(res.new_messages, true, false, false, getDownloadController().getAutodownloadMask(), 0, 0);
                                 });
                             }
@@ -15113,7 +15082,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                 message.dialog_id = -channelId;
                                 message.unread = !(message.action instanceof TLRPC.TL_messageActionChannelCreate || channelFinal != null && channelFinal.left || (message.out ? outboxValue : inboxValue) >= message.id);
                             }
-                            JgReceivedMessages.captureDelivery(currentAccount, res.messages); // JG: journal before channel cache replacement.
+                            JgReceivedMessages.captureDelivery(currentAccount, res.messages);
                             getMessagesStorage().overwriteChannel(channelId, (TLRPC.TL_updates_channelDifferenceTooLong) res, newDialogType, () -> AndroidUtilities.runOnUIThread(() -> {
                                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.onReceivedChannelDifference, channelId);
                             }));
@@ -15356,7 +15325,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                     if (!pushMessages.isEmpty()) {
                                         AndroidUtilities.runOnUIThread(() -> getNotificationsController().processNewMessages(pushMessages, !(res instanceof TLRPC.TL_updates_differenceSlice), false, null));
                                     }
-                                    JgReceivedMessages.recordDelivery(getMessagesStorage(), currentAccount, res.new_messages); // JG: background global difference.
+                                    JgReceivedMessages.recordDelivery(getMessagesStorage(), currentAccount, res.new_messages);
                                     getMessagesStorage().putMessages(res.new_messages, true, false, false, getDownloadController().getAutodownloadMask(), 0, 0);
 
                                     for (int a = 0; a < messages.size(); a++) {
@@ -15654,7 +15623,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void loadPinnedDialogs(final int folderId, long newDialogId, ArrayList<Long> order) {
-        if (jgBotAccount()) return; // JG: no server dialog enumeration for bots.
+        if (jgBotAccount()) return;
         if (loadingPinnedDialogs.indexOfKey(folderId) >= 0 || getUserConfig().isPinnedDialogsLoaded(folderId)) {
             return;
         }
@@ -16115,7 +16084,6 @@ public class MessagesController extends BaseController implements NotificationCe
         } else if (update instanceof TL_update.TL_updateBotMessageReactions) {
             return ((TL_update.TL_updateBotMessageReactions) update).qts;
         } else if (update instanceof TL_update.TL_updateBotMessageReaction) {
-            // JG: preserve bot reaction sequence continuity.
             return ((TL_update.TL_updateBotMessageReaction) update).qts;
         } else {
             return 0;
@@ -16366,7 +16334,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     objArr.add(obj);
                     ArrayList<TLRPC.Message> arr = new ArrayList<>();
                     arr.add(message);
-                    JgReceivedMessages.captureDelivery(currentAccount, arr); // JG: receipt before UI/notifications for short updates.
+                    JgReceivedMessages.captureDelivery(currentAccount, arr);
                     if (updates instanceof TLRPC.TL_updateShortMessage) {
                         boolean printUpdate = !updates.out && updatePrintingUsersWithNewMessages(updates.user_id, objArr);
                         if (printUpdate) {
@@ -16749,9 +16717,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean processUpdateArray(ArrayList<TLRPC.Update> updates, ArrayList<TLRPC.User> usersArr, ArrayList<TLRPC.Chat> chatsArr, boolean fromGetDifference, int date) {
-        // JG: receipt jobs precede deletion jobs on the same native storage queue.
         JgReceivedMessages.captureUpdates(currentAccount, updates);
-        JgBotHistory.captureUpdates(currentAccount, updates, usersArr, chatsArr); // JG: independent of Spy toggles.
+        JgBotHistory.captureUpdates(currentAccount, updates, usersArr, chatsArr);
         if (updates.isEmpty()) {
             if (usersArr != null || chatsArr != null) {
                 AndroidUtilities.runOnUIThread(() -> {
@@ -17183,11 +17150,6 @@ public class MessagesController extends BaseController implements NotificationCe
                     deletedMessages.put(0, arrayList);
                 }
                 arrayList.addAll(update.messages);
-                // JG: remote delete capture (regular) — in-memory кэш + DB-fallback
-                // (messages_v2 через storageQueue, чтение ДО штатной чистки строк —
-                // см. JgDeletedCapture.captureRemote). Диалог regular-ветка update не
-                // несёт (штатный код кладёт mids в бакет 0) — резолвится из uid строки БД.
-                // JG v5: capture выполняется ВСЕГДА — тумблер управляет только отображением.
                 try {
                     JgDeletedCapture.captureRemote(currentAccount, 0, update.messages);
                 } catch (Throwable t) {
@@ -17462,7 +17424,6 @@ public class MessagesController extends BaseController implements NotificationCe
             } else if (baseUpdate instanceof TL_update.TL_updateNewEncryptedMessage) {
                 ArrayList<TLRPC.Message> decryptedMessages = getSecretChatHelper().decryptMessage(((TL_update.TL_updateNewEncryptedMessage) baseUpdate).message);
                 if (decryptedMessages != null && !decryptedMessages.isEmpty()) {
-                    // JG: decrypted delivery is live receipt, not merely a cached history page.
                     JgReceivedMessages.captureDelivery(currentAccount, decryptedMessages);
                     int cid = ((TL_update.TL_updateNewEncryptedMessage) baseUpdate).message.chat_id;
                     long uid = DialogObject.makeEncryptedDialogId(cid);
@@ -17726,11 +17687,6 @@ public class MessagesController extends BaseController implements NotificationCe
                     deletedMessages.put(dialogId, arrayList);
                 }
                 arrayList.addAll(update.messages);
-                // JG: remote delete capture (channel) — in-memory кэш + DB-fallback
-                // (messages_v2 через storageQueue, чтение ДО штатной чистки строк —
-                // см. JgDeletedCapture.captureRemote). Диалог известен: -channel_id.
-                // Cache+DB MISS → content-less placeholder (прежняя семантика ветки).
-                // JG v5: capture выполняется ВСЕГДА — тумблер управляет только отображением.
                 try {
                     JgDeletedCapture.captureRemote(currentAccount, dialogId, update.messages);
                 } catch (Throwable t) {
@@ -18657,7 +18613,6 @@ public class MessagesController extends BaseController implements NotificationCe
                             if (dialog == null && chat instanceof TLRPC.TL_channel && !chat.left) {
                                 Utilities.stageQueue.postRunnable(() -> getChannelDifference(update.channel_id, 1, 0, null));
                             } else if (ChatObject.isNotInChat(chat) && dialog != null && !isNewsOnlyDialog(dialog.id) && (promoDialog == null || promoDialog.id != dialog.id)) {
-                                // JG: remote loss of access is not a local delete command.
                                 if (!JgSettingsStore.deletedMessagesEnabled(currentAccount)) deleteDialog(dialog.id, 0);
                             }
                             if (chat instanceof TLRPC.TL_channelForbidden || chat.kicked) {
@@ -18697,7 +18652,6 @@ public class MessagesController extends BaseController implements NotificationCe
                             }
                             TLRPC.Dialog dialog = dialogs_dict.get(-chat.id);
                             if (dialog != null) {
-                                // JG: preserve cached history; keep server kicked/forbidden rights.
                                 if (!JgSettingsStore.deletedMessagesEnabled(currentAccount)) deleteDialog(dialog.id, 0);
                             }
                         }
@@ -19596,7 +19550,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 for (int a = 0, size = clearHistoryMessagesFinal.size(); a < size; a++) {
                     long key = clearHistoryMessagesFinal.keyAt(a);
                     int id = clearHistoryMessagesFinal.valueAt(a);
-                    long did = key; // JG: map keys are dialog IDs, already negative for channels.
+                    long did = key;
                     getNotificationCenter().postNotificationName(NotificationCenter.historyCleared, did, id);
                     ArrayList<MessageObject> objs = dialogMessage.get(did);
                     if (objs != null) {
@@ -19794,7 +19748,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void checkUnreadReactionsInternal2(long dialogId, long topicId, boolean needReload, boolean changed, int newUnreadCount, ArrayList<Integer> newUnreadMessages) {
-        JgFilteredMentions.invalidateReactions(currentAccount,dialogId); // JG
+        JgFilteredMentions.invalidateReactions(currentAccount,dialogId);
 
         if (needReload) {
             if (topicId == 0) {
@@ -20057,7 +20011,6 @@ public class MessagesController extends BaseController implements NotificationCe
         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_REACTIONS_READ);
     }
 
-    // JG: local ad filtering is independent of the server Premium entitlement.
     public boolean isSponsoredBlockedLocally() {
         return JgSettingsStore.account(currentAccount).getBoolean(
                 "Jg_BlockSponsored_" + getUserConfig().getClientUserId(), true);
@@ -20162,7 +20115,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 posts_between = null;
             }
             AndroidUtilities.runOnUIThread(() -> {
-                // JG: a late response must not repopulate the advertising cache.
                 if (isSponsoredBlockedLocally()) {
                     sponsoredMessages.remove(dialogId);
                     return;
@@ -20466,7 +20418,6 @@ public class MessagesController extends BaseController implements NotificationCe
             boolean filterDialogsChanged = false;
             dialog = new TLRPC.TL_dialog();
             dialog.id = dialogId;
-            // JG: local bot dialogs need a peer for persistence; no getPeerDialogs follows.
             if (jgBotAccount()) dialog.peer = getPeer(dialogId);
             int mid = dialog.top_message = lastMessage.getId();
             dialog.last_message_date = lastMessage.messageOwner.date;
@@ -20565,8 +20516,6 @@ public class MessagesController extends BaseController implements NotificationCe
         return changed;
     }
 
-    // JG: insert a discovered bot dialog in the native DB once. check=1 preserves
-    // any row the message-storage pipeline has already created, including read counters.
     private void jgPersistBotDialog(TLRPC.Dialog source, TLRPC.Message message) {
         TLRPC.TL_dialog copy = new TLRPC.TL_dialog();
         copy.id = source.id;
@@ -20908,7 +20857,6 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                     if (maxDate > Integer.MIN_VALUE) {
-                        // JG: bot dialogs are discovered through updates, never server list pages.
                         if (!jgBotAccount() && maxDate < dialogsLoadedTillDate) {
                             continue;
                         }

@@ -15,12 +15,6 @@ import java.util.Locale;
 
 public class JgDeletedCapture {
 
-    // JG: Deleted Messages v2 — чистый наблюдатель.
-    // Вызывается из MessagesController.deleteMessages ДО стандартной обработки удаления.
-    // Не влияет на поток удаления: никаких return/ветвлений/ранних выходов в стандартном
-    // пути, любые исключения гасятся (JgLog.w). Каждое сообщение — в своём try/catch:
-    // исключение = потерянный снапшот, НЕ сломанное удаление.
-    // Правило зафиксировано в OWNERS.md, раздел "Deleted Messages: ловушки".
     public static void capture(int account, long dialogId, ArrayList<Integer> mids, boolean scheduled) {
         try {
             if (mids == null || mids.isEmpty() || scheduled) {
@@ -28,8 +22,7 @@ public class JgDeletedCapture {
             }
             MessagesController messagesController = MessagesController.getInstance(account);
             ArrayList<CapturedMessage> captured = new ArrayList<>();
-            // Источник: только in-memory кэши (никакого чтения Telegram DB в этом потоке —
-            // см. OWNERS.md). Копия в лёгкую структуру, запись в БД — через background executor.
+            // Capture from memory here. The archive owns all disk writes.
             SparseArray<MessageObject> dialogMessagesByIds = messagesController.dialogMessagesByIds;
             for (int a = 0, size = mids.size(); a < size; a++) {
                 Integer mid = mids.get(a);
@@ -38,7 +31,6 @@ public class JgDeletedCapture {
                 }
                 try {
                     MessageObject obj = dialogMessagesByIds != null ? dialogMessagesByIds.get(mid) : null;
-                    // JG: channel message IDs are local to their dialog, not account-global.
                     if (obj != null && dialogId != 0 && obj.getDialogId() != dialogId) obj = null;
                     if (obj == null) {
                         obj = findInDialogBuckets(messagesController.dialogMessage, dialogId, mid);
@@ -78,7 +70,7 @@ public class JgDeletedCapture {
             store.getQueue().postRunnable(() -> {
                 try {
                     store.addCaptured(captured);
-                    JgLog.i("JG deleted messages: captured " + captured.size() + " (total in store " + store.getCount() + ")");
+                    if (JgLog.isVerboseEnabled()) JgLog.i("JG deleted messages: captured " + captured.size());
                 } catch (Throwable t) {
                     JgLog.w("JG deleted messages: store write failed: " + t);
                 }
@@ -88,19 +80,7 @@ public class JgDeletedCapture {
         }
     }
 
-    // JG: remote delete capture — вызывается из MessagesController.processUpdateArray
-    // (ветки TL_updateDeleteMessages / TL_updateDeleteChannelMessages) ДО стандартной
-    // обработки удаления. Отличие от локального capture(): сообщения, которых уже НЕТ
-    // в in-memory кэшах (cold start / чат не открыт / вытеснение кэша — типичный случай
-    // на устройстве ПОЛУЧАТЕЛЯ удаления), читаются напрямую из messages_v2.
-    //
-    // Threading (ловушка fix 2 не повторяется): никакого MessagesStorage.getMessage —
-    // он ждёт через CountDownLatch, вызов с/внутри storageQueue = deadlock. Здесь только
-    // postRunnable в storageQueue с raw-SQL чтением; FIFO очереди гарантирует, что
-    // чтение выполнится РАНЬШЕ штатной чистки строк (markMessagesAsDeleted постится
-    // в ту же очередь из хвоста processUpdateArray — ПОСЛЕ нашей ветки).
-    // Чистый наблюдатель: capture всегда (тумблер = только отображение), каждое
-    // сообщение в try/catch, запись в JG-БД на store queue.
+    // Enqueue the read before Telegram schedules deletion on the same storage queue.
     public static void captureRemote(int account, long dialogId, ArrayList<Integer> mids) {
         try {
             if (mids == null || mids.isEmpty() || DialogObject.isEncryptedDialog(dialogId)) {
@@ -108,7 +88,7 @@ public class JgDeletedCapture {
             }
             MessagesController messagesController = MessagesController.getInstance(account);
             SparseArray<MessageObject> dialogMessagesByIds = messagesController.dialogMessagesByIds;
-            JgLog.force("JG remote capture a" + account + ": dialog=" + dialogId + " mids=" + mids
+            if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + ": dialog=" + dialogId + " mids=" + mids
                     + " idsHave=" + (dialogMessagesByIds != null ? dialogMessagesByIds.size() : -1)
                     + " buckets=" + (messagesController.dialogMessage != null ? messagesController.dialogMessage.size() : -1));
             ArrayList<CapturedMessage> captured = new ArrayList<>();
@@ -121,7 +101,6 @@ public class JgDeletedCapture {
                 int mid = midObj;
                 try {
                     MessageObject obj = dialogMessagesByIds != null ? dialogMessagesByIds.get(mid) : null;
-                    // JG: channel message IDs are local to their dialog, not account-global.
                     if (obj != null && dialogId != 0 && obj.getDialogId() != dialogId) obj = null;
                     if (obj == null) {
                         obj = findInDialogBuckets(messagesController.dialogMessage, dialogId, mid);
@@ -132,7 +111,7 @@ public class JgDeletedCapture {
                     }
                     if (cm != null) {
                         captured.add(cm);
-                        JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=HIT db=n/a saved=y textLen=" + textLen(cm));
+                        if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=HIT db=n/a saved=y textLen=" + textLen(cm));
                     } else {
                         missed.add(mid);
                     }
@@ -145,7 +124,7 @@ public class JgDeletedCapture {
                 persistCaptured(account, captured);
             }
             if (missed.isEmpty()) {
-                JgLog.force("JG remote capture a" + account + " done: dialog=" + dialogId + " cacheHits=" + captured.size() + " dbHits=0 placeholders=0 noLocalCopy=0");
+                if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " done: dialog=" + dialogId + " cacheHits=" + captured.size() + " dbHits=0 placeholders=0 noLocalCopy=0");
                 return;
             }
             captureFromDatabase(account, dialogId, missed, captured.size());
@@ -154,11 +133,6 @@ public class JgDeletedCapture {
         }
     }
 
-    // JG: DB-fallback — работает НА storageQueue, где строка messages_v2 ещё существует
-    // (штатная чистка будет поститься в эту же очередь позже). Для regular-ветки
-    // (dialogId=0) диалог резолвим из uid строки — тот же приём, что штатная чистка
-    // bucket-0 в MessagesStorage.markMessagesAsDeletedInternal; is_channel=0 отсекает
-    // ложные совпадения с локальными mid каналов. Канальная ветка знает: uid=-channel_id.
     private static void captureFromDatabase(int account, long dialogId, ArrayList<Integer> missed, int cacheHits) {
         try {
             MessagesStorage storage = MessagesStorage.getInstance(account);
@@ -179,7 +153,7 @@ public class JgDeletedCapture {
                                 long rowDialogId = cursor.longValue(1);
                                 if (DialogObject.isEncryptedDialog(rowDialogId)) {
                                     notFound.remove((Integer) mid);
-                                    JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=MISS db=SKIP(encrypted) saved=n textLen=0");
+                                    if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=MISS db=SKIP(encrypted) saved=n textLen=0");
                                     continue;
                                 }
                                 CapturedMessage cm = null;
@@ -188,8 +162,7 @@ public class JgDeletedCapture {
                                     if (data != null) {
                                         TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                                         if (message != null) {
-                                            // attachPath локальных файлов иначе потеряется — а это
-                                            // источник для медиа-копии ghost'а (см. JgDeletedMessagesStore)
+                                            // Keep attachPath for media that exists only on this device.
                                             message.readAttachPath(data, UserConfig.getInstance(account).clientUserId);
                                         }
                                         cm = fromMessage(rowDialogId, message);
@@ -202,7 +175,7 @@ public class JgDeletedCapture {
                                 if (cm != null) {
                                     notFound.remove((Integer) mid);
                                     captured.add(cm);
-                                    JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=MISS db=HIT saved=y textLen=" + textLen(cm));
+                                    if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=MISS db=HIT saved=y textLen=" + textLen(cm));
                                 }
                             }
                         } finally {
@@ -212,12 +185,9 @@ public class JgDeletedCapture {
                 } catch (Throwable t) {
                     JgLog.e("JG: remote capture db fallback failed: " + t);
                 }
-                // JG: ordinary Telegram cache eviction must not erase received metadata.
                 JgReceivedMessages.restore(storage, dialogId, notFound, captured);
                 int placeholders = 0;
                 if (dialogId != 0) {
-                    // Канал/супергруппа: сообщение, которого нет нигде локально, остаётся
-                    // content-less placeholder'ом (диалог известен) — прежняя семантика ветки.
                     for (int a = 0, size = notFound.size(); a < size; a++) {
                         try {
                             Integer mid = notFound.get(a);
@@ -232,7 +202,7 @@ public class JgDeletedCapture {
                                 captured.add(new CapturedMessage(dialogId, mid, emptyMsg.date, false, 0, "text", null, raw));
                                 captured.get(captured.size() - 1).contentNeverLoaded = true;
                                 placeholders++;
-                                JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=MISS db=MISS saved=y(placeholder) textLen=0");
+                                if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " mid=" + mid + ": cache=MISS db=MISS saved=y(placeholder) textLen=0");
                             }
                         } catch (Throwable t) {
                             JgLog.e("JG remote capture placeholder failed: " + t);
@@ -240,15 +210,13 @@ public class JgDeletedCapture {
                     }
                 } else {
                     for (int a = 0, size = notFound.size(); a < size; a++) {
-                        // Сообщения никогда не было на этом устройстве — восстанавливать нечего
-                        // (архитектура Telegram), снапшот с dialogId=0 был бы мёртвой строкой.
-                        JgLog.force("JG remote capture a" + account + " mid=" + notFound.get(a) + ": cache=MISS db=MISS saved=n textLen=0 (no local copy)");
+                        if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " mid=" + notFound.get(a) + ": cache=MISS db=MISS saved=n textLen=0 (no local copy)");
                     }
                 }
                 if (!captured.isEmpty()) {
                     persistCaptured(account, captured);
                 }
-                JgLog.force("JG remote capture a" + account + " done: dialog=" + dialogId + " cacheHits=" + cacheHits
+                if (JgLog.isVerboseEnabled()) JgLog.force("JG remote capture a" + account + " done: dialog=" + dialogId + " cacheHits=" + cacheHits
                         + " dbHits=" + (captured.size() - placeholders)
                         + " placeholders=" + placeholders
                         + " noLocalCopy=" + (dialogId == 0 ? notFound.size() : 0));
@@ -263,15 +231,13 @@ public class JgDeletedCapture {
         store.getQueue().postRunnable(() -> {
             try {
                 store.addCaptured(captured);
-                JgLog.i("JG remote capture a" + account + ": persisted " + captured.size() + " snapshot(s), total in store " + store.getCount());
+                if (JgLog.isVerboseEnabled()) JgLog.i("JG remote capture a" + account + ": persisted " + captured.size());
             } catch (Throwable t) {
                 JgLog.e("JG: store write failed: " + t);
             }
         });
     }
 
-    // JG: admin-log originals are authorized server data, not display-only synthetic cards.
-    // Snapshot on the response thread before MessageObject rewrites IDs for log rendering.
     public static void captureAdminLog(int account, long channelId, TLRPC.TL_channels_adminLogResults result) {
         if (channelId <= 0 || result == null || !JgSettingsStore.deletedMessagesEnabled(account)) return;
         ArrayList<CapturedMessage> captured = new ArrayList<>();
@@ -306,9 +272,6 @@ public class JgDeletedCapture {
         return cm != null && cm.text != null ? cm.text.length() : 0;
     }
 
-    // JG: сборка лёгкого снапшота из TL-объекта (общая для memory- и DB-пути).
-    // JG: service actions are original history messages too; preserve their native TL.
-    // JG: shared snapshot builder for bounded pre-cleanup media retention.
     static CapturedMessage fromMessage(long dialogId, TLRPC.Message message) {
         if (!JgProtectedContent.canArchive(message) || message instanceof TLRPC.TL_messageEmpty
                 || DialogObject.isEncryptedDialog(dialogId) && message.ttl > 0) {
@@ -358,12 +321,10 @@ public class JgDeletedCapture {
 
     private static boolean isCapturable(MessageObject messageObject) {
         TLRPC.Message message = messageObject.messageOwner;
-        // JG: repeated physical deletion cannot recapture a reduced restored preview.
         if (messageObject.jgDeleted || message == null || message instanceof TLRPC.TL_messageEmpty) {
             return false;
         }
-        // JG: do not discard pin/title/member/other service actions at capture.
-        return JgProtectedContent.canArchive(messageObject.messageOwner); // JG: secret chats without TTL remain archivable.
+        return JgProtectedContent.canArchive(messageObject.messageOwner);
     }
 
     private static long getSenderPeerId(TLRPC.Message message) {
@@ -393,8 +354,6 @@ public class JgDeletedCapture {
         return "text";
     }
 
-    // JG v4-media: экстракция медиа-метаданных — ТОЛЬКО чтение in-memory TL-объектов,
-    // ноль I/O (путь к файлу и копирование — на store queue, в фоне).
     public static void attachMediaInfo(CapturedMessage target, TLRPC.Message message) {
         if (target != null && message != null) target.randomId = message.random_id;
         if (target == null || message == null || message.action != null || message.media == null) {
@@ -410,8 +369,6 @@ public class JgDeletedCapture {
                         if (ps != null && ps.size > target.mediaSize) {
                             target.mediaSize = ps.size;
                         }
-                        // JG v7: габариты фото — из самого большого доступного размера,
-                        // чтобы ghost-бабл отрисовывался с правильными пропорциями.
                         if (ps != null && ps.w > target.mediaW) {
                             target.mediaW = ps.w;
                             target.mediaH = ps.h;
@@ -446,8 +403,6 @@ public class JgDeletedCapture {
                         if (video.round_message) {
                             target.mediaType = "round";
                         } else if (target.mediaType == null) {
-                            // JG v7: обычное видео — отдельный тип (раньше падало в "document",
-                            // из-за чего метка «видео» никогда не показывалась).
                             target.mediaType = "video";
                         }
                     } else if (attr instanceof TLRPC.TL_documentAttributeAudio) {
@@ -476,7 +431,6 @@ public class JgDeletedCapture {
                 }
             }
         } catch (Throwable t) {
-            // JG: медиа-метаданные не критичны — потерянная метка, НЕ сломанный capture
             target.mediaType = null;
             JgLog.w("JG deleted messages: media info extraction failed: " + t);
         }
@@ -491,21 +445,17 @@ public class JgDeletedCapture {
         public final String msgType;
         public final String text;
         public final byte[] raw;
-        public long randomId; // JG: secret reply identity is not serialized by TL_message_secret.
-        // JG v4-media: метаданные медиа (заполняются через attachMediaInfo)
+        public long randomId;
         public String mediaType; // photo/video/gif/voice/round/sticker/audio/document
         public String mediaName;
         public int mediaDuration;
         public long mediaSize;
         public long mediaGroupId;
-        // JG v7: габариты медиа (для пропорций ghost-бабла); 0 = неизвестно
         public int mediaW;
         public int mediaH;
-        // JG v7: строка уже была в БД (повторный capture того же удаления) — медиа не копируем
         public boolean alreadyStored;
-        // JG: absence of an original is not a successfully captured empty text.
         public boolean contentNeverLoaded;
-        public String sourcePath; // JG: durable received-original path, independent of TL attachPath encoding.
+        public String sourcePath;
 
         public CapturedMessage(long dialogId, int messageId, int date, boolean out, long senderId, String msgType, String text, byte[] raw) {
             this.dialogId = dialogId;
@@ -519,10 +469,6 @@ public class JgDeletedCapture {
         }
     }
 
-    // JG: корректный peer для снапшота, у которого peer_id потерян (placeholder без кэша).
-    // dialogId>0 → юзер; dialogId<0 → группа ИЛИ канал: по знаку не различить, поэтому
-    // смотрим Chat в MessagesController (ChatObject.isChannel). Раньше здесь всегда ставился
-    // TL_peerChat, и для канала получался несуществующий peer (user/chat_id = channel_id).
     public static TLRPC.Peer peerForDialog(int account, long dialogId) {
         if (dialogId > 0) {
             TLRPC.TL_peerUser peer = new TLRPC.TL_peerUser();
@@ -544,17 +490,11 @@ public class JgDeletedCapture {
             }
         } catch (Throwable ignored) {
         }
-        // Чат неизвестен (удалён/не загружен) — для отрицательного dialogId безопаснее канал:
-        // группа без Chat тоже не отрендерится, а канал хотя бы вернёт правильный id.
         TLRPC.TL_peerChannel peer = new TLRPC.TL_peerChannel();
         peer.channel_id = (int) chatId;
         return peer;
     }
 
-    // JG v6: восстановление TLRPC.Message из raw-снапшота удалённого сообщения.
-    // Используется для recovered replies: message B ссылается на удалённый X,
-    // raw-снапшот X содержит полный TL-объект (текст, peers, media).
-    // Никакой записи в БД Telegram — объект живёт только в памяти.
     public static TLRPC.Message deserializeSnapshot(byte[] raw) {
         if (raw == null || raw.length == 0) {
             return null;

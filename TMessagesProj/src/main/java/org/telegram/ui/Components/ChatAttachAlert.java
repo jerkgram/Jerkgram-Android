@@ -4121,7 +4121,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             .setStrokeWidth(dpf2(1), dpf2(2 / 3f))
             .build();
 
-        jgNativeHeaderColors = colorProvider; // JG: restore the native source when leaving files.
+        jgNativeHeaderColors = colorProvider;
         actionBar.setupGlass(iBlur3FactoryLiquidGlass, colorProvider);
         animatorCurrentVisibleLayout.replace((long) LAYOUT_TYPE_PHOTO, false);
 
@@ -7340,8 +7340,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     private final @Nullable GlassSourceRenderNode iBlur3SourceGlassFrosted;
     private final @Nullable GlassSourceRenderNode iBlur3SourceGlass;
     private final @NonNull GlassSourceColor iBlur3SourceColor;
-    // JG: file picking has section cards; a second whole-window sheet background
-    // both doubles the blur and fills all the gaps between those cards.
     @Override protected boolean drawsOwnSheetBackground() { return true; }
 
     private BlurredBackgroundProvider jgNativeHeaderColors;

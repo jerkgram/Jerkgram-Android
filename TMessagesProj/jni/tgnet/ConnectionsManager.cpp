@@ -139,7 +139,6 @@ ConnectionsManager::~ConnectionsManager() {
 }
 
 ConnectionsManager& ConnectionsManager::getInstance(int32_t instanceNum) {
-    // JG: every account owns a distinct native manager, including slots above four.
     if (instanceNum < 0) abort();
     static std::mutex instancesMutex;
     static std::map<int32_t, std::unique_ptr<ConnectionsManager>> instances;

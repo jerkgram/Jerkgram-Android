@@ -2600,8 +2600,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     public boolean hasOverlappingRendering() {
-        // JG: section glass and row content overlap. Native group-alpha compositing
-        // is required during transitions; the old opaque-row optimization is invalid.
         return org.telegram.ui.jerkgram.JgAppearance.enabled()
                 && (jgSettingsGlass || drawSectionBackground instanceof SectionBackground);
     }
@@ -2716,7 +2714,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private boolean ignoreClipChild;
-    // JG: classic settings adapters keep their own rows and native actions.
     private boolean jgSettingsGlass;
     private Theme.ResourcesProvider jgSettingsProvider;
 
@@ -3326,7 +3323,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private Utilities.CallbackReturn<View, Boolean> isSectionView;
     private Utilities.CallbackReturn<Integer, Boolean> isViewTypeSection;
     private Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawSectionBackground;
-    // JG: retained renderers need a separate drawable for each section in this draw pass.
     public interface SectionBackground extends Utilities.Callback5<Canvas, RectF, Float, Float, Float> {
         void beginDraw();
     }
@@ -3482,8 +3478,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (isSectionView == null || isViewTypeSection == null || drawSectionBackground == null) {
             return;
         }
-        // JG: the bitmap decoration assumes opaque rows and paints page-color
-        // corner masks. A live glass material needs geometric child clipping.
         if (!legacySections && !(drawSectionBackground instanceof SectionBackground)) {
             bitmapSectionsItemDecoration = new BitmapSectionsItemDecoration(
                     this,
@@ -3503,13 +3497,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
-    // JG: replace only the material. Keep native predicates, insets and decoration ownership.
     public void setSectionBackground(Utilities.Callback5<Canvas, RectF, Float, Float, Float> background) {
         if (!hasSections()) return;
         if (drawSectionBackground == background) return;
         drawSectionBackground = background;
-        // JG: decorators retain the callback supplied in their constructor.
-        // Reinstall once when ownership changes, never on a render frame.
         installSectionsDecoration();
         invalidateItemDecorations();
         invalidate();
@@ -3525,7 +3516,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         setSections(padding, roundRadius, topPadding, this::drawBackgroundRect);
     }
 
-    // JG: profiles supply a real glass backdrop while keeping native grouping/padding semantics.
     public void setSections(int padding, float roundRadius, boolean topPadding,
                             Utilities.Callback5<Canvas, RectF, Float, Float, Float> background) {
         setSections(
@@ -3559,7 +3549,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
         );
     }
-    // JG: custom glass painter shares upstream section type caching.
     public void setSections(Utilities.CallbackReturn<View, Boolean> isSectionView, int padding,
                             float roundRadius, Utilities.Callback5<Canvas, RectF, Float, Float, Float> painter,
                             boolean topPadding) {

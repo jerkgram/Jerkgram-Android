@@ -3770,7 +3770,6 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     public boolean playMessage(final MessageObject messageObject, boolean silent) {
-        // JG: all playback entry points reject incomplete deleted rounds, including playlists.
         if (JgGhostMedia.previewOnly(messageObject)) return false;
         if (messageObject == null) {
             return false;
@@ -3817,7 +3816,6 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
         }
         final File cacheFile = file != null ? file : FileLoader.getInstance(messageObject.currentAccount).getPathToMessage(messageObject.messageOwner);
-        // JG: if a retained file disappeared, stop; remote streaming cannot recover deleted bytes.
         if (messageObject.jgDeleted && file == null) return false;
         boolean canStream = SharedConfig.streamMedia && (messageObject.isMusic() || messageObject.isRoundVideo() || messageObject.isVideo() && messageObject.canStreamVideo()) && !messageObject.shouldEncryptPhotoOrVideo() && !DialogObject.isEncryptedDialog(messageObject.getDialogId());
         if (cacheFile != file && !(exists = cacheFile.exists()) && !canStream) {

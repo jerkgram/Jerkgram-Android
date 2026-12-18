@@ -15,8 +15,6 @@ TMessagesProj_AppStandalone/afat/
 TMessagesProj_AppHuawei/afat/
 TMessagesProj/jni/ffmpeg/build_android
 
-# JG: native third-party dirs (huge, not merged from upstream)
-
 # Signing keys
 *.keystore
 *.jks
@@ -24,7 +22,7 @@ TMessagesProj/jni/ffmpeg/build_android
 # API credentials (local, filled with real api_id/api_hash)
 TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 
-# JG: cloud credentials and generated private configuration
+# Local configuration and build output
 .cloud/
 **/google-services.json
 **/agconnect-services.json

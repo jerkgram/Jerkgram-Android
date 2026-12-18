@@ -19,8 +19,8 @@ java.lang.reflect.Field field=JgGlassEffect.class.getDeclaredField("fill");field
 Paint fill=(Paint)field.get(effect);int tint=(fill.getColor()&0xffffff)|(fill.getAlpha()<<24);'''
     else:
         operation = '''JgMessageGlassRenderer effect=new JgMessageGlassRenderer();
-effect.draw(new Canvas(),new Path(),new Rect(10,20,200,100),new Paint(1),true,ghost,selected,false,color,(c,l,t,r,b)->{},123,16);
-int tint=org.telegram.ui.Components.blur3.LiquidGlassEffect.all.get(org.telegram.ui.Components.blur3.LiquidGlassEffect.all.size()-1).color;effect.release();'''
+Canvas cell=new Canvas();effect.draw(cell,new Path(),new Rect(10,20,200,100),new Paint(1),true,ghost,selected,false,color,(c,l,t,r,b)->{},123,16);
+int tint=cell.tint;effect.release();'''
     put('NightParity.java', '''import android.graphics.*;import org.telegram.ui.jerkgram.*;
 public class NightParity {public static void main(String[] args)throws Exception {
 for(int color:new int[]{0xff303948,0xff604080,0xff88aabb})

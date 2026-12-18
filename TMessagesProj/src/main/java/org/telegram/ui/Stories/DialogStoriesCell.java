@@ -947,7 +947,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            // JG: the collapsed Stories header has its own logo owner, separate from ActionBar.
             float logoWidth = telegramLogoView.getMeasuredWidth();
             if (jgAccountTitleView != null) {
                 final float menuWidth = actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress;
@@ -2234,7 +2233,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         }
     }
 
-    // JG: retain the native Stories title/connection/status transitions with an account name.
     public void setAccountTitle(CharSequence name) {
         if (jgAccountTitleView == null) {
             jgAccountTitleView = new SimpleTextView(getContext());

@@ -211,7 +211,6 @@ public class BaseFragmentSimpleGlass {
         this.contentView = contentView;
         this.clipView = listView;
         listView.setCaptureSectionsDecoratorAllowed(true);
-        // JG: transparent sections cannot supply the wallpaper to the native menu capture.
         final View backdrop = findJgBackdrop(contentView);
         final IBlur3Capture backdropCapture = captureJgBackdrop(backdrop);
         if (backdrop != null) this.clipView = null;
@@ -235,7 +234,6 @@ public class BaseFragmentSimpleGlass {
     public void setViews(FrameLayout contentView, SectionsScrollView listView, @Nullable View actionBar, Theme.ResourcesProvider resourceProvider) {
         this.contentView = contentView;
         this.clipView = listView;
-        // JG: transparent sections cannot supply the wallpaper to the native menu capture.
         final View backdrop = findJgBackdrop(contentView);
         final IBlur3Capture backdropCapture = captureJgBackdrop(backdrop);
         if (backdrop != null) this.clipView = null;
@@ -266,7 +264,6 @@ public class BaseFragmentSimpleGlass {
         setupHeader(contentView, actionBar, resourceProvider);
     }
 
-    // JG: adapt a plain backdrop View once; keep text/menus outside this capture.
     private static IBlur3Capture captureJgBackdrop(View backdrop) {
         if (backdrop == null) return null;
         return (canvas, position) -> {
@@ -278,7 +275,6 @@ public class BaseFragmentSimpleGlass {
         };
     }
 
-    // JG: only capture the dedicated background, never the root containing this glass.
     private static View findJgBackdrop(FrameLayout root) {
         if (!org.telegram.ui.jerkgram.JgAppearance.enabled()) return null;
         for (int i = 0; i < root.getChildCount(); i++) {

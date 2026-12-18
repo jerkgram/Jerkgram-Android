@@ -9,7 +9,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-// JG: separate private archive. Telegram messages/TTL/consumed state are never rewritten for retention.
 public final class JgRetainedMedia {
     private static final DispatchQueue queue = new DispatchQueue("jg-retained-media");
     private static final AtomicInteger pending = new AtomicInteger(); // bounded accepted copy jobs
@@ -21,7 +20,6 @@ public final class JgRetainedMedia {
         Entry(int a, long u, long d, int m, String p, boolean v, byte[] r, long rid) {
             account=a;user=u;dialog=d;mid=m;path=p;viewed=v;raw=r;randomId=rid;
         }
-        // JG: presentation-only copy. The archive retains the original TTL and server state.
         public MessageObject chatObject() {
             MessageObject original=object();
             TLRPC.Message message=original.messageOwner;
@@ -40,8 +38,7 @@ public final class JgRetainedMedia {
             try { message = TLRPC.Message.TLdeserialize(data, data.readInt32(true), true); }
             finally { data.cleanup(); }
             message.dialog_id = dialog; message.attachPath = path;
-            message.random_id = randomId; // JG: secret wire serialization omits local reply identity.
-            // This detached local viewer object carries original TTL/media attributes; no RPC owners use it.
+            message.random_id = randomId;
             MessageObject object = new MessageObject(account, message, false, false);
             object.jgRetainedTtl=message.media!=null && message.media.ttl_seconds>0?message.media.ttl_seconds:message.ttl;
             object.jgRetainedView = true; object.attachPathExists = true; object.mediaExists = true;
@@ -56,7 +53,6 @@ public final class JgRetainedMedia {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("No private archive");
         SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(new File(dir, "index.db"), null);
         db.execSQL("CREATE TABLE IF NOT EXISTS retained (did INTEGER NOT NULL, mid INTEGER NOT NULL, path TEXT NOT NULL, viewed INTEGER NOT NULL DEFAULT 0, raw BLOB NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(did,mid))");
-        // JG: additive migration; existing archived originals remain intact.
         if (db.getVersion() < 1) {
             db.beginTransaction();
             try {
@@ -96,12 +92,12 @@ public final class JgRetainedMedia {
         });
     }
     public static void onComplete(int account, Object parent, File finalFile) {
-        if (JgDeletedMediaDownload.isRecoveryParent(parent)) return; // JG: routing marker is not a serializable secret owner.
+        if (JgDeletedMediaDownload.isRecoveryParent(parent)) return;
         if (parent instanceof MessageObject) {
             MessageObject object = (MessageObject) parent;
             if (object.currentAccount == account && !object.jgRetainedView) capture(account, object.messageOwner, finalFile);
         } else if (parent instanceof TLRPC.Message) {
-            capture(account, (TLRPC.Message) parent, finalFile); // JG: secret/background downloads.
+            capture(account, (TLRPC.Message) parent, finalFile);
         }
     }
     public static void beforeExpiry(int account, TLRPC.Message message) { capture(account, message, null); }
@@ -130,7 +126,7 @@ public final class JgRetainedMedia {
         catch (Exception ignored) { pending.decrementAndGet(); return; }
         finally { data.cleanup(); }
         String attach = message.attachPath;
-        final long randomId = message.random_id; // JG: preserve before the detached TL round trip.
+        final long randomId = message.random_id;
         queue.postRunnable(() -> {
             try {
                 if (user != UserConfig.getInstance(account).getClientUserId() || !JgProtectedContent.retain(account)) return;

@@ -606,7 +606,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                 }
                                 break;
                             case "settings": {
-                                // JG: migrate restored legacy settings to the current grouped settings screen.
                                 actionBarLayout.addFragmentToStack(new SettingsActivity());
                                 break;
                             }
@@ -6825,7 +6824,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
-        // JG: route the SAF result even after rotation, account switch or closing the chat.
         if (requestCode == org.telegram.messenger.export.ChatExportUi.PICK_FOLDER) {
             org.telegram.messenger.export.ChatExportUi.onFolderResult(this, resultCode, data);
             return;
@@ -6917,8 +6915,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         voipLaunchedInBackground = false;
     }
 
+    private final org.telegram.messenger.JgPerformance.Monitor jgMonitor =
+            new org.telegram.messenger.JgPerformance.Monitor();
+
     @Override
     protected void onPause() {
+        jgMonitor.pause(getWindow());
         super.onPause();
         isResumed = false;
         WidgetMedia.onAppPaused(true);
@@ -7122,6 +7124,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onDestroy() {
+        jgMonitor.pause(getWindow());
         GramWalletStorageAuth.onActivityDestroyed(this);
         PipCoordinator.getInstance().onActivityDestroy(this);
         isActive = false;
@@ -7237,6 +7240,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        jgMonitor.resume(getWindow());
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);

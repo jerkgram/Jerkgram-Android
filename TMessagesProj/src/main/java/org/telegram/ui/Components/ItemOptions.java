@@ -123,7 +123,6 @@ public class ItemOptions {
     private ViewGroup container;
     private ViewGroup pointContainer;
     private BaseFragment fragment;
-    // JG: retain the originating tab material when downFragment resolves its pager.
     private BlurredBackgroundDrawableViewFactory jgFactory;
     private Theme.ResourcesProvider resourcesProvider;
 
@@ -150,7 +149,6 @@ public class ItemOptions {
     public ActionBarPopupWindow actionBarPopupWindow;
     private GlassSourceBitmap scrimBlur3SourceBitmap;
     private BlurredBackgroundDrawable jgPopupBackdrop;
-    // JG: keep bitmap-based menu blur off when a live backdrop is in use.
     private boolean jgLiveBackdrop;
 
     public ItemOptions setJgLiveBackdrop() {
@@ -230,7 +228,6 @@ public class ItemOptions {
             return;
         }
         jgFactory = fragment.getJgGlassFactory();
-        // JG: popup windows sample their own backdrop, not fragment-local coordinates.
         blurForMenu = org.telegram.ui.jerkgram.JgAppearance.enabled();
         fragment = downFragment(fragment);
 
@@ -1748,8 +1745,6 @@ public class ItemOptions {
             jgPopupBackdrop = bg;
         }
 
-        // JG: replace legacy snapshot/wallpaper backgrounds at the final show boundary.
-        // Multi-panel/swipeback layouts retain their own layout handling.
         if (layout instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout
                 && org.telegram.ui.jerkgram.JgPopupBackdrop.bind(layout, fragment)) {
             jgPopupBackdrop = null;

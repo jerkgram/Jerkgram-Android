@@ -205,7 +205,6 @@ public class TranscribeButton {
         if (parent == null) {
             return;
         }
-        // JG: use the current cell message; a recycled button may belong to another account.
         premium = parent.getMessageObject() != null && UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium();
         clickedToOpen = false;
         boolean processClick, toOpen = !shouldBeOpen;
@@ -757,7 +756,6 @@ public class TranscribeButton {
                             }
                         }
 
-                        // JG: a rejected request is not a final empty transcription. Allow retry.
                         AndroidUtilities.runOnUIThread(() -> {
                             if (transcribeOperationsByDialogPosition != null) transcribeOperationsByDialogPosition.remove(reqInfoHash(messageObject));
                             NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject);

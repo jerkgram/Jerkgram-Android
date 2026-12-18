@@ -2215,7 +2215,6 @@ public class LocaleController {
         return formatSeenDate(date, false);
     }
 
-    // JG: preserve native date labels with the account's optional seconds.
     public static String formatSeenDate(long date, boolean seconds) {
         FastDateFormat timeFormatter = seconds ? getInstance().getFormatterDayWithSeconds() : getInstance().getFormatterDay();
         try {
@@ -2322,7 +2321,6 @@ public class LocaleController {
         return formatPmEditedDate(date, false);
     }
 
-    // JG: preserve native date labels with the account's optional seconds.
     public static String formatPmEditedDate(long date, boolean seconds) {
         FastDateFormat timeFormatter = seconds ? getInstance().getFormatterDayWithSeconds() : getInstance().getFormatterDay();
         try {
@@ -2647,7 +2645,6 @@ public class LocaleController {
         return formatDateOnline(date, madeShorter, false);
     }
 
-    // JG: only exact, positive API timestamps reach the seconds formatter.
     private static String formatDateOnline(long date, boolean[] madeShorter, boolean seconds) {
         FastDateFormat timeFormatter = seconds ? getInstance().getFormatterDayWithSeconds() : getInstance().getFormatterDay();
         try {

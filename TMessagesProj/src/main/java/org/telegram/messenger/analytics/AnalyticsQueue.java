@@ -3,7 +3,6 @@ package org.telegram.messenger.analytics;
 import java.io.*;
 import java.util.*;
 
-// JG: single-worker durable queue. Directory must be inside Context.getNoBackupFilesDir().
 public final class AnalyticsQueue {
     public static final int LIMIT = 500, BATCH = 20;
     public enum Name { install_registered, app_opened, session_started, session_engaged }
@@ -23,7 +22,6 @@ public final class AnalyticsQueue {
     private long registrationTime;
     private int failures;
     private long nextAttempt;
-    // JG: journal v2 persists consent, provenance and session alongside events.
     boolean consent, fresh, registrationConsidered;
     long lastSeen, foregroundMillis;
     boolean sessionExists, engaged;
@@ -45,8 +43,6 @@ public final class AnalyticsQueue {
         if (!file.exists() && backup.exists() && !backup.renameTo(file)) throw new IOException("Queue recovery");
         if (file.exists()) {
             try (InputStream input = new FileInputStream(file)) { read(input); }
-            // JG: v2 marks registration considered when the user turns analytics off.
-            // Only untouched journals can inherit the new default. Legacy v1 is ambiguous.
             if (enabledByDefault && !consent && !registrationConsidered) {
                 consent = true;
                 save();
@@ -163,7 +159,6 @@ public final class AnalyticsQueue {
             consent = in.readBoolean(); fresh = in.readBoolean(); registrationConsidered = in.readBoolean();
             lastSeen = in.readLong(); foregroundMillis = in.readLong(); sessionExists = in.readBoolean(); engaged = in.readBoolean();
         } else { consent = false; fresh = false; registrationConsidered = true;
-            // JG: legacy events predate explicit consent and reliable install classification.
             events.clear(); failures = 0; nextAttempt = 0; }
 
     }

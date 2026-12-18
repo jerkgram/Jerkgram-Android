@@ -171,7 +171,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import me.vkryl.core.BitwiseUtils;
 
 public class ChatActionCell extends BaseCell implements DownloadController.FileDownloadProgressListener, NotificationCenter.NotificationCenterDelegate, IMessageCell {
-    // JG: native service ghosts share accelerated/reuse-safe opacity with regular ghosts.
     private final org.telegram.messenger.JgGhostStyle.State jgGhostStyleState = new org.telegram.messenger.JgGhostStyle.State();
 
     @Override
@@ -660,7 +659,6 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
 
     public void setMessageObject(MessageObject messageObject, boolean force) {
         if (messageObject == null) return;
-        // JG: apply before the same-object fast path; reset recycled service/date rows.
         org.telegram.messenger.JgGhostStyle.apply(this, messageObject, jgGhostStyleState);
         if (currentMessageObject != messageObject && walletSlidingOffset != 0) setWalletSlidingOffset(0);
         // a recycled cell doesn't carry the previous message's loading border over to this one
@@ -1363,7 +1361,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if(org.telegram.messenger.JgFiltering.serviceText(currentMessageObject)!=null)return false; // JG
+        if(org.telegram.messenger.JgFiltering.serviceText(currentMessageObject)!=null)return false;
         MessageObject messageObject = currentMessageObject;
 
         float x = lastTouchX = event.getX() - sideMenuWidth / 2f;
@@ -2335,7 +2333,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
             text = customText;
         }
         String jgService=org.telegram.messenger.JgFiltering.serviceText(currentMessageObject);
-        if(jgService!=null)text=jgService; // JG: retain visible participants without hidden names.
+        if(jgService!=null)text=jgService;
         if (currentMessageObject != null && currentMessageObject.isRepostPreview) {
             text = "";
         }

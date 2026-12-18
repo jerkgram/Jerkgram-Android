@@ -1019,8 +1019,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             rightSlidingDialogContainer.setCurrentTop(top + actionBarHeight);
             float storiesAlpha = 1f;
-            // JG: normal home header is drawn by the rounded ActionBar capsule.
-            // Keep native backgrounds for search/transitions and other dialog modes.
             if (isJgHomeScreen() && org.telegram.ui.jerkgram.JgAppearance.enabled()
                     && searchAnimationProgress == 0 && !actionBar.isActionModeShowed()) {
                 // No full-width rectangular scrim underneath the capsule.
@@ -2823,7 +2821,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         observersGroup = getNotificationCenter().createObserversGroup(this);
-        observersGroup.addGlobal(NotificationCenter.jgFilteringChanged); // JG
+        observersGroup.addGlobal(NotificationCenter.jgFilteringChanged);
         observersGroup.addGlobal(NotificationCenter.jgFilteredMentionsLoaded);
 
         if (searchString == null) {
@@ -2943,7 +2941,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private Drawable premiumStar;
 
-    // JG: only the main account's chat list gets the personalised glass header.
     private boolean isJgHomeScreen() {
         return !onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0
                 && communityId == 0 && searchString == null && !inPreviewMode;
@@ -2956,8 +2953,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         String name = user == null ? "" : ContactsController.formatName(user.first_name, user.last_name);
         if (TextUtils.isEmpty(name)) name = getString(R.string.Jg_Settings);
         if (dialogStoriesCell != null) dialogStoriesCell.setAccountTitle(name);
-        // JG: the title view can be recreated/reset independently of the user name.
-        // Always rebind on lifecycle/status updates; emoji readiness must not block Stories.
         if (actionBar != null) actionBar.setTitleKeepingOverlay(name, statusDrawable);
     }
 
@@ -3654,7 +3649,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         return 0;
                     }
                     MessagesController.DialogFilter jgFilter=getMessagesController().getDialogFilters().get(tabId);
-                    return org.telegram.messenger.JgFiltering.folderCount(currentAccount,jgFilter.dialogs,jgFilter.unreadCount); // JG
+                    return org.telegram.messenger.JgFiltering.folderCount(currentAccount,jgFilter.dialogs,jgFilter.unreadCount);
                 }
 
                 @Override
@@ -4714,7 +4709,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         searchTabsAndFiltersLayout.addView(filtersView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
         floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true);
-        if (iBlur3SourceGlassFrosted != null) floatingButtonStories.setGlassSource(iBlur3FactoryFrostedLiquidGlass); // JG
+        if (iBlur3SourceGlassFrosted != null) floatingButtonStories.setGlassSource(iBlur3FactoryFrostedLiquidGlass);
         floatingButtonStories.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
         floatingButtonStories.setImageResource(R.drawable.outline_fab_story_24);
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
@@ -5312,7 +5307,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         };
         dialogStoriesCell.setActionBar(actionBar);
         dialogStoriesCell.setMenuItemsOffset(isArchive() ? dp(68) : dpf2(16.66f));
-        updateJgAccountTitle(); // JG: collapsed Stories must show the same account name.
+        updateJgAccountTitle();
         dialogStoriesCell.allowGlobalUpdates = false;
         dialogStoriesCell.setVisibility(View.GONE);
         animateToHasStories = false;
@@ -9379,7 +9374,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return dialog.pinned;
     }
 
-    // JG: both the selection toolbar and the single-chat menu can empty the archive.
     private void finishEmptyArchive() {
         if (folderId == 1 && viewPages != null && getMessagesController().getDialogs(folderId).isEmpty() && !hasStories) {
             viewPages[0].listView.setEmptyView(null);
@@ -10760,8 +10754,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public void didReceivedNotification(int id, int account, Object... args) {
         if(id==NotificationCenter.jgFilteredMentionsLoaded) {
             if((Integer)args[0]!=currentAccount)return;
-            if(filterTabsView!=null)filterTabsView.checkTabsCounter(); // JG
-            // JG: raw dialog IDs/counts did not change, so native diffing may skip rebinding.
+            if(filterTabsView!=null)filterTabsView.checkTabsCounter();
             for(int page=0;page<3;page++) {
                 RecyclerListView list=page==2 ? (searchViewPager==null?null:searchViewPager.searchListView)
                     : viewPages==null || page>=viewPages.length?null:viewPages[page].listView;
@@ -10776,13 +10769,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             return;
         }
-        if(id==NotificationCenter.jgFilteringChanged) { // JG: refresh active local/global search too.
+        if(id==NotificationCenter.jgFilteringChanged) {
             if(args.length>0 && (Integer)args[0]==currentAccount && searchViewPager!=null && searchViewPager.dialogsSearchAdapter!=null)
                 searchViewPager.dialogsSearchAdapter.jgRefreshFiltering();
             return;
         }
         if (id == NotificationCenter.dialogsNeedReload) {
-            org.telegram.messenger.JgFiltering.invalidateDialogs(currentAccount); // JG: native source ordering may have changed.
+            org.telegram.messenger.JgFiltering.invalidateDialogs(currentAccount);
             if (viewPages == null || dialogsListFrozen) {
                 return;
             }
@@ -13655,7 +13648,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void showItemOptions() {
         ItemOptions io = ItemOptions.makeOptions(this, optionsItem).setJgLiveBackdrop();
         bindJgPopupBlur(io);
-        // JG: explicit local directory/import, isolated to authenticated bot accounts.
         if (!onlySelect && org.telegram.messenger.JgBotHistory.botId(currentAccount) != 0) {
             io.add(R.drawable.msg_list, getString(R.string.JgBotKnownDialogs), () -> {
                 org.telegram.ui.jerkgram.JgBotHistoryFragment history = new org.telegram.ui.jerkgram.JgBotHistoryFragment();
@@ -14106,7 +14098,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void checkUi_searchFieldStyle() {
         float searchProgress = animatorSearchVisible.getFloatValue();
-        // JG: this separate search field never toggles ActionBar's internal search flag.
         if (isJgHomeScreen()) actionBar.setDrawGlassTitle(!searching && searchProgress == 0f);
         fragmentSearchField.setBlurredBackgroundVisibility(searchProgress);
     }
@@ -14212,7 +14203,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private final ArrayList<RectF> iBlur3Positions = new ArrayList<>();
     private final RectF iBlur3PositionActionBar = new RectF();
-    // JG: use the same live popup source on every screen, independent of upstream header capture regions.
     void bindJgPopupBlur(ItemOptions options) {
         options.setJgLiveBackdrop();
         org.telegram.ui.jerkgram.JgPopupBackdrop.bind(options, this);
@@ -14264,7 +14254,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
 
         int regionCount = hasBottomBlur ? 2 : 1;
-        // JG: keep the capture bounded to the visible floating button, including the blur margin.
         boolean appendedStories = false;
         if (floatingButtonStories != null && floatingButtonStories.drawsLiveGlass()
                 && floatingButtonStories.isShown() && floatingButtonStories.getAlpha() > 0f) {

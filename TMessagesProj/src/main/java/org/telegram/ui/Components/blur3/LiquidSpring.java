@@ -1,7 +1,5 @@
 package org.telegram.ui.Components.blur3;
 
-// JG: bounded, deterministic damped spring; units are normalized surface coordinates.
-// Substeps keep the same dynamics at 60/120 Hz without allocating per frame.
 public final class LiquidSpring {
     public float value, velocity, target;
     public void step(float seconds) {

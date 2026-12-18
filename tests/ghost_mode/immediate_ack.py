@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess, tempfile
 root = Path(__file__).resolve().parents[2]
 src = (root/'TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java').read_text()
-start = src.rfind('if (update instanceof TL_update.TL_updateNewMessage) {', 0, src.index('// JG: server may deliver a near-due scheduled send immediately.'))
+start = src.rfind('if (update instanceof TL_update.TL_updateNewMessage) {', 0, src.index('if (newMessage.message.action != null) {'))
 end = src.index('} else if (update instanceof TL_update.TL_updateNewEphemeralMessage)', start)
 branch = src[start:end] + '}'
 code = '''import java.util.*;

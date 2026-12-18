@@ -1,5 +1,3 @@
-# JG: production list/window/album fragments with minimal Android scaffolding.
-# Geometry/GPU and Telegram network behavior still require device tests.
 from pathlib import Path
 import subprocess,tempfile,sqlite3
 root=Path(__file__).resolve().parents[2]
@@ -50,8 +48,10 @@ assert 'dialog_id = ? AND message_id >= ?' in store
 print('PASS: real SQLite placeholder repair keeps file key, preserves real snapshot/account; cache budget retains newest; ghost reader restricted to loaded window')
 # Verify all three production retained-video binds use original path and no stream size.
 ui=(src/'ui/Cells/ChatMessageCell.java').read_text()
-for marker in ['// JG: retained original GIF/video bytes','// JG: MP4 GIFs must use','// JG: native full-file poster']:
- segment=ui[ui.index(marker):].split('photoImage.setImage(',1)[1].split(';',1)[0]
+bindings=ui.split('else if (JgGhostMedia.localVideo(messageObject)) {')[1:]
+assert len(bindings)==3
+for branch in bindings:
+ segment=branch.split('}',1)[0].split('photoImage.setImage(',1)[1].split(';',1)[0]
  assert 'getForVideoPath(messageObject.messageOwner.attachPath)' in segment
  assert ', 0, null, messageObject, cacheType)' in segment
 print('PASS: retained GIF/video/autoplay-OFF album poster all bind original file with zero remote stream size; no bitmap recompression')

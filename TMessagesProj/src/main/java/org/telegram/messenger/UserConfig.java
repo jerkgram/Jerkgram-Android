@@ -25,7 +25,6 @@ import java.util.Arrays;
 public class UserConfig extends BaseController {
 
     public static int selectedAccount;
-    // JG: freeze array capacity for this process; expansion takes effect on restart.
     public final static int MAX_ACCOUNT_COUNT = JgAccountSlots.capacity();
     public final static int MAX_ACCOUNT_DEFAULT_COUNT = MAX_ACCOUNT_COUNT;
 
@@ -263,7 +262,6 @@ public class UserConfig extends BaseController {
     public void setCurrentUser(TLRPC.User user) {
         synchronized (sync) {
             TLRPC.User oldUser = currentUser;
-            // JG: seed before isClientActivated/currentUser becomes visible to presence/read owners.
             if (oldUser == null && user != null) JgSettingsStore.account(currentAccount).seedGhostForNewAccount();
             currentUser = user;
             clientUserId = user.id;
@@ -463,7 +461,6 @@ public class UserConfig extends BaseController {
     }
 
     public void clearConfig() {
-        // JG: logout/auth slot reuse resets only this account's Ghost preferences.
         JgSettingsStore.account(currentAccount).clearGhostSettings();
         getPreferences().edit().clear().apply();
 

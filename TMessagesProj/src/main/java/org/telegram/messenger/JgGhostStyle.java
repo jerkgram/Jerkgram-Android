@@ -6,10 +6,8 @@ import android.view.View;
 
 import org.telegram.ui.Cells.ChatMessageCell;
 
-// JG: ghost opacity owns only cells bound to a ghost; recycled regular cells return to stock.
 public final class JgGhostStyle {
     private static final float ALPHA = 0.7f;
-    // JG: glass carries the darker retained-message tint; preserve legibility of text/media.
     private static float opacity() {
         return org.telegram.ui.jerkgram.JgAppearance.enabled() ? 1f : ALPHA;
     }
@@ -22,8 +20,6 @@ public final class JgGhostStyle {
     public static void apply(View view, MessageObject message, State state) {
         boolean ghost = message != null && message.jgDeleted;
         if (ghost) {
-            // JG: Perfetto showed repeated software bitmap builds and texture uploads.
-            // Keep stock accelerated drawing, including the shared round TextureView.
             if (view.getLayerType() != View.LAYER_TYPE_NONE) {
                 view.setLayerType(View.LAYER_TYPE_NONE, null);
             }
@@ -37,13 +33,12 @@ public final class JgGhostStyle {
         state.ghost = ghost;
     }
 
-    // JG: detached/recycled ghosts keep opacity but release their raster layer.
     public static void detach(View view, State state) {
         if (state.ghost) view.setLayerType(View.LAYER_TYPE_NONE, null);
     }
 
     public static void trace(ChatMessageCell cell, Canvas canvas, int stage) {
-        if (!JgLog.isVerboseEnabled()) return; // JG: no per-frame diagnostic formatting/log writes by default.
+        if (!JgLog.isVerboseEnabled()) return;
         MessageObject message = cell.getMessageObject();
         if (message == null || !message.jgDeleted) {
             return;

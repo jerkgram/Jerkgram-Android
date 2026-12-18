@@ -39,7 +39,7 @@ import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.FileUploadOperation;
 import org.telegram.messenger.KeepAliveJob;
-import org.telegram.messenger.JgGhostMode; // JG: final outbound privacy guard
+import org.telegram.messenger.JgGhostMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -422,7 +422,6 @@ public class ConnectionsManager extends BaseController {
     }
 
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
-        // JG: run before serialization, including direct callers outside MessagesController.
         if (JgGhostMode.suppressRequest(currentAccount, object)) {
             TLRPC.TL_error error = new TLRPC.TL_error();
             error.code = -2000;
@@ -458,8 +457,6 @@ public class ConnectionsManager extends BaseController {
                         responseSize = buff.limit();
                         int magic = buff.readInt32(true);
                         try {
-                            // JG: transport cancellation is not an API/file payload. Complete the
-                            // owner with its native cancellation code instead of abandoning its callback.
                             error = JgRpcCancellation.read(buff, magic);
                             if (error == null) resp = object.deserializeResponse(buff, magic, true);
                         } catch (Exception e2) {
@@ -670,7 +667,6 @@ public class ConnectionsManager extends BaseController {
 
     public void setUserId(long id) {
         native_setUserId(currentAccount, id);
-        // JG: begin receiving for a newly authenticated account before it is selected.
         if (id != 0) native_resumeNetwork(currentAccount, false);
     }
 
@@ -732,7 +728,6 @@ public class ConnectionsManager extends BaseController {
 
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
         checkConnection();
-        // JG: capture is account-wide, including accounts never opened since process start.
         if (userId != 0) native_resumeNetwork(currentAccount, false);
     }
 
@@ -831,8 +826,6 @@ public class ConnectionsManager extends BaseController {
             if (lastPauseTime == 0) {
                 lastPauseTime = System.currentTimeMillis();
             }
-            // JG: keep updates flowing to the existing per-account capture/storage pipeline.
-            // UI pause state/count remain unchanged: background reception is not online presence.
             if (UserConfig.getInstance(currentAccount).isClientActivated()) {
                 native_resumeNetwork(currentAccount, false);
             } else {

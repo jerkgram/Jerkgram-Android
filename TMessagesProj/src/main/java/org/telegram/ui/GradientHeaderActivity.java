@@ -493,8 +493,6 @@ public abstract class GradientHeaderActivity extends BaseFragment {
             }
 
             gradientTools.gradientMatrix(0, 0, getMeasuredWidth(), getMeasuredHeight(), -getMeasuredWidth() * 0.1f * progress, 0);
-            // JG: this Canvas fill otherwise covers the installed settings backdrop.
-            // Keep stock rendering when glass is disabled or no backdrop was installed.
             boolean jgBackdrop = whiteBackground && usesJgSettingsSurface()
                     && org.telegram.ui.jerkgram.JgAppearance.enabled() && getJgGlassFactory() != null;
             if (whiteBackground && !jgBackdrop) {

@@ -13,7 +13,6 @@ import org.telegram.ui.ActionBar.*;
 import org.telegram.ui.Components.*;
 import java.util.ArrayList;
 
-// JG: explicitly known local bot dialogs; never presented as a full server directory.
 public class JgBotHistoryFragment extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private UniversalRecyclerView list;
     private final ArrayList<JgBotHistory.Entry> rows=new ArrayList<>();

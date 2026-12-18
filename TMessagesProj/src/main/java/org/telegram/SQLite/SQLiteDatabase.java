@@ -95,7 +95,6 @@ public class SQLiteDatabase {
 		close();
 	}
 
-    // JG: callers that join a storage operation must not commit its transaction.
     public boolean isInTransaction() { return inTransaction; }
 
     public void beginTransaction() throws SQLiteException {
@@ -110,7 +109,6 @@ public class SQLiteDatabase {
         beginTransaction(sqliteHandle);
     }
 
-    // JG: failed receipt batches must not commit partial records.
     public void rollbackTransaction() throws SQLiteException {
         if (!inTransaction) return;
         executeFast("ROLLBACK").stepThis().dispose();

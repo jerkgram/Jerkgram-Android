@@ -473,7 +473,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
             if (response != null) {
                 final TLRPC.TL_channels_adminLogResults res = (TLRPC.TL_channels_adminLogResults) response;
-                org.telegram.messenger.JgDeletedCapture.captureAdminLog(currentAccount, currentChat.id, res); // JG: before synthetic log IDs.
+                org.telegram.messenger.JgDeletedCapture.captureAdminLog(currentAccount, currentChat.id, res);
                 AndroidUtilities.runOnUIThread(() -> {
                     reloadingLastMessages = false;
                     chatListItemAnimator.setShouldAnimateEnterFromBottom(false);
@@ -558,7 +558,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
             if (response != null) {
                 final TLRPC.TL_channels_adminLogResults res = (TLRPC.TL_channels_adminLogResults) response;
-                org.telegram.messenger.JgDeletedCapture.captureAdminLog(currentAccount, currentChat.id, res); // JG: before synthetic log IDs.
+                org.telegram.messenger.JgDeletedCapture.captureAdminLog(currentAccount, currentChat.id, res);
                 AndroidUtilities.runOnUIThread(() -> {
                     loadsCount--;
                     chatListItemAnimator.setShouldAnimateEnterFromBottom(false);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JG: validate the installable artifact; optionally compare an installed baseline APK.
+"""Validate the installable artifact; optionally compare an installed baseline APK.
 A passing check is not proof of successful installation on a particular device.
 """
 import argparse
@@ -33,7 +33,6 @@ def check_update(new, old, new_signer, old_signer):
 
 
 def check_elf_16k(data, name):
-    # JG: ARM64/x86_64 libraries must load on devices with 16 KiB memory pages.
     if len(data) < 64 or data[:6] != b'\x7fELF\x02\x01':
         raise ValueError(f'Invalid 64-bit ELF library: {name}')
     offset = struct.unpack_from('<Q', data, 32)[0]
@@ -80,7 +79,6 @@ def main():
         raise ValueError('Signing identity differs from the original working APK.')
     if info['package'] != 'com.jerkgram.android':
         raise ValueError('Unexpected APK application ID.')
-    # JG: reject a stale APK left in the output directory from a previous revision.
     properties = (ROOT / 'gradle.properties').read_text()
     base_code = re.search(r'^APP_VERSION_CODE=(\d+)\s*$', properties, re.M)
     if not base_code:

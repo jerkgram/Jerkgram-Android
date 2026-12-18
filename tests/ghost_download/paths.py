@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# JG: execute the actual ghost path helper with independent account databases.
 import pathlib, tempfile, subprocess
 root=pathlib.Path(__file__).resolve().parents[2]
 d=pathlib.Path(tempfile.mkdtemp(prefix='jg-paths-'))
@@ -13,7 +12,6 @@ put('org/telegram/messenger/FileLoader.java','''package org.telegram.messenger;p
 put('org/telegram/messenger/Test.java','''package org.telegram.messenger;import org.telegram.tgnet.*;public class Test {public static void main(String[] args){for(int a=0;a<4;a++){TLRPC.PhotoSize p=new TLRPC.PhotoSize();p.location=new TLRPC.Location();p.location.volume_id=-5357111720918326598L;p.location.local_id=121;p.location.dc_id=2;String expect="/account"+a+"/"+p.location.volume_id+"_"+(2+(121<<16))+"_0";if(!JgGhostPaths.mapped(a,p).toString().equals(expect))throw new AssertionError();for(int kind=0;kind<3;kind++){TLRPC.Document doc=new TLRPC.Document();doc.id=99;doc.dc_id=4;doc.kind=kind;int t=kind==0?3:kind;if(!JgGhostPaths.mapped(a,doc).toString().equals("/account"+a+"/99_4_"+t))throw new AssertionError();doc.key=new byte[1];if(!JgGhostPaths.mapped(a,doc).toString().endsWith("_4"))throw new AssertionError();}}if(JgGhostPaths.mapped(0,new TLRPC.PhotoSize())!=null)throw new AssertionError();System.out.println("PASS: actual ghost resolver uses all 4 owner databases, correct photo key/dirs, documents/voice/video/encrypted, no queue wait");}}''')
 subprocess.run(['javac','-d',str(d/'classes')]+[str(p) for p in d.rglob('*.java')],check=True)
 subprocess.run(['java','-cp',str(d/'classes'),'org.telegram.messenger.Test'],check=True)
-# JG: native name must preserve its extension; old bare stems missed .jpg/.mp4 files.
 for name in ('JgGhostPhoto','JgGhostDocument'):
  s=(root/f'TMessagesProj/src/main/java/org/telegram/messenger/{name}.java').read_text()
  assert 'String base = FileLoader.getAttachFileName(' in s

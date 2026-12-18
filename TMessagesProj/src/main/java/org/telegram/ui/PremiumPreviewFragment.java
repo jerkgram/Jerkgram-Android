@@ -1801,8 +1801,6 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             tierListView = new RecyclerListView(context) {
                 private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 private final Path path = new Path();
-                // JG: use the same renderer as other surfaces, sampling only the
-                // native animated gradient behind this card, never its price text.
                 private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable jgTierGlass;
                 private float jgGradientProgress = Float.NaN;
                 private int jgColor, jgAlpha;
@@ -1860,7 +1858,6 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     if (progressToFull >= 1.0f) {
                         return false;
                     }
-                    // JG: keep the native collapsed-header guard and observe accepted touches.
                     org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, e);
                     return super.dispatchTouchEvent(e);
                 }

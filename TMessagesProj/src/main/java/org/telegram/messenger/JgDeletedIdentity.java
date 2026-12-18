@@ -2,8 +2,7 @@ package org.telegram.messenger;
 
 import org.telegram.tgnet.TLRPC;
 
-// JG: repair only a proven legacy loss of the optional from_id field. Explicit send-as,
-// anonymous admin and channel authors remain authoritative, regardless of the out flag.
+// Preserve explicit authors, including anonymous administrators and channels.
 public final class JgDeletedIdentity {
     public static void restoreOutgoing(int account, TLRPC.Message message, boolean outgoing,
                                        long savedSender, long dialogId) {

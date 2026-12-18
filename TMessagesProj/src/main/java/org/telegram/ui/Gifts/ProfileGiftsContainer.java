@@ -1046,7 +1046,6 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         return viewPager.getCurrentPosition() <= 0;
     }
 
-    // JG: embedded profile controls inherit the same avatar source as the rest of the profile.
     public ProfileGiftsContainer(BaseFragment fragment, Context context, int currentAccount, long did,
                                  Theme.ResourcesProvider resourcesProvider,
                                  BlurredBackgroundDrawableViewFactory profileGlassFactory) {

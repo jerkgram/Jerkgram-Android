@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JG: preserve app data and obtain the Android installer's actual failure code."""
+"""Preserve app data and obtain the Android installer's actual failure code."""
 import argparse
 from pathlib import Path
 import re

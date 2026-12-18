@@ -56,7 +56,7 @@ import java.util.Objects;
 public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
 
     public boolean includeSearch;
-    private final int currentAccount; // JG: owning fragment account
+    private final int currentAccount;
     private final Context mContext;
     private final int onlyUsers;
     private final boolean needPhonebook;
@@ -82,10 +82,9 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
         isAdmin = flags != 0;
         isChannel = flags == 2;
         this.fragment = fragment;
-        currentAccount=fragment.getCurrentAccount(); // JG
+        currentAccount=fragment.getCurrentAccount();
     }
 
-    // JG: display copies only. Never remove contacts from Telegram's controller.
     private org.telegram.messenger.JgFilterRules jgPolicy;
     private HashMap<String,ArrayList<TLRPC.TL_contact>> jgSections;
     private ArrayList<String> jgLetters;

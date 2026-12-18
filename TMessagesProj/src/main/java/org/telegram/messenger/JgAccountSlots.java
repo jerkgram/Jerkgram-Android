@@ -2,7 +2,6 @@ package org.telegram.messenger;
 
 import android.content.Context;
 
-/** JG: persisted capacity shared by all per-account arrays, independent of Premium. */
 public final class JgAccountSlots {
     private JgAccountSlots() {}
 

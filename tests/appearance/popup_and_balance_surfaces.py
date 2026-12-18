@@ -13,7 +13,9 @@ assert options.index('JgPopupBackdrop.bind(layout, fragment)') < options.index('
 assert 'panel.setTag(bindingTag, null)' in capture
 assert 'previous.dispose()' in capture
 assert 'existing instanceof PopupFactory' in capture
-assert 'removeOnPreDrawListener(capture)' in capture
+assert 'observer.removeOnPreDrawListener(this)' in capture
+assert 'content.removeOnAttachStateChangeListener(this)' in capture
+assert 'capture.remove(panel)' in capture
 assert 'getCurrentVisibleFragment()' in capture
 assert 'whiteBackground && !jgBackdrop' in header
 assert 'if (!jgBackdrop && !usesActionBarFadeBackground())' in header
@@ -31,18 +33,17 @@ assert 'drawsOwnSheetBackground() { return true; }' in call
 assert 'progressToFullscreenMode != 0) return listViewBackgroundPaint' in call
 assert 'drawRoundRect(rect, dp(13), dp(13), jgParticipantBackground())' in call
 assert 'attachedFragment != null ? attachedFragment :' in sheet
-assert 'if (parent == content) return false' in capture
+assert 'if (p == content) {' in capture and 'release();' in capture.split('if (p == content) {')[1].split('return false;')[0]
 assert 'if (view == content) return null' in capture
 assert 'UItem.asCustom(preview, 100)' in editor
 assert 'Theme.getSelectorDrawable(!JgAppearance.enabled())' in editor
 print('PASS custom sheet ownership, video fallback, capture recursion and editor preview source guards')
 
-# JG: source-only guards for first-frame capture and the five reported surfaces.
 assert 'if (panel.isAttachedToWindow()) attachment.onViewAttachedToWindow(panel)' in capture
 assert 'panelObserver.addOnPreDrawListener(firstFrame)' in capture
 assert 'panelObserver.removeOnPreDrawListener(firstFrame)' in capture
 assert 'return super.create(view, provider, true, liquid)' in capture
-assert 'panel.getRootView() != content.getRootView()' in capture
+assert 'View root = content.getRootView();' in capture and 'panel.getRootView() != root' in capture
 assert 'JgGlass.dialog(jgProvider)' in sheet
 assert 'drawJgGlassBackground(canvas, rect, dp(12) * rad)' in call
 assert 'otherItem.setJgPopupSource(containerView, resourcesProvider)' in call

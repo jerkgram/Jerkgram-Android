@@ -2147,7 +2147,7 @@ public class ImageLoader {
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 2 * 4 * 5) {
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : Math.min(cacheSize, memoryClass < 192 ? 4 << 20 : 10 << 20)) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
@@ -2791,6 +2791,20 @@ public class ImageLoader {
             return getFromLottieCache(key) != null;
         } else {
             return getFromMemCache(key) != null;
+        }
+    }
+
+    static void trimInactive(boolean critical) {
+        ImageLoader loader = Instance;
+        if (loader == null) return;
+        if (critical) {
+            loader.clearMemory();
+            loader.wallpaperMemCache.evictAll();
+        } else {
+            loader.memCache.trimInactive();
+            loader.smallImagesMemCache.trimInactive();
+            loader.lottieMemCache.trimInactive();
+            loader.wallpaperMemCache.trimInactive();
         }
     }
 

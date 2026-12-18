@@ -12,7 +12,6 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.*;
 
-// JG: bounded history pages and one FileLoader subscription at a time; all I/O off UI.
 final class ChatExportEngine {
     interface Progress { void update(long count, String phase); }
     static final class ExportError extends IOException { ExportError(String reason) { super(reason); } }
@@ -81,8 +80,6 @@ final class ChatExportEngine {
         while (true) {
             check();
             CompletableFuture<Object> future = new CompletableFuture<>();
-            // JG: Java names native RequestFlagIgnoreFloodWait (1024) DoNotWaitFloodWait.
-            // Return the error to this worker, which waits the server-specified interval below.
             int token = ConnectionsManager.getInstance(options.account).sendRequest(request, (response, error) -> future.complete(error != null ? error : response),
                     ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagDoNotWaitFloodWait);
             Object response;
@@ -190,7 +187,6 @@ final class ChatExportEngine {
         File cached = loader.getPathToAttach(attachment);
         if (!usable(cached)) cached = loader.getPathToAttach(attachment, true);
         if (!usable(cached) && m.attachPath != null && !m.attachPath.isEmpty()) cached = new File(m.attachPath);
-        // JG: encrypted-at-rest cache is still local. Never copy ciphertext as a JPEG/voice file.
         File key = null;
         File encrypted = new File(loader.getPathToAttach(attachment, true).getAbsolutePath() + ".enc");
         if (!usable(cached)) {

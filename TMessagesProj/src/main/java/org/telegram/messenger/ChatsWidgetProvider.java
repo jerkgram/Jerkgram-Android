@@ -65,7 +65,6 @@ public class ChatsWidgetProvider extends AppWidgetProvider {
         return n - 1;
     }
 
-    // JG: rebind only widgets owned by the account whose local projection changed.
     public static void refreshFiltering(int account) {
         try {
             Context context=ApplicationLoader.applicationContext;

@@ -55,7 +55,6 @@ public final class JgProtectedActions {
         });
     }
 
-    // JG: protected albums arrive here as a group, so save every original resource.
     public static void save(MessageObject.GroupedMessages group) {
         if (group == null || group.messages == null || group.messages.isEmpty()) { unavailable(); return; }
         for (MessageObject object : group.messages) save(object);
@@ -76,7 +75,6 @@ public final class JgProtectedActions {
         });
     }
 
-    // JG: keep a protected album together in Android's multi-file share flow.
     public static void share(MessageObject.GroupedMessages group) {
         if (group == null || group.messages == null || group.messages.isEmpty()) { unavailable(); return; }
         if (group.messages.size() == 1) { share(group.messages.get(0)); return; }
@@ -125,7 +123,6 @@ public final class JgProtectedActions {
         return true;
     }
 
-    // JG: private originals need a scoped writer; generic Telegram saveFile rejects them.
     private static void export(int account,File file,int type,String name,String mime,Utilities.Callback<Uri> callback) {
         long user=UserConfig.getInstance(account).getClientUserId();
         JgProtectedResources.QUEUE.postRunnable(()->{

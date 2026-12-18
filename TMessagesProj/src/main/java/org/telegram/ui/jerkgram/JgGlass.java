@@ -2,6 +2,7 @@ package org.telegram.ui.jerkgram;
 
 import androidx.core.graphics.ColorUtils;
 import android.graphics.Color;
+import org.telegram.messenger.JgPerformance;
 import android.view.View;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
@@ -20,7 +21,6 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 
 import java.util.ArrayList;
 
-// JG: clear surfaces; the actual backdrop stays visible through the native glass renderer.
 public final class JgGlass {
     private static final me.vkryl.core.reference.ReferenceList<BlurredBackgroundDrawableViewFactory> factories = new me.vkryl.core.reference.ReferenceList<>();
 
@@ -28,7 +28,6 @@ public final class JgGlass {
         for (BlurredBackgroundDrawableViewFactory factory : factories) factory.updateLinkedColors();
     }
 
-    // JG: source ownership follows the View tree; no process-wide map or frame polling.
     public static void register(View root, BlurredBackgroundDrawableViewFactory factory) {
         root.setTag(org.telegram.messenger.R.id.jg_glass_factory, factory);
         factory.enableAppearanceTracking();
@@ -44,7 +43,6 @@ public final class JgGlass {
         }
         return null;
     }
-    // JG: secondary labels need sufficient contrast over a moving translucent surface.
     public static int secondaryText(Theme.ResourcesProvider provider) {
         int secondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, provider);
         return JgAppearance.enabled() ? ColorUtils.blendARGB(secondary,
@@ -64,13 +62,10 @@ public final class JgGlass {
                 .build();
     }
 
-    // JG: popup menus cover live text, unlike cards over a wallpaper. Keep readable
-    // material even when the blur source is unavailable or is wallpaper-only.
     public static BlurredBackgroundProvider popup(Theme.ResourcesProvider resourcesProvider) {
         return overlay(resourcesProvider, Theme.key_windowBackgroundWhite, 150);
     }
 
-    // JG: dialog text keeps native theme colors; its backdrop uses the shared glass opacity.
     public static BlurredBackgroundProvider dialog(Theme.ResourcesProvider resourcesProvider) {
         return overlay(resourcesProvider, Theme.key_dialogBackground, 184);
     }
@@ -79,23 +74,19 @@ public final class JgGlass {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
                 .setBackgroundColor((provider, dark) -> ColorUtils.setAlphaComponent(
                         JgAppearance.enabled() ? (dark ? Color.BLACK : Color.WHITE) : Theme.getColor(backgroundKey, provider),
-                        // JG: a modal covers text, so retain a readable material floor.
-                        Math.max(minimumAlpha, JgAppearance.panelAlpha())))
+                        Math.max(JgPerformance.tier() == JgPerformance.EMERGENCY ? 230 : minimumAlpha,
+                                JgAppearance.panelAlpha())))
                 .setStrokeColorTop(0x28ffffff, 0x28ffffff)
                 .setStrokeColorBottom(0x10000000, 0x10ffffff)
                 .setStrokeWidth(AndroidUtilities.dpf2(0.5f), AndroidUtilities.dpf2(0.33f))
                 .build();
     }
 
-    // JG: the same avatar backdrop and section material on every Jerkgram settings page.
     public static void install(BaseFragment fragment, FrameLayout root, UniversalRecyclerView list) {
-        // JG: installing twice must not add a second backdrop, watcher or layout listener.
         if (root.getTag(org.telegram.messenger.R.id.jg_glass_factory) != null) return;
         JgProfileBackdrop backdrop = new JgProfileBackdrop(root.getContext(), fragment.getResourceProvider());
         backdrop.setOwner(fragment);
         backdrop.setAccount(fragment.getCurrentAccount());
-        // JG: keep one continuous source behind the bar and content instead of sampling
-        // negative coordinates above a content-only source (an opaque stripe on screen).
         fragment.getActionBar().setAddToContainer(false);
         root.addView(fragment.getActionBar(), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -109,7 +100,7 @@ public final class JgGlass {
         BlurredBackgroundDrawableViewFactory factory = backdrop.factory(new ViewPositionWatcher(root), root);
         register(root, factory);
         list.adapter.setApplyBackground(false);
-        list.setJgSettingsGlass(true, fragment.getResourceProvider()); // JG: also clear nested/recycled custom row fills.
+        list.setJgSettingsGlass(true, fragment.getResourceProvider());
         applySections(list, factory, fragment.getResourceProvider());
         fragment.getActionBar().setBackgroundColor(Color.TRANSPARENT);
         fragment.getActionBar().setCastShadows(false);
@@ -134,9 +125,7 @@ public final class JgGlass {
         return renderer;
     }
 
-    // JG: a RenderNode is a retained reference, not a canvas snapshot. Reusing one
-    // for several cards makes earlier draw commands acquire the final card's height.
-    // Pool by visible draw slot, never by message/adapter index; scrolling doesn't grow it.
+    // Each visible slot needs a distinct RenderNode until the frame is submitted.
     public static final class SectionRenderer implements RecyclerListView.SectionBackground {
         private final View list;
         private final BlurredBackgroundDrawableViewFactory factory;

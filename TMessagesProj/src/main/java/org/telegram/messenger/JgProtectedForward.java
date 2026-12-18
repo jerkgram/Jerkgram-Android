@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import android.widget.Toast;
 
-// JG: protected sources never enter server-side forwardMessages; native sender receives fresh uploads.
 public final class JgProtectedForward {
     private static final int[] preparing = new int[UserConfig.MAX_ACCOUNT_COUNT]; // UI, <=2 batches/account
     public interface Callback { void run(boolean sent); }
@@ -41,7 +40,6 @@ public final class JgProtectedForward {
         }catch(Exception error){FileLog.e(error);callback.run(false);return;}
         preparing[account]++;b.next(0);
     }
-    // JG: mixed selections must retain permission for every protected source.
     private static boolean allowedSources(int account,ArrayList<MessageObject> messages) {
         for(MessageObject object:messages) {
             if(object==null || object.currentAccount!=account)return false;
@@ -70,14 +68,11 @@ public final class JgProtectedForward {
             MessageObject source=sources.get(index);
             TLRPC.MessageMedia m=MessageObject.getMedia(source.messageOwner);
             if(m==null||m instanceof TLRPC.TL_messageMediaEmpty||m instanceof TLRPC.TL_messageMediaWebPage){next(index+1);return;}
-            // JG: secret/deleted contacts and locations are native payloads, not files.
             if(m instanceof TLRPC.TL_messageMediaContact || m instanceof TLRPC.TL_messageMediaGeo
                     || m instanceof TLRPC.TL_messageMediaVenue){next(index+1);return;}
             if(m.photo==null&&m.document==null){finish(false);return;}
             JgProtectedResources.acquire(source,JgSettingsStore.Keys.PROTECTED_FORWARD,(file,error)->{
                 if(file==null||!current()){finish(false);return;}
-                // JG: native original-photo upload accepts only its account-scoped reply staging
-                // directory. A protected private path otherwise falls back to a nonexistent cache file.
                 JgProtectedResources.QUEUE.postRunnable(() -> {
                     File upload=null;
                     try {
@@ -146,7 +141,6 @@ public final class JgProtectedForward {
                         params.put("jg_original_photo_v1","1");
                         send=SendMessagesHelper.SendMessageParams.of(photo,file.getPath(),peer,null,top,text,entities,null,params,notify,date,repeat,0,null,false,message.media.spoiler);
                     }else{
-                        // JG: secret media uses TL_documentEncrypted; copy into a fresh upload descriptor.
                         TLRPC.TL_document fresh = new TLRPC.TL_document();
                         fresh.mime_type = document.mime_type; fresh.size = file.length();
                         fresh.date = document.date; fresh.attributes.addAll(document.attributes);

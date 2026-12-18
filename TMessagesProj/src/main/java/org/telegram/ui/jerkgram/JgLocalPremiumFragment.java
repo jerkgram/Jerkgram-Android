@@ -9,7 +9,6 @@ import org.telegram.ui.ActionBar.*;
 import org.telegram.ui.Components.*;
 import java.util.ArrayList;
 
-/** JG: explicit opt-in, account-scoped settings. No server subscription flags. */
 public final class JgLocalPremiumFragment extends BaseFragment {
     private UniversalRecyclerView list;
     @Override public View createView(Context context) {
@@ -36,7 +35,6 @@ public final class JgLocalPremiumFragment extends BaseFragment {
                 getMessagesController().isSponsoredBlockedLocally()));
 
         JgTransferControls.add(items, this);
-        // JG: speech models and availability are owned by Telegram's gated on-device path.
         if (org.telegram.ui.Dictation.DictationAsr.isLocalTranscriptionAvailable(currentAccount)) {
             items.add(UItem.asSettingsCell(13, R.drawable.msg_translate, getString(R.string.SpeechToTextTitle)));
             items.add(UItem.asShadow(getString(R.string.SpeechToTextOnDeviceInfo)));
@@ -55,7 +53,6 @@ public final class JgLocalPremiumFragment extends BaseFragment {
         list.adapter.update(true);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.jgLocalPremiumChanged, currentAccount);
     }
-    // JG: one mutation path shared by the inline settings and specialized editor.
     static boolean toggleSetting(int currentAccount, int id) {
         JgSettingsStore settings = JgSettingsStore.account(currentAccount);
         String key = id == 1 ? JgLocalPremium.MASTER : id == 2 ? JgLocalPremium.TRANSLATE
@@ -66,7 +63,6 @@ public final class JgLocalPremiumFragment extends BaseFragment {
             boolean enabled = id == 1 ? JgLocalPremium.enabled(currentAccount) : settings.getBoolean(key, id == 4 || id == 11);
             if (id == 1 && !enabled) settings.setLong(JgLocalPremium.OWNER, UserConfig.getInstance(currentAccount).getClientUserId());
             settings.setBoolean(key, !enabled);
-            // JG: selecting a useful capability also enables its owning local feature.
             if (!enabled && (id == 2 || id == 3 || id == 12)) {
                 settings.setLong(JgLocalPremium.OWNER, UserConfig.getInstance(currentAccount).getClientUserId());
                 settings.setBoolean(JgLocalPremium.MASTER, true);

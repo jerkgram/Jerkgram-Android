@@ -50,6 +50,16 @@ import java.io.File;
 import java.util.Locale;
 
 public class ApplicationLoader extends Application {
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        JgPerformance.trim(level);
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        JgPerformance.trim(TRIM_MEMORY_RUNNING_CRITICAL);
+    }
+
 
     public static ApplicationLoader applicationLoaderInstance;
 
@@ -81,7 +91,6 @@ public class ApplicationLoader extends Application {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
-        // JG: persisted account capacity must be available before providers initialize.
         applicationContext = this;
     }
 
@@ -339,22 +348,15 @@ public class ApplicationLoader extends Application {
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
 
-        // JG: прогрев кэшей настроек Jerkgram в фоне, чтобы UI-пути не делали синхронный I/O
         Utilities.globalQueue.postRunnable(JgSettingsStore::warmUp);
-        // JG: rules are loaded off UI; account identity is checked on publication.
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) JgFiltering.load(a);
 
-        // JG v2: Deleted Messages больше НЕ регистрирует наблюдателей на старте.
-        // Capture = чистый наблюдатель, вызывается напрямую из MessagesController.deleteMessages
-        // ДО стандартной обработки, строго под guard JgSettingsStore.deletedMessagesEnabled().
-        // OFF = ноль Jg-вызовов в потоке удаления; никаких скрытых observers/processors.
 
         try {
             ConnectionsManager.native_setJava(false);
         } catch (UnsatisfiedLinkError error) {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
-        // JG: fail-closed Analytics v3 rollout; no account data enters this module.
         org.telegram.messenger.analytics.AnalyticsRuntime.initialize(this);
         new ForegroundDetector(this) {
             @Override
@@ -402,7 +404,6 @@ public class ApplicationLoader extends Application {
             try {
                 applicationContext.startService(new Intent(applicationContext, NotificationsService.class));
             } catch (Throwable error) {
-                // JG: modern Android can reject background service starts; push remains the owner.
                 FileLog.e("Background notification service start rejected", error);
 
             }

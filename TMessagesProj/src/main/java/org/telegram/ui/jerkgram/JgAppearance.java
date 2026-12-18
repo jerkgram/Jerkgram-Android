@@ -3,8 +3,6 @@ package org.telegram.ui.jerkgram;
 import org.telegram.messenger.JgSettingsStore;
 import org.telegram.messenger.NotificationCenter;
 
-// JG: global theme policy cached once, with no preferences access in rendering.
-// Video-avatar playback remains a separate per-account setting.
 public final class JgAppearance {
     private static volatile boolean enabled = JgSettingsStore.global().getBoolean(JgSettingsStore.Keys.GLASS_INTERFACE, true);
     private static volatile int transparency = clamp(JgSettingsStore.global().getInt(JgSettingsStore.Keys.GLASS_TRANSPARENCY, 70));
@@ -29,7 +27,7 @@ public final class JgAppearance {
         changed();
     }
 
-    private static void changed() {
+    public static void changed() {
         JgGlass.refreshColors();
         JgSettingsSurface.refreshPanels();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.jgAppearanceChanged);

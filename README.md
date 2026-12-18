@@ -1,64 +1,62 @@
 # Jerkgram for Android
 
-Jerkgram is a modified Telegram Android client. This repository publishes the
-Android implementation, resources, native integration, pinned dependencies and
-build tooling. It is not the iOS client.
+Jerkgram is an unofficial Telegram client for Android. It adds local message
+history, chat export, privacy controls and a customizable Liquid Glass interface.
 
-Current source base: Telegram **13.4.0**, upstream commit
-[`378037ad3c81fe838d8e16fbf3af0b4b58e9f0df`](https://github.com/DrKLO/Telegram/commit/378037ad3c81fe838d8e16fbf3af0b4b58e9f0df).
-The owner-approved Android release label is **Jerkgram 1.0.0 Stable · Build 3**.
-This names the prepared source release; no matching APK has been verified or
-published yet. The initial public snapshot includes the latest Jerkgram performance changes.
-See [source provenance](docs/SOURCE_PROVENANCE.md) for its exact origin and limits.
+[Build from source](BUILDING.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Releases](https://github.com/jerkgram/Jerkgram-Android/releases) · [License](LICENSE)
 
-## Source and builds
+## Features
+
+- **Privacy** — Configure read receipts, online status and typing indicators in Ghost Mode.
+- **Local history** — Review saved copies of deleted messages and earlier edits. The archive can only show content the client has received.
+- **Chat export** — Save a conversation or a date range as HTML or JSON. Choose media types and a destination with Android’s folder picker.
+- **Appearance** — Customize glass surfaces, profile backgrounds, the call screen and [graphics quality](docs/PERFORMANCE.md).
+- **Media and language** — Adjust transfer speeds, manage local files, translate text and transcribe voice messages. Transcription depends on Telegram permissions and model availability.
+- **Preferences** — Show seconds in message timestamps and manage analytics in settings.
+
+## Source and releases
+
+The current source version is **Jerkgram 1.0.0 Stable · Build 3**, based on
+[Telegram for Android 13.4.0](docs/SOURCE_PROVENANCE.md).
+The `main` branch may contain changes made after a release. To inspect the
+source for a specific APK, use the tag linked in its release notes and check
+the APK’s SHA-256 and signing certificate against the published values.
+
+To build your own copy, clone the repository with its submodules. GitHub’s
+source archives omit the submodule contents.
 
 ```sh
 git clone --recurse-submodules https://github.com/jerkgram/Jerkgram-Android.git
 cd Jerkgram-Android
 ```
 
-Use **[BUILDING.md](BUILDING.md)** for independent builds with your own Telegram
-API identity. Private signing keys and service credentials are intentionally not
-included. GitHub's automatic source ZIP does not contain submodules: use recursive
-Git checkout, including when checking out a release tag.
+Follow the [build guide](BUILDING.md) to configure your Telegram API credentials.
+A self-build installs alongside the official Jerkgram app and keeps its data separate.
 
-Official APKs belong in **[Releases](https://github.com/jerkgram/Jerkgram-Android/releases)**,
-with their version, exact source tag, changelog, SHA-256 and signing-certificate
-fingerprint. **This source publication has no verified release APK attached yet.**
-No build or device test was run as part of publication. Do not infer binary/source
-correspondence from a version number or filename alone.
-
-## Features in this source snapshot
-
-- Jerkgram settings, privacy/Ghost controls and local message retention/history.
-- Glass surfaces and customized profiles, settings and call presentation.
-- User-initiated chat export to JSON/HTML through Android's document picker.
-- Transfer controls, message timestamps with seconds and local media management.
-- Local transcription integrations and translation. Telegram's native
-  transcription remains subject to server availability and authorization.
-- Analytics v3 with user controls; no account credentials belong in telemetry.
-
-This list describes implemented source paths, not a claim that all features have
-passed device testing. [Unreleased changes](CHANGELOG.md) and the
-[performance audit](docs/PERFORMANCE_AUDIT_2026-12-09.md) record current work.
+| Directory | Contents |
+| --- | --- |
+| [TMessagesProj](TMessagesProj/) | Shared Android client, interface, resources and native code |
+| [TMessagesProj_AppStandalone](TMessagesProj_AppStandalone/) | Standalone APK module |
+| [TMessagesProj/jni/prebuild](TMessagesProj/jni/prebuild/) | Recipes for rebuilding native libraries |
+| [docs](docs/) | [Source provenance](docs/SOURCE_PROVENANCE.md), [dependency revisions](docs/dependencies.json) and [release verification](docs/RELEASING.md) |
 
 ## License and services
 
-Telegram-derived source headers license that code under **GPL-2.0-or-later**;
-the original license text is retained in [LICENSE](LICENSE). Dependencies retain
-their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the
-license files at each pinned dependency revision. In particular tinyasr uses
-GPL-3.0-or-later; do not treat all dependencies as GPL v2-only.
+Jerkgram builds on the work of the [Telegram Android developers](https://github.com/DrKLO/Telegram)
+and contributors. Telegram-derived code is licensed under **GPL-2.0-or-later**
+as stated in its source headers. See [LICENSE](LICENSE) and
+[third-party notices](THIRD_PARTY_NOTICES.md) for attribution and licensing.
+Dependencies retain their own licenses, including **GPL-3.0-or-later** for tinyasr.
 
-Using Telegram's network requires your own API identity and compliance with
-[Telegram API Terms](https://core.telegram.org/api/terms). Google, Huawei and
-other service SDKs have their own terms and configuration requirements.
+Use your own API credentials and follow the [Telegram API Terms](https://core.telegram.org/api/terms).
+Google, Huawei and other service providers have separate terms.
 
-## По-русски
+## На русском
 
-Здесь опубликованы исходники Android-клиента, зависимости и инструкция
-[самостоятельной сборки](BUILDING.md). Ключ подписи официального приложения,
-API-данные и токены не публикуются. Самостоятельная сборка использует отдельный
-пакет и не заменяет установленный официальный Jerkgram. Выпуски APK публикуются
-в Releases только после установления соответствия исходникам.
+Jerkgram для Android — неофициальный клиент Telegram с локальным архивом сообщений,
+экспортом переписок и дополнительными настройками приватности и оформления.
+
+Для [самостоятельной сборки](BUILDING.md) нужны исходники с подмодулями и
+собственные API-данные Telegram. Такая сборка устанавливается рядом с официальным
+Jerkgram и хранит данные отдельно. Для проверки конкретного APK используйте тег
+исходников, SHA-256 и отпечаток сертификата из [описания выпуска](https://github.com/jerkgram/Jerkgram-Android/releases).

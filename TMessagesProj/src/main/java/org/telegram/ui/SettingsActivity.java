@@ -131,7 +131,7 @@ import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.voip.VoIPHelper;
 import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.Stars.StarsIntroActivity;
-import org.telegram.ui.jerkgram.JgSettingsFragment; // JG: Jerkgram settings entry point
+import org.telegram.ui.jerkgram.JgSettingsFragment;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.Stories.recorder.DualCameraView;
 import org.telegram.ui.TON.TONIntroActivity;
@@ -263,7 +263,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         };
 
         jgBackdrop = new org.telegram.ui.jerkgram.JgProfileBackdrop(context, resourceProvider);
-        jgBackdrop.setOwner(this); // JG: background video needs the settings fragment lifecycle too.
+        jgBackdrop.setOwner(this);
         jgBackdrop.setAccount(currentAccount);
         contentView.addView(jgBackdrop, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -284,7 +284,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                         finishFragment();
                     }
                 } else if (id == 3 || id == 4) {
-                    // JG: local display preference only; never alters server phone privacy.
                     org.telegram.messenger.JgSettingsStore.account(currentAccount).setBoolean(
                             "Jg_HideOwnPhone_" + getUserConfig().getClientUserId(), id == 3);
                     setInfo();
@@ -533,7 +532,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
     }
 
-    // JG: per-user key also prevents account-slot reuse from changing another user's choice.
     private boolean jgOwnPhoneHidden() {
         return org.telegram.messenger.JgSettingsStore.account(currentAccount).getBoolean(
                 "Jg_HideOwnPhone_" + getUserConfig().getClientUserId(), false);
@@ -638,7 +636,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     @Override
     public void onResume() {
         super.onResume();
-        setInfo(); // JG: phone visibility may have changed in the own-profile screen.
+        setInfo();
         if (listView.adapter != null) {
             listView.adapter.update(false);
         }
@@ -818,7 +816,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        // JG: stable layout: profile, available wallet, client sections, proxy, saved messages.
         items.add(SettingCell.Factory.of(1007, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom,
                 R.drawable.settings_account, getString(R.string.MyProfile)));
         items.add(UItem.asShadow(null));
@@ -828,7 +825,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        // JG: one glass card of direct feature entries, matching the client settings hierarchy.
         items.add(SettingCell.Factory.of(1000, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.msg_settings, getString(R.string.Jg_Settings)));
         items.add(SettingCell.Factory.of(1001, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.msg_secret, getString(R.string.Jg_SectionGhostMode)));
         items.add(SettingCell.Factory.of(1002, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_message, getString(R.string.Jg_SectionMessages)));
@@ -903,7 +899,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private void presentSettingFragment(BaseFragment fragment) {
-        fragment.enableJgSettingsSurface(); // JG: includes tablet navigation which bypasses presentFragment().
+        fragment.enableJgSettingsSurface();
         if (AndroidUtilities.isTablet() && LaunchActivity.instance != null && LaunchActivity.instance.getRightActionBarLayout() != null) {
             final INavigationLayout layout = LaunchActivity.instance.getRightActionBarLayout();
             if (!layout.getFragmentStack().isEmpty()) {
@@ -986,7 +982,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 10:
                 presentSettingFragment(new LanguageSelectActivity());
                 break;
-            case 1007: { // JG: profile remains separate from editing account details below.
+            case 1007: {
                 Bundle args = new Bundle();
                 args.putLong("user_id", getUserConfig().getClientUserId());
                 args.putBoolean("my_profile", true);
@@ -1002,25 +998,25 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentFragment(new ChatActivity(args));
                 break;
             }
-            case 1001: // JG: direct access without changing stored preferences.
+            case 1001:
                 presentSettingFragment(new org.telegram.ui.jerkgram.JgGhostSettingsFragment());
                 break;
-            case 1002: // JG: direct access without changing stored preferences.
+            case 1002:
                 presentSettingFragment(new org.telegram.ui.jerkgram.JgDeletedMessagesSettingsFragment());
                 break;
-            case 1003: // JG: direct access without changing stored preferences.
+            case 1003:
                 presentSettingFragment(new org.telegram.ui.jerkgram.JgProtectedSettingsFragment());
                 break;
-            case 1004: // JG: direct access without changing stored preferences.
+            case 1004:
                 presentSettingFragment(new org.telegram.ui.jerkgram.JgStorySettingsFragment());
                 break;
-            case 1005: // JG: direct access without changing stored preferences.
+            case 1005:
                 presentSettingFragment(new org.telegram.ui.jerkgram.JgAppearanceSettingsFragment());
                 break;
-            case 1006: // JG: direct access without changing stored preferences.
+            case 1006:
                 presentSettingFragment(new org.telegram.ui.jerkgram.JgAboutFragment());
                 break;
-            case 1000: // JG: Jerkgram settings entry point
+            case 1000:
                 presentSettingFragment(new JgSettingsFragment());
                 break;
 

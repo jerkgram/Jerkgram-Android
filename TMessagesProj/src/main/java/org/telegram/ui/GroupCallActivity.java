@@ -224,13 +224,11 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 public class GroupCallActivity extends BottomSheet implements NotificationCenter.NotificationCenterDelegate, VoIPService.StateListener, FactorAnimator.Target {
-    // JG: the call container already draws shadowDrawable at its own sheet offset.
     @Override protected boolean drawsOwnSheetBackground() { return true; }
 
     private final Paint jgParticipantTint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Paint jgParticipantBackground() {
         if (!hasJgGlassBackground() || renderersContainer == null || renderersContainer.progressToFullscreenMode != 0) return listViewBackgroundPaint;
-        // JG: retain a subtle grouping layer without reintroducing the call's blue palette.
         jgParticipantTint.setColor(Color.WHITE);
         jgParticipantTint.setAlpha(listViewBackgroundPaint.getAlpha() * 14 / 255);
         return jgParticipantTint;
@@ -2836,8 +2834,6 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 updateTopBulletinY();
 
                 if (renderersContainer.progressToFullscreenMode != 1f) {
-                    // JG: this class owns a different shadowDrawable from BottomSheet.
-                    // Draw the shared material at the moving sheet bounds, not that native blue shadow.
                     rect.set(0, top, getMeasuredWidth(), height);
                     if (!drawJgGlassBackground(canvas, rect, dp(12) * rad)) {
                         shadowDrawable.setBounds(0, (int) top, getMeasuredWidth(), height);
@@ -4569,7 +4565,6 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         actionBar.getAdditionalSubtitleTextView().setTranslationY(dp(20));
 
         otherItem = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_voipgroup_actionBarItems));
-        // JG: capture the call sheet behind its separate popup window.
         otherItem.setJgPopupSource(containerView, resourcesProvider);
         otherItem.setLongClickEnabled(false);
         otherItem.setIcon(R.drawable.ic_ab_other);
@@ -6299,7 +6294,6 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
     public void show() {
         // NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 2048);
         super.show();
-        // JG: the shared material is attached by BottomSheet.onCreate, after the constructor.
         setColorProgress(colorProgress);
         updateLiveCaptions();
     }
@@ -6490,7 +6484,6 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         float finalColorProgress = colorProgress;
         float finalColorProgress2 = Math.max(colorProgress, renderersContainer == null ? 0 : renderersContainer.progressToFullscreenMode);
         backgroundColor = AndroidUtilities.getOffsetColor(Theme.getColor(Theme.key_voipgroup_actionBarUnscrolled), Theme.getColor(Theme.key_voipgroup_actionBar), finalColorProgress, 1.0f);
-        // JG: the sheet already provides the material in non-video mode.
         final boolean glassSheet = hasJgGlassBackground() && (renderersContainer == null || renderersContainer.progressToFullscreenMode == 0);
         actionBarBackground.setBackgroundColor(glassSheet ? Color.TRANSPARENT : backgroundColor);
         otherItem.redrawPopup(0xff232A33);

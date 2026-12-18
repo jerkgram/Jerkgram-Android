@@ -18,7 +18,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import java.util.Calendar;
 
-// JG: user initiated, SAF-only export. No new storage permission or automatic upload.
 public final class ChatExportUi {
     public static final int PICK_FOLDER = 9147;
     private static final String PREFS = "jg_chat_export_picker";
@@ -27,7 +26,6 @@ public final class ChatExportUi {
     public static void show(BaseFragment fragment, long dialog, long migrated, String title, boolean secret) {
         Activity c = fragment.getParentActivity();
         if (c == null) return;
-        // JG: cancellation remains accessible even if system notifications were denied.
         if (ChatExportService.isRunning()) {
             fragment.showDialog(new AlertDialog.Builder(c, fragment.getResourceProvider())
                     .setTitle(text(R.string.JgExportChat)).setMessage(text(R.string.JgExportBusy))
@@ -46,7 +44,6 @@ public final class ChatExportUi {
         explanation.setText(text(secret ? R.string.JgExportSecret : R.string.JgExportDescription));
         explanation.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, fragment.getResourceProvider()));
         form.addView(explanation);
-        // JG: client-native controls use the same theme and glass host as the rest of the app.
         int[] selectedFormat = {0};
         RadioCell[] formats = new RadioCell[3];
         String[] formatNames = {"JSON + HTML", "JSON", "HTML"};
@@ -97,7 +94,6 @@ public final class ChatExportUi {
         AlertDialog dialogUi = new AlertDialog.Builder(c, fragment.getResourceProvider()).setTitle(text(R.string.JgExportChat))
                 .setView(scroll)
                 .setNegativeButton(text(R.string.Cancel), (d, which) -> d.dismiss())
-                // JG: bind the callback before showing. A detached fragment may never create the button view.
                 .setPositiveButton(text(R.string.JgExportChooseFolder), (d, which) -> {
                     long mb;
                     try {
@@ -133,7 +129,6 @@ public final class ChatExportUi {
     private static boolean openFolderPicker(Activity activity, ChatExportOptions options) {
         android.content.SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         try {
-            // JG: LaunchActivity receives the result even if the original chat is gone.
             prefs.edit().putString("pending", options.toJson().toString()).apply();
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
@@ -149,7 +144,6 @@ public final class ChatExportUi {
     }
 
     private static void midnight(Calendar c) { c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0); }
-    // JG: switches and compact date rows replace platform widgets with uncontrolled backgrounds.
     private static TextCheckCell toggle(BaseFragment fragment, int title) {
         TextCheckCell cell = new TextCheckCell(fragment.getParentActivity(), 0, true, fragment.getResourceProvider());
         cell.setTextAndCheck(text(title), true, true);
@@ -178,7 +172,6 @@ public final class ChatExportUi {
             ChatExportOptions o = ChatExportOptions.parse(pending);
             int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             if ((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == 0) throw new SecurityException();
-            // JG: some providers grant access to the selected tree only for the current task.
             if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
                 c.getContentResolver().takePersistableUriPermission(data.getData(), flags);
             }

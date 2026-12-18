@@ -1,4 +1,4 @@
-"""Reproduce logs (13) using the actual production DDL/query against real SQLite, including upgrade data."""
+"""Check media reply queries against the production table and index, including upgrades."""
 from pathlib import Path
 import json,re,sqlite3,tempfile
 root=Path(__file__).resolve().parents[2]
@@ -7,7 +7,7 @@ a=source.index('db.execSQL("CREATE TABLE IF NOT EXISTS deleted_messages ("')
 b=source.index('db.execSQL("CREATE UNIQUE INDEX',a)
 table=''.join(json.loads('"'+s+'"') for s in re.findall(r'"((?:[^"\\]|\\.)*)"',source[a:b]))
 index=re.search(r'db.execSQL\("(CREATE INDEX IF NOT EXISTS idx_jg_dm_dialog_group[^"\n]+)"\)',source).group(1)
-method=source[source.index('ArrayList<DeletedMessage> getMediaReplyMessages('):source.index('// JG: native full-completion')]
+method=source[source.index('ArrayList<DeletedMessage> getMediaReplyMessages('):source.index('DeletedMessage retainDownloadedOriginal(')]
 selection=re.search(r'database.query\("deleted_messages", null, "([^"]+)"',method).group(1)
 assert '"message_id ASC", "11"' in method
 folder=Path(tempfile.mkdtemp(prefix='jg-store-sql-'))

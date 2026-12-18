@@ -9,7 +9,6 @@ import android.provider.MediaStore;
 import java.io.*;
 import java.util.UUID;
 
-// JG: background-only export of a validated archive original, never an arbitrary private file.
 final class JgProtectedExport {
     static Uri save(ContentResolver resolver, int account, long user, File source, int type, String filename, String mime) throws Exception {
         File canonical=source.getCanonicalFile();

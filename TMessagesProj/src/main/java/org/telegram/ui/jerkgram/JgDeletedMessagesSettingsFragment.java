@@ -66,14 +66,11 @@ public class JgDeletedMessagesSettingsFragment extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        // JG: Deleted Messages v2 toggle (PER_ACCOUNT, default ON, saved values preserved).
         items.add(UItem.asHeader(getString(R.string.Jg_SectionDeletedMessages)));
         items.add(UItem.asSwitch(ITEM_DELETED_MESSAGES_V2, getString(R.string.Jg_DeletedMessagesV2)).setChecked(JgSettingsStore.deletedMessagesEnabled(currentAccount)));
         items.add(UItem.asShadow(getString(R.string.Jg_DeletedMessagesV2About)));
-        // JG: Keep deleted in chat toggle (PER_ACCOUNT, default ON, saved values preserved).
         items.add(UItem.asSwitch(ITEM_DELETED_MESSAGES_IN_CHAT, getString(R.string.Jg_DeletedMessagesInChat)).setChecked(JgSettingsStore.deletedMessagesInChat(currentAccount)));
         items.add(UItem.asShadow(getString(R.string.Jg_DeletedMessagesInChatAbout)));
-        // JG: View captured deleted messages
         items.add(UItem.asSettingsCell(ITEM_VIEW_DELETED, R.drawable.msg_message, getString(R.string.Jg_DeletedMessages)));
         items.add(UItem.asSwitch(4, getString(R.string.JgDeletedKeepMedia)).setChecked(JgSettingsStore.account(currentAccount).getBoolean(JgSettingsStore.Keys.DELETED_MEDIA, true)));
         items.add(UItem.asSwitch(5, getString(R.string.JgDeletedDownloadMedia)).setChecked(JgSettingsStore.account(currentAccount).getBoolean(JgSettingsStore.Keys.DELETED_AUTO_DOWNLOAD, true)));

@@ -6,7 +6,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.UUID;
 
-// JG: bounded, event-driven authorised download -> verified private original, shared by actions.
 public final class JgProtectedResources implements NotificationCenter.NotificationCenterDelegate {
     public interface Callback { void run(File file, int error); }
     static final DispatchQueue QUEUE = new DispatchQueue("jg-protected-files");
@@ -28,14 +27,12 @@ public final class JgProtectedResources implements NotificationCenter.Notificati
         if (object == null || object.messageOwner == null) { callback.run(null, R.string.JgProtectedUnavailable); return; }
         get(object.currentAccount).start(object, object, setting, callback);
     }
-    // JG: preserve the story parent so FileRefController refreshes via stories.getStoriesByID.
     public static void acquireStory(MessageObject object, org.telegram.tgnet.tl.TL_stories.StoryItem story, Callback callback) {
         if (object == null || story == null || story.dialogId == 0) {
             callback.run(null, R.string.JgProtectedUnavailable); return;
         }
         get(object.currentAccount).start(object, story, JgStoryArchive.ACCESS, callback);
     }
-    // JG: cancel only this archive consumer; shared Telegram downloads may have other users.
     public static void cancelStory(int account, long peer, int id) {
         JgProtectedResources owner=instances[account]; if(owner==null)return;
         for(Job job:new ArrayList<>(owner.jobs)) {

@@ -138,7 +138,7 @@ class FeedRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory, N
             messages.clear();
             return;
         }
-        JgFiltering.load(accountInstance.getCurrentAccount()); // JG
+        JgFiltering.load(accountInstance.getCurrentAccount());
         if(!JgFiltering.ready(accountInstance.getCurrentAccount()) || JgFiltering.chatHidden(accountInstance.getCurrentAccount(),dialogId)) {
             messages.clear();return;
         }
@@ -164,7 +164,7 @@ class FeedRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory, N
             if (guid == classGuid) {
                 messages.clear();
                 ArrayList<MessageObject> messArr = (ArrayList<MessageObject>) args[2];
-                for(MessageObject message:messArr)if(!JgFiltering.suppressed(message))messages.add(message); // JG
+                for(MessageObject message:messArr)if(!JgFiltering.suppressed(message))messages.add(message);
                 countDownLatch.countDown();
             }
         }

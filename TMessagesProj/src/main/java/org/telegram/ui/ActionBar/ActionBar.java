@@ -214,7 +214,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.chatAvatarContainer = chatAvatarContainer;
     }
 
-    // JG: a rounded account-title surface without changing menu/button layout.
     private boolean jgTitleGlass;
     public void setupJgTitleGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colors) {
         jgTitleGlass = true;
@@ -724,7 +723,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         setTitle(value, null);
     }
 
-    // JG: account renames update the base title without dismissing Telegram's connection overlay.
     public void setTitleKeepingOverlay(CharSequence value, Drawable rightDrawable) {
         if (lastOverlayTitle != null || titleOverlayShown) {
             lastTitle = value;
@@ -1401,7 +1399,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         ValueAnimator alphaUpdate = ValueAnimator.ofFloat(searchFieldVisibleAlpha, visible ? 1f : 0f);
         alphaUpdate.addUpdateListener(anm -> {
             searchFieldVisibleAlpha = (float) anm.getAnimatedValue();
-            if (jgTitleGlass) invalidate(); // JG: restore the capsule after search closes.
+            if (jgTitleGlass) invalidate();
 
             if (glassDrawable != null && glassModeIsForum) {
                 final float r1 = dp(23);
@@ -2076,7 +2074,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, ev); // JG: search/bar surfaces, native hit handling below.
+        org.telegram.ui.Components.blur3.LiquidTouch.dispatch(this, ev);
         if (chatAvatarContainer != null && glassMode) {
             if (ev.getAction() == MotionEvent.ACTION_DOWN) {
                 final int x = (int) ev.getX();
@@ -2510,7 +2508,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        // JG: the search field owns its surface; hide the account capsule behind it.
         if (glassDrawable != null && !glassOnlyBack && drawGlassTitle
                 && (!jgTitleGlass || org.telegram.ui.jerkgram.JgAppearance.enabled()
                     && !isSearchFieldVisible && searchFactor == 0f && searchFieldVisibleAlpha == 0f)) {
@@ -2561,7 +2558,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableMenu.draw(canvas);
         }
 
-        // JG: do not paint the old full-width scrim over the rounded account-title glass.
         if (blurredBackground && actionBarColor != Color.TRANSPARENT
                 && !(jgTitleGlass && org.telegram.ui.jerkgram.JgAppearance.enabled())) {
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());

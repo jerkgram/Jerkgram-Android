@@ -990,7 +990,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void cleanup() {
-        JgMediaReplyLink.cleanup(currentAccount); // JG: drop bounded waits/cache on native account cleanup.
+        JgMediaReplyLink.cleanup(currentAccount);
         delayedMessages.clear();
         unsentMessages.clear();
         sendingMessages.clear();
@@ -1090,13 +1090,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     if (file != null && media != null) {
                         if (message.type == 0) {
                             media.file = file;
-                            // JG: exact main payload bytes from the upload owner.
                             jgGhostUploaded(message, media, (Long) args[5]);
                             performSendMessageRequest(message.sendRequest, message.obj, message.originalPath, message, true, null, message.parentObject, null, message.scheduled);
                         } else if (message.type == 1) {
                             if (media.file == null && (message.coverPhotoSize == null || message.performMediaUpload)) {
                                 media.file = file;
-                                // JG: exact main payload bytes from the upload owner.
                                 jgGhostUploaded(message, media, (Long) args[5]);
                                 if (message.coverFile == null && message.coverPhotoSize != null) {
                                     performSendDelayedMessage(message);
@@ -1117,7 +1115,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         } else if (message.type == 2) {
                             if (media.file == null) {
                                 media.file = file;
-                                // JG: exact main payload bytes from the upload owner.
                                 jgGhostUploaded(message, media, (Long) args[5]);
                                 if (media.thumb == null && message.photoSize != null && message.photoSize.location != null) {
                                     performSendDelayedMessage(message);
@@ -1131,14 +1128,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             }
                         } else if (message.type == 3) {
                             media.file = file;
-                            // JG: exact main payload bytes from the upload owner.
                             jgGhostUploaded(message, media, (Long) args[5]);
                             performSendMessageRequest(message.sendRequest, message.obj, message.originalPath, null, message.parentObject, null, message.scheduled);
                         } else if (message.type == 4) {
                             if (media instanceof TLRPC.TL_inputMediaUploadedDocument) {
                                 if (media.file == null) {
                                     media.file = file;
-                                    // JG: exact main payload bytes from the upload owner.
                                     jgGhostUploaded(message, media, (Long) args[5]);
                                     MessageObject messageObject = (MessageObject) message.extraHashMap.get(location + "_i");
                                     int index = message.messageObjects.indexOf(messageObject);
@@ -1198,13 +1193,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     uploadMultiMedia(message, media, null, (String) message.extraHashMap.get(location + "_o"));
                                 } else {
                                     media.file = file;
-                                    // JG: exact main payload bytes from the upload owner.
                                     jgGhostUploaded(message, media, (Long) args[5]);
                                     uploadMultiMedia(message, media, null, location);
                                 }
                             } else {
                                 media.file = file;
-                                // JG: exact main payload bytes from the upload owner.
                                 jgGhostUploaded(message, media, (Long) args[5]);
                                 uploadMultiMedia(message, media, null, location);
                             }
@@ -1604,7 +1597,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         int topicId = 0;
         for (int c = 0; c < objects.size(); c++) {
             MessageObject object = objects.get(c);
-            JgMediaReplyLink.cancel(currentAccount, object); // JG: no linked text request survives native cancellation.
+            JgMediaReplyLink.cancel(currentAccount, object);
             JgDeletedMediaReply.cancelUpload(currentAccount, object);
             if (object.scheduled) {
                 scheduled = true;
@@ -2263,7 +2256,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         long monoForumPeerId,
         MessageSuggestionParams suggestionParams
     ) {
-        // JG: forwards use existing remote resources; one stock date for the entire batch.
         final int scheduleDate = JgGhostMode.forwardDate(currentAccount, peer, requestedScheduleDate);
         if (messages == null || messages.isEmpty()) {
             return 0;
@@ -2297,7 +2289,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             }
             if (currentPayStars != payStars) {
                 AlertsCreator.ensurePaidMessageConfirmation(currentAccount, peer, Math.max(1, messages.size()), newPayStars -> {
-                    // JG: calculate an automatic date after confirmation, preserving only explicit schedules.
                     sendMessage(messages, peer, forwardFromMyName, hideCaption, notify, requestedScheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, newPayStars, monoForumPeerId, suggestionParams);
                 });
                 return 0;
@@ -2502,7 +2493,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 }
 
                 newMsg.params = new HashMap<>();
-                // JG: forwards use the same non-navigating automatic-delay UI.
                 if (requestedScheduleDate == 0 && scheduleDate != 0) {
                     newMsg.params.put(JgGhostMode.AUTO, Integer.toString(scheduleDate));
                 }
@@ -4470,7 +4460,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void sendMessage(SendMessageParams sendMessageParams) {
-        // JG: choose stock scheduled-send model before constructing local rows and RPCs.
         jgPrepareGhostSend(sendMessageParams);
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
@@ -4829,7 +4818,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         TLRPC.FileLocation location1 = photo.sizes.get(photo.sizes.size() - 1).location;
                         newMsg.attachPath = FileLoader.getInstance(currentAccount).getPathToAttach(location1, true).toString();
                     }
-                    // JG: native photo initialization ignores local `path`; keep our verified original BEFORE pending storage/layout/upload.
                     newMsg.attachPath = jgOriginalPhotoPath(params, path, newMsg.attachPath);
                     if (caption != null) {
                         newMsg.message = caption;
@@ -5358,7 +5346,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 reply = null;
             }
             newMsgObj = new MessageObject(currentAccount, newMsg, reply, true, true);
-            // JG: capture the actual native pending media object, before starting its upload.
             if (sendMessageParams.jgMediaReplyPrepared != null) sendMessageParams.jgMediaReplyPrepared.run(newMsgObj);
             newMsgObj.sendAnimationData = sendAnimationData;
             newMsgObj.wasJustSent = true;
@@ -6618,7 +6605,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
     }
 
-    // JG: an album is one native send intent: toggling during preparation cannot mix models.
     private void jgPrepareGhostSend(SendMessageParams params) {
         if (params.params != null && params.retryMessageObject == null) {
             String group = params.params.get("groupId");
@@ -6639,7 +6625,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         JgGhostMode.prepareSend(currentAccount, params);
     }
 
-    // JG: upload owner publishes exact main-file bytes for single media and bounded albums.
     private void jgGhostUploaded(DelayedMessage delayed, TLRPC.InputMedia media, long bytes) {
         MessageObject object = delayed.obj;
         if (delayed.type == 4 && delayed.messageObjects != null) {
@@ -6713,7 +6698,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         return null;
     }
 
-    // JG: staged originals stay in a bounded per-account directory; stock sends use their stock location.
     private String jgOriginalPhotoPath(MessageObject object, String fallback) {
         if (object == null) return fallback;
         return jgOriginalPhotoPath(object.messageOwner.params, object.messageOwner.attachPath, fallback);
@@ -7833,7 +7817,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             return;
         }
 
-        // JG: one schedule_date for all members, using the sum of actual uploaded payloads.
         JgGhostMode.finalizeSend(currentAccount, request, msgObjs);
         getConnectionsManager().sendRequest(request, (response, error) -> {
             if (error != null && FileRefController.isFileRefError(error.text)) {
@@ -8035,7 +8018,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     updateMediaPaths(msgObj, message, message.id, originalPath, false, message.params);
                                 }
                                 existFlags = msgObj.getMediaExistanceFlags();
-                                // JG: album acknowledgement supplies the real new anchor ID.
                                 JgMediaReplyLink.onMediaSent(currentAccount, msgObj, message);
                                 newMsgObj.id = message.id;
                                 newMsgObj.quick_reply_shortcut_id = message.quick_reply_shortcut_id;
@@ -8229,7 +8211,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             return;
         }
 
-        // JG: linked text is also a native pending row; only a NEW accepted media ID may be its reply.
         if (JgMediaReplyLink.prepareRequest(currentAccount, req, msgObj,
                 () -> performSendMessageRequest(req, msgObj, originalPath, parentMessage, check, delayedMessage, parentObject, params, scheduled),
                 () -> {
@@ -8238,13 +8219,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsgObj.id);
                     processSentMessage(newMsgObj.id); removeFromSendingMessages(newMsgObj.id, scheduled);
                 })) return;
-        // JG: outgoing row is durable before the read-only original lookup pauses its request.
         if (JgDeletedReply.prepareRequest(currentAccount, req, msgObj,
                 () -> performSendMessageRequest(req, msgObj, originalPath, parentMessage, check, delayedMessage, parentObject, params, scheduled))) return;
-        // JG: finalize once; persisted marker prevents adding delay again on retry/restart.
         JgGhostMode.finalizeSend(currentAccount, req, java.util.Collections.singletonList(msgObj));
         newMsgObj.reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
-            // JG: an original can disappear between lookup and send. Retry ONLY our explicit rejected text reply.
             if (JgDeletedReply.isReplyError(error) && req instanceof TLRPC.TL_messages_sendMessage && newMsgObj.params != null
                     && newMsgObj.params.containsKey("jg_deleted_reply_fallback_v1")) {
                 AndroidUtilities.runOnUIThread(() -> {
@@ -8483,8 +8461,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             for (int a = 0; a < updatesArr.size(); a++) {
                                 TLRPC.Update update = updatesArr.get(a);
                                 if (update instanceof TL_update.TL_updateNewMessage) {
-                                    // JG: server may deliver a near-due scheduled send immediately.
-                                    // Match the album/channel paths: store/display it as ordinary history.
                                     final TL_update.TL_updateNewMessage newMessage = (TL_update.TL_updateNewMessage) update;
                                     if (newMessage.message.action != null) {
                                         continue;
@@ -8625,7 +8601,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             existFlags = 0;
                         }
 
-                        // JG: canonical response/header evidence; short acknowledgements need a bounded read-back.
                         if (!isSentError && !sentMessages.isEmpty()) JgMediaReplyLink.onMediaSent(currentAccount, msgObj, newMsgObj);
                         if (!isSentError && !sentMessages.isEmpty()) JgDeletedReply.verifySent(currentAccount, req, msgObj, response, sentMessages.get(0));
 
@@ -8936,8 +8911,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 getMessagesStorage().putSentFile(originalPath, sentMedia.photo, sentFileType, "sent_" + sentMessage.peer_id.channel_id + "_" + sentMessage.id + "_" + DialogObject.getPeerDialogId(sentMessage.peer_id) + "_" + MessageObject.TYPE_PHOTO + "_" + MessageObject.getMediaSize(newMedia));
             }
 
-            // JG: server photo dimensions may differ. Publish the full staged upload under the new
-            // native largest-photo key, without a resize or moving the retained deleted original.
             if (newMsg.params != null && "1".equals(newMsg.params.get("jg_original_photo_v1"))) {
                 String stagedPath = jgOriginalPhotoPath(newMsgObj, "");
                 TLRPC.PhotoSize full = JgDeletedMediaDownload.largest(sentMessage);
@@ -12476,7 +12449,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public static class SendMessageParams {
-        // JG: internal explicit-original upload callback, absent from ordinary sends.
         public Utilities.Callback<MessageObject> jgMediaReplyPrepared;
         public String message;
         public String caption;

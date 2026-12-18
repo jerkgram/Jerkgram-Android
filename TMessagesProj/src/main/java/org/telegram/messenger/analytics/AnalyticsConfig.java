@@ -3,7 +3,6 @@ package org.telegram.messenger.analytics;
 import java.util.List;
 import java.util.Set;
 
-// JG: contract pinned to owner-provided v3Ingest / iOS d5c7f6f3. Release transport remains disabled.
 public final class AnalyticsConfig {
     public static final String ENDPOINT = "https://jerkgram-telemetry.cronusk1809.workers.dev/v3/events";
     public static final boolean ENABLED = true;
@@ -14,7 +13,6 @@ public final class AnalyticsConfig {
         return PRODUCTION_ALLOWED;
     }
 
-    // JG: the signed afatDebug APK can send. Release still requires a separate rollout.
     private static boolean hasDebugTransport() {
         try { Class.forName("org.telegram.messenger.analytics.AnalyticsDebugLog"); return true; }
         catch (ClassNotFoundException absent) { return false; }

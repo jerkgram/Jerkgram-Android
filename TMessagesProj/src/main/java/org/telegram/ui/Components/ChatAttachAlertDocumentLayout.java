@@ -149,7 +149,6 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
     private boolean canSelectOnlyImageFiles;
     private boolean allowMusic;
 
-    // JG: one external backdrop shared by both lists during folder transitions.
     private org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory jgDocumentGlass;
     private boolean searching;
 
@@ -1077,7 +1076,6 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
 
     @Override
     public void onShow(ChatAttachAlert.AttachAlertLayout previousLayout) {
-        // JG: use the actual chat behind this sheet, not the file list's own capture.
         org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory factory =
                 org.telegram.ui.jerkgram.JgPopupBackdrop.factory(parentAlert.getSheetContainer(), parentAlert.baseFragment);
         if (factory != null) {

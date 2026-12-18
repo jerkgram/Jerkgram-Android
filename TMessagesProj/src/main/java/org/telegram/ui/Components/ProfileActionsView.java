@@ -121,7 +121,6 @@ public class ProfileActionsView extends View {
     private org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory jgGlassFactory;
     private Theme.ResourcesProvider jgGlassTheme;
 
-    // JG: each existing native action keeps its gestures/animations and gets the shared material.
     public void setGlassFactory(org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory factory,
                                 Theme.ResourcesProvider provider) {
         jgGlassFactory = factory;
@@ -324,7 +323,6 @@ public class ProfileActionsView extends View {
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
-            // JG: retain the fork's material when supplied by its profile backdrop.
             if (action.jgGlass != null) {
                 action.jgGlass.setRadius(r);
                 action.jgGlass.setBounds((int) AndroidUtilities.rectTmp.left, (int) AndroidUtilities.rectTmp.top,

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- JG: centred bitmap keeps the native launch window compatible with Android 5–11. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/jg_splash_background"/>
     <item>

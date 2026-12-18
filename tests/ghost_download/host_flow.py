@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# JG: actual original-download coordinator + byte-preserving copier, native/UI/SQLite scaffolded.
 import pathlib, subprocess, tempfile
 root=pathlib.Path(__file__).resolve().parents[2]
 d=pathlib.Path(tempfile.mkdtemp(prefix='jg-original-flow-'))

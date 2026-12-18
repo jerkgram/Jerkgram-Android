@@ -1,7 +1,5 @@
 package org.telegram.messenger;
 
-// JG: server timestamps remain seconds since epoch; presentation uses Telegram's
-// locale, time zone and 12/24-hour preference. No inferred receipt/deletion time.
 public final class JgMessageTime {
     private JgMessageTime() {}
 

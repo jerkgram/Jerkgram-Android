@@ -51,7 +51,7 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
     public final boolean stackFromEnd;
     @Override
     protected boolean drawsOwnSheetBackground() {
-        return !hasFixedSize; // JG: preDrawInternal draws shadowDrawable at the sheet's current top.
+        return !hasFixedSize;
     }
 
     protected boolean clipToActionBar;

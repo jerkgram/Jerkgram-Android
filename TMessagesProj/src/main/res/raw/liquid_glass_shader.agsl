@@ -7,7 +7,6 @@ uniform float thickness;
 uniform float refract_index;
 uniform float refract_intensity;
 uniform float4 foreground_color_premultiplied;
-// JG: interaction coordinates and spring displacement, not a time-based flashing effect.
 uniform float2 touch_point;
 uniform float2 motion;
 uniform float pressure;
@@ -16,7 +15,6 @@ uniform float transition_strain;
 half sdfRect(half2 p, half4 r) {
   r.xy = (p.x > 0.0) ? r.xy : r.zw;
   r.x  = (p.y > 0.0) ? r.x  : r.y;
-  // JG: as the native surface expands its shoulders relax from a capsule.
   r.x = mix(r.x, min(size.x, size.y), transition_strain * 0.42);
   half2 q = abs(p) - size + r.x;
   float distance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r.x;
@@ -57,7 +55,6 @@ half4 main(in float2 fragCoord) {
   // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
   uv = clamp(uv, center - size + 0.5, center + size - 0.5);
 
-  // JG: a local lens bends the interior too; motion is tied to the touch spring.
   float2 touch = (touch_point * 2.0 - 1.0) * size;
   float span = max(24.0, min(size.x, size.y));
   float2 delta = (p - touch) / span;
@@ -73,6 +70,5 @@ half4 main(in float2 fragCoord) {
     color.rgb += (color.a - color.rgb) * specular;
 
   }
-  // JG: keep edge coverage continuous as the spring settles, avoiding a flashing rim.
   return color * (1.0 - smoothstep(-0.8, 0.4, sdRaw));
 }

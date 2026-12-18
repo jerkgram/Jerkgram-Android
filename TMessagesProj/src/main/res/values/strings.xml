@@ -11544,7 +11544,6 @@
     <string name="UnsupportedMessageTitle">Unsupported Message</string>
     <string name="UnsupportedMessageMessage">Update Telegram to view this message</string>
     <string name="UnsupportedUpdate">Update</string>
-    <!-- JG: Jerkgram strings (EN canonical fallback; RU in values-ru) -->
     <string name="Jg_Settings">Jerkgram</string>
     <string name="Jg_SettingsInfo">Additional features and settings</string>
     <string name="Jg_ComingSoon">This section is under development and will be available in a future Jerkgram update.</string>
@@ -11608,8 +11607,6 @@
     <string name="Jg_DeletedNounSticker">sticker</string>
     <string name="Jg_DeletedNounAudio">audio</string>
     <string name="Jg_DeletedNounFile">file</string>
-    <!-- JG v7: type labels for ghost media (rendered copy or fallback). No "Deleted" prefix:
-         the ghost style + trash icon already mark the message as deleted. -->
     <string name="Jg_MediaLabelPhoto">[Photo]</string>
     <string name="Jg_MediaLabelVideo">[Video %1$s]</string>
     <string name="Jg_MediaLabelGif">[GIF]</string>
@@ -11625,11 +11622,9 @@
     <string name="Jg_DeletedMessagesCount">Captured: %1$d</string>
     <string name="Jg_Anonymous">Unknown</string>
 
-    <!-- JG: native outgoing deleted-text replies. -->
     <string name="JgDeletedReplyUnknownAuthor">Unknown author</string>
     <string name="JgDeletedReplyQuoteUnverified">Your message was sent, but Telegram could not attach the saved quote.</string>
 
-    <!-- JG: compatible replies containing deleted media originals. -->
     <string name="JgDeletedReplyPhoto">Photo</string>
     <string name="JgDeletedReplyVideo">Video</string>
     <string name="JgDeletedReplyRound">Video message</string>
@@ -11640,7 +11635,6 @@
     <string name="JgDeletedReplyMediaUnavailable">The full original or complete album is unavailable. A download will be attempted if possible. Your reply is saved; try sending again after the download.</string>
     <string name="JgDeletedReplyMediaSchedule">Send this media reply now. Scheduling replies with separate text or repetition is not supported.</string>
 
-    <!-- JG: per-account Ghost Mode -->
     <string name="Jg_ReadGhost">Do not mark as read</string>
     <string name="Jg_HideOnline">Hide online</string>
     <string name="Jg_HideTyping">Hide typing</string>
@@ -11666,13 +11660,18 @@
     <string name="JgProtectedUnavailable">The complete original is unavailable.</string>
     <string name="JgProtectedUnknownAuthor">Unknown author</string>
     <string name="JgReopenSavedMedia">Open saved one-time media</string>
+    <string name="Jg_RenderQuality">Graphics quality</string>
+    <string name="Jg_ModeAuto">Automatic</string>
+    <string name="Jg_ModeHigh">High</string>
+    <string name="Jg_ModeBalanced">Balanced</string>
+    <string name="Jg_ModeLow">Low</string>
+    <string name="Jg_ModeEmergency">Emergency</string>
     <string name="Jg_GlassInterface">Transparent interface</string>
     <string name="Jg_GlassInterfaceAbout">Glass backgrounds throughout settings, nested menus, profiles and panels. Turning this off makes panels opaque and hides the avatar background. Applies to all accounts.</string>
     <string name="Jg_GlassTransparency">Panel transparency</string>
     <string name="Jg_GlassPercent">%1$d%%</string>
     <string name="Jg_GlassTransparencyAbout">Higher values show more of the background through panels. Text and icons stay opaque. Changes apply immediately.</string>
 
-    <!-- JG: bot account login -->
     <string name="JgBotLogin">Log in as bot</string>
     <string name="JgBotLoginDescription">Enter the token from @BotFather. New messages will appear in this account. Telegram limits bots: old chat history may be unavailable, and a bot can only write to chats it has access to.</string>
     <string name="JgBotTokenInvalid">Enter a valid bot token.</string>
@@ -11689,7 +11688,6 @@
     <string name="JgStoryDeleteConfirm">Delete this local story copy?</string>
     <string name="JgStoryPrivacyInfo">Hidden views remain hidden after disabling. Cumulative read markers for these authors remain blocked to protect earlier views. Local copies survive expiry and cache cleanup.</string>
 
-    <!-- JG: account-local visibility rules. -->
     <string name="JgFilterTitle">Filtering</string>
     <string name="JgFilterEnabled">Enable local filtering</string>
     <string name="JgFilterHide">Hide locally</string>
@@ -12294,7 +12292,6 @@
     <string name="JgEditedTime">Edited (server)</string>
     <string name="JgTimestampUnavailable">Time unavailable</string>
 
-    <!-- JG: user-initiated local chat export. Other locales use English fallback. -->
     <string name="JgExportChat">Export chat</string>
     <string name="JgExportDescription">Export the entire chat (all topics), or a date range. JSON and HTML are split into linked pages. Media are stored beside the pages. Files stay in the folder you choose.</string>
     <string name="JgExportSecret">Secret chat: only messages and media already stored on this device can be exported. Nothing is downloaded. Missing or deleted messages cannot be recovered by export.</string>

@@ -1,4 +1,3 @@
-# JG: actual production insertion/window methods. No Android scrolling/GPU claim.
 from pathlib import Path
 import subprocess,tempfile,sqlite3,random
 root=Path(__file__).resolve().parents[2];src=root/'TMessagesProj/src/main/java/org/telegram'
@@ -8,8 +7,6 @@ def block(s,marker):
  while depth:
   depth+=(s[i]=='{')-(s[i]=='}');i+=1
  return s[a:i]
-old=subprocess.check_output(['git','show','4e7894dd:TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java'],cwd=root,text=True)
-legacy=block(old,'    private void jgInsertTombstoneIntoLists(').replace('jgInsertTombstoneIntoLists','legacyInsert')
 methods=''.join(block(ui,m) for m in ['    private void jgRemoveTombstoneFromLists(', '    private int jgDeleteLoadIndex(', '    private void jgInsertTombstoneIntoLists(','    private void jgInsertIntoDayList(','    private boolean jgTombstoneInOrder('])
 window=block(media,'    public static final class Window')
 entry_start=ui.index('        try {',ui.index('final long expectedGeneration) {'))
@@ -23,14 +20,14 @@ d=Path(tempfile.mkdtemp(prefix='jg-ghost-identity-'))
 (d/'Test.java').write_text('''import java.util.*;public class Test {
 static class MessageObject {int id,dateKeyInt;long dialog=99;boolean isDateObject,jgDeleted;String dateKey="day";Owner messageOwner=new Owner();static class Owner{int date;}MessageObject(int i){id=i;}int getId(){return id;}long getDialogId(){return dialog;}}
 boolean isFinished,currentChat;static class ChatObject {static boolean isChannel(boolean c){return c;}}int currentAccount=3;long jgHistoryGeneration=1;Object chatAdapter=new Object();Object[] messagesDict=new Object[2];boolean[] forwardEndReached={false,false};static class JgSettingsStore{static boolean enabled=true;static boolean deletedMessagesEnabled(int a){return enabled;}}static class JgLog{static void i(String s){}}static class Tombstone{long dialogId;int messageId;Tombstone(long d,int m){dialogId=d;messageId=m;}}long dialog_id=99,mergeDialogId=88;ArrayList<MessageObject> messages=new ArrayList<>();Map<String,ArrayList<MessageObject>> messagesByDays=new HashMap<>();Map<Integer,ArrayList<MessageObject>> messagesByDaysSorted=new HashMap<>();
-'''+legacy+methods+window+accept+'''
+'''+methods+window+accept+'''
 static void check(boolean b){if(!b)throw new AssertionError();}static MessageObject m(int i){return new MessageObject(i);}static MessageObject header(int key,int date){MessageObject m=m(0);m.isDateObject=true;m.dateKeyInt=key;m.messageOwner.date=date;return m;}
 void seed(){messages.clear();messagesByDays.clear();messagesByDaysSorted.clear();messages.add(header(1,200));messages.add(m(28500));messages.add(header(1,50));messages.add(m(27000));}
 void checkIds(){int last=Integer.MAX_VALUE;for(MessageObject m:messages)if(m.getId()>0&&m.getDialogId()==99){check(m.getId()<last);last=m.getId();}}
 void run(){
 currentChat=false;check(jgDeleteLoadIndex(123)==-1&&jgDeleteLoadIndex(0)==0);currentChat=true;dialog_id=-4328334106L;mergeDialogId=0;check(jgDeleteLoadIndex(4328334106L)==0&&jgDeleteLoadIndex(999)==-1&&jgDeleteLoadIndex(0)==-1);mergeDialogId=-88;check(jgDeleteLoadIndex(0)==1);currentChat=false;dialog_id=99;mergeDialogId=88;System.out.println("PASS: actual notification router rejects foreign-channel IDs before lookup, handles current and migrated owner");
 messages.add(m(100));messages.add(m(200));ArrayList<Tombstone> rows=new ArrayList<>();rows.add(new Tombstone(99,150));check(accepts(99,3,0,rows,false,1));check(!accepts(99,3,0,rows,false,0));check(!accepts(99,2,0,rows,false,1));check(!accepts(88,3,0,rows,false,1));check(!accepts(99,3,1,rows,false,1));rows.clear();rows.add(new Tombstone(99,250));check(!accepts(99,3,0,rows,false,1));check(accepts(99,3,0,rows,true,1));forwardEndReached[0]=true;check(accepts(99,3,0,rows,false,1));forwardEndReached[0]=false;JgSettingsStore.enabled=false;check(!accepts(99,3,0,rows,true,1));JgSettingsStore.enabled=true;System.out.println("PASS: production UI callback rejects stale generation/account/dialog/namespace/window and OFF; live/latest allowed");
-MessageObject g=m(27371);g.jgDeleted=true;g.dateKeyInt=999;g.messageOwner.date=100;seed();legacyInsert(g,g.id);check(messages.indexOf(g)==0&&!jgTombstoneInOrder(g,0));for(int i=0;i<3;i++){jgRemoveTombstoneFromLists(g);legacyInsert(g,g.id);check(!jgTombstoneInOrder(g,messages.indexOf(g)));}System.out.println("REPRO v23: date header wins over mid; repeated normalization never fixes placement");
+MessageObject g=m(27371);g.jgDeleted=true;g.dateKeyInt=999;g.messageOwner.date=100;seed();messages.add(0,g);check(!jgTombstoneInOrder(g,0));
 seed();jgInsertTombstoneIntoLists(g,g.id);check(messages.indexOf(g)==2&&jgTombstoneInOrder(g,2));for(int i=0;i<100;i++){jgRemoveTombstoneFromLists(g);jgInsertTombstoneIntoLists(g,g.id);check(messages.indexOf(g)==2&&jgTombstoneInOrder(g,2));}checkIds();System.out.println("PASS: same reproduction fixed; 100 repeat insertions preserve exact slot");
 // ID wins even if a missing-content snapshot has a newer date than its neighbors.
 seed();g.messageOwner.date=100000;jgInsertTombstoneIntoLists(g,g.id);checkIds();
@@ -43,7 +40,9 @@ subprocess.run(['javac',str(d/'Test.java')],check=True);subprocess.run(['java','
 # Verify production reader/callback contract and actual SQLite composite identity.
 store=(src/'messenger/JgDeletedMessagesStore.java').read_text()
 assert 'message_id >= ? AND message_id <= ?' in store
-assert 'getGhostMessagesForDialog(jgSnapshotDialogId, jgWindow)' in ui
+assert 'jgLoadArchive(jgAccount, jgDialogId, jgSnapshotDialogId, jgLoadIndex, jgWindow' in ui
+assert 'store.readGhostPage(source, window, after)' in ui
+assert 'store.readCaptured(snapshotDialogId, capturedList)' in ui
 assert 'MessageObject jgDeletedObject = jgDeletedLoadIndex >= 0 ? messagesDict[jgDeletedLoadIndex].get(msg_id) : null;' in ui
 assert 'obj.getDialogId() != snapshotDialogId' in ui
 assert 'jgHandleDeletedInOpenChat(jgDeletedObjects, scheduled, jgDeletedLoadIndex)' in ui
@@ -53,7 +52,9 @@ assert 'jgHistoryGeneration != expectedGeneration' in ui
 assert 'tm.dialogId != snapshotDialogId' in ui
 assert 'existing.getDialogId() != tm.dialogId || existing.getId() != tm.messageId' in ui
 assert 'new JgGhostMedia.Window(messages,\n                    snapshotDialogId' in ui
-assert 'jgInjectTombstonesOnUi(jgDialogId, jgAccount, jgLoadIndex, tombstones, false, jgGeneration)' in ui
+assert 'chat.jgInjectTombstonesOnUi(dialog, account, index, page.rows, live, history)' in ui
+assert 'chat.jgHistoryGeneration != history' in ui
+assert 'generation != store.getMediaGeneration()' in ui
 conn=sqlite3.connect(':memory:');conn.execute('CREATE TABLE deleted_messages(dialog_id INT,message_id INT, UNIQUE(dialog_id,message_id))');conn.executemany('INSERT INTO deleted_messages VALUES(?,?)',[(99,100),(99,150),(99,200),(99,250),(88,1),(88,150)]);assert conn.execute('SELECT dialog_id,message_id FROM deleted_messages WHERE dialog_id=? AND message_id>=? AND message_id<=? ORDER BY message_id DESC',(99,100,200)).fetchall()==[(99,200),(99,150),(99,100)]
 print('PASS: real SQLite composite key/range; production page-dialog, generation, current-window and identity guards present')
 print('Harness:',d)

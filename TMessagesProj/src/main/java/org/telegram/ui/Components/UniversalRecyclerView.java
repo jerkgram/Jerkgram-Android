@@ -430,7 +430,6 @@ public class UniversalRecyclerView extends RecyclerListView {
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         setSections(padding, roundRadius, topPadding, super::drawBackgroundRect);
     }
-    // JG: retain UniversalAdapter's own section classification with transparent card drawing.
     @Override
     public void setSections(int padding, float roundRadius, boolean topPadding,
                             Utilities.Callback5<Canvas, RectF, Float, Float, Float> background) {

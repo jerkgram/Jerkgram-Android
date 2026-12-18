@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-// JG: no account clients, cookies, authorization headers or server secrets.
 public final class AnalyticsTransport {
     public static final class Metadata {
         public final String appVersion, build, osVersion, deviceRegion, deviceModel;
@@ -37,7 +36,6 @@ public final class AnalyticsTransport {
     }
     public Reply post(byte[] payload) throws IOException {
         if (cancelled) throw new IOException("Cancelled");
-        // JG: never let a process-wide cookie jar attach session cookies.
         if (CookieHandler.getDefault() != null) throw new IOException("Global cookie handler unsupported");
         AnalyticsDiagnostics.emit("request", "POST " + endpoint.toExternalForm());
         AnalyticsDiagnostics.payload(payload);
@@ -55,7 +53,6 @@ public final class AnalyticsTransport {
             try (OutputStream out = connection.getOutputStream()) { out.write(payload); }
             int status = connection.getResponseCode();
             AnalyticsDiagnostics.emit("response.status", Integer.toString(status));
-            // JG: a successful status is authoritative even with an empty/malformed response body.
             if (status >= 200 && status < 300) return new Reply(status, "", connection.getHeaderField("Retry-After"));
             InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             ByteArrayOutputStream body = new ByteArrayOutputStream();

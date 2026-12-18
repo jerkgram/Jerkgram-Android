@@ -146,7 +146,6 @@ private:
 
     std::map<uint32_t, Datacenter *> datacenters;
     std::map<int32_t, std::vector<std::int32_t>> quickAckIdToRequestIds;
-    // JG: primitive state needs explicit initialization for dynamically allocated accounts.
     int32_t pingTime{};
     int64_t pingTimeMs{};
     bool testBackend = false;
@@ -274,8 +273,7 @@ private:
 
 #ifdef ANDROID
 extern JavaVM *javaVm;
-// JG: map nodes stay stable while another account is created. JNI pointers remain
-// owned by their account network thread, exactly as with the former fixed array.
+// JNI retains pointers to these entries across account insertions.
 class JgAccountEnvironments {
     std::mutex mutex;
     std::map<int32_t, JNIEnv *> environments;

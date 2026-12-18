@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 
-// JG: native durable text rows wait for the NEW uploaded media's real server ID. No deleted-ID reply.
 final class JgMediaReplyLink {
     static final String PARENT = "jg_media_reply_parent_v1", SESSION = "jg_media_reply_session_v1";
     private static final ArrayList<Wait> waiting = new ArrayList<>(); // UI only, <=16/account
@@ -64,7 +63,6 @@ final class JgMediaReplyLink {
         for (Wait w : new ArrayList<>(waiting)) if (key.equals(w.key())) link(w, sent.id);
     }
 
-    // JG: native upload/send errors unblock linked text as a normal retryable send error.
     static void onMediaFailed(int account, TLRPC.Message message) {
         if (message == null || message.params == null || !Long.toString(UserConfig.getInstance(account).getClientUserId())
                 .equals(message.params.get("jg_media_reply_anchor_v1"))) return;

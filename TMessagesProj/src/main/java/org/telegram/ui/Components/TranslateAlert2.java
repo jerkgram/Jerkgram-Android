@@ -143,7 +143,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         Theme.ResourcesProvider resourcesProvider, int account
     ) {
         super(context, false, resourcesProvider);
-        currentAccount = account; // JG: use the requesting account, not whichever account is currently selected.
+        currentAccount = account;
 
         backgroundPaddingLeft = 0;
 
@@ -333,7 +333,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         if (org.telegram.messenger.JgLocalPremium.translate(currentAccount) && !reqSum && reqRichMessage != null) {
             BulletinFactory.of((FrameLayout) containerView, resourcesProvider)
                     .createErrorBulletin(LocaleController.getString(R.string.JgLocalTranslationFailed)).show();
-            return; // JG: unsupported rich articles must not fall back to an external translator.
+            return;
         }
         if (org.telegram.messenger.JgLocalPremium.translate(currentAccount) && !reqSum && reqRichMessage == null) {
             TLRPC.TL_textWithEntities source = new TLRPC.TL_textWithEntities();
@@ -1057,7 +1057,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
 
     @Override
     public void dismissInternal() {
-        jgLocalRequest++; // JG
+        jgLocalRequest++;
         if (reqId != null) {
             ConnectionsManager.getInstance(currentAccount).cancelRequest(reqId, true);
             reqId = null;
@@ -1750,7 +1750,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
 
     @Override
     public void dismiss() {
-        jgLocalRequest++; // JG: late local result cannot update a closed sheet.
+        jgLocalRequest++;
         super.dismiss();
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.translationModelDownloaded);

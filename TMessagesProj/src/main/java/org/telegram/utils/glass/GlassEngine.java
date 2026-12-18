@@ -389,9 +389,12 @@ public class GlassEngine {
             for (int a = 0, N = viewPositionStates.size(); a < N; a++) {
                 final ViewPositionState state = viewPositionStates.get(a);
                 if (state.visible && (state.invalidated || invalidateAll || invalidateScroll)) {
+                    boolean scrollOnly = flags == FLAG_INVALIDATED_SCROLL && !state.invalidated;
                     state.invalidated = false;
                     if (state.drawable.shouldHaveDisplayList()) {
-                        state.drawable.buildDisplayList();
+                        if (!scrollOnly || !state.drawable.canReuseOnScroll()) {
+                            state.drawable.buildDisplayList();
+                        }
                     } else {
                         state.drawable.invalidateSelf();
                         state.view.invalidate();

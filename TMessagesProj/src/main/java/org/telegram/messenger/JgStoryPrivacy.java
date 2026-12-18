@@ -3,7 +3,6 @@ package org.telegram.messenger;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.tl.TL_stories;
 
-// JG: per-account story receipts; cumulative read markers cannot cross a hidden view.
 public final class JgStoryPrivacy {
     public static final String HIDDEN = "JgStoryHidden";
     public static boolean hidden(int account) {

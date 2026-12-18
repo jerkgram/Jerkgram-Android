@@ -4,7 +4,6 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import java.io.File;
 
-// JG: ghost paths belong to the snapshot account, never UserConfig.selectedAccount.
 final class JgGhostPaths {
     static File mapped(int account, TLObject object) {
         long id;

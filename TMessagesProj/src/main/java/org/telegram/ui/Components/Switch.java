@@ -46,7 +46,6 @@ public class Switch extends View implements Theme.Colorable {
     }
     private final BoolAnimator animatorIconVisibility = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 380L, true);
 
-    // JG: optional cached avatar glass; native checked/drag/ripple/accessibility stays in charge.
     private org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory jgFactory;
     private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable jgTrack, jgThumb;
 

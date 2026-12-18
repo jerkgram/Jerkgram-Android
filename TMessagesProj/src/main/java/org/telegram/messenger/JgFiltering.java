@@ -9,7 +9,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
-// JG: account + logged-in user isolation; all preferences I/O is serialized off UI.
 public final class JgFiltering {
     private static final DispatchQueue QUEUE = new DispatchQueue("jg-filtering");
     private static final class State {
@@ -36,7 +35,6 @@ public final class JgFiltering {
         State state=states.get(account);
         return state!=null && state.user==UserConfig.getInstance(account).getClientUserId();
     }
-    // JG: defer presentation, never receipt/storage, until this login's policy is loaded.
     public static void afterLoaded(int account,Runnable action,Runnable discarded) {
         long user=UserConfig.getInstance(account).getClientUserId();
         load(account);
@@ -56,7 +54,6 @@ public final class JgFiltering {
     public static void change(int account,String rule,boolean add) {
         mutate(account,rule,add,null,false);
     }
-    // JG: dialog operations share one eligibility policy; filtering authors remains separate.
     public static boolean canHideDialog(int account, long did) {
         return did != 0 && did != UserConfig.getInstance(account).getClientUserId()
                 && !DialogObject.isEncryptedDialog(did) && !DialogObject.isFolderDialogId(did) && !dialog(account, did).isEmpty();
@@ -75,7 +72,7 @@ public final class JgFiltering {
             Set<String> rules=new HashSet<>(p.getStringSet("rules",Collections.emptySet()));
             if (restoreAll) rules.clear();
             if (restoreChats) rules.removeIf(value -> value.startsWith("C|"));
-            boolean quickHide=toggle && rule!=null && !rules.contains(rule); // JG: an explicit Hide action must work even if the master switch was off.
+            boolean quickHide=toggle && rule!=null && !rules.contains(rule);
             if(rule!=null){if(toggle?!rules.contains(rule):add)rules.add(rule);else rules.remove(rule);}
             boolean on=enabled==null?(quickHide || p.getBoolean("enabled",true)):enabled;
             if(!p.edit().putBoolean("enabled",on).putStringSet("rules",rules).commit()) {
@@ -88,7 +85,6 @@ public final class JgFiltering {
     }
     private static void publish(int account,long user,JgFilterRules policy) {
         if(user!=UserConfig.getInstance(account).getClientUserId()) {
-            // JG: a write for the previous login may have reached disk; do not reuse its stale snapshot.
             State previous=states.get(account);
             if(previous!=null && previous.user==user)states.compareAndSet(account,previous,null);
             requested.compareAndSet(account,user,0);
@@ -126,11 +122,10 @@ public final class JgFiltering {
     public static boolean chatHidden(int account,long did) {
         JgFilterRules p=policy(account);
         if(p.chatHidden(dialog(account,did)))return true;
-        // JG: push may precede the Chat object; negative peer IDs must not depend on cache hydration.
         return did<0 && MessagesController.getInstance(account).getChat(-did)==null
             && (p.chatHidden("c"+(-did)) || p.chatHidden("g"+(-did)));
     }
-    public static boolean reactionHidden(int account,long did,TLRPC.Peer actor) { // JG
+    public static boolean reactionHidden(int account,long did,TLRPC.Peer actor) {
         return !ready(account) || chatHidden(account,did)
             || policy(account).eventHidden(peer(actor),dialog(account,did),actor!=null && !peer(actor).isEmpty());
     }
@@ -140,7 +135,7 @@ public final class JgFiltering {
             if(reaction.unread && !reactionHidden(message.currentAccount,message.getDialogId(),reaction.peer_id))return reaction;
         return null;
     }
-    public static boolean objectHidden(int account,Object object) { // JG: typed search/contact policy.
+    public static boolean objectHidden(int account,Object object) {
         long did=object instanceof TLRPC.User?((TLRPC.User)object).id:object instanceof TLRPC.Chat?-((TLRPC.Chat)object).id:0;
         return did!=0 && (!ready(account) || chatHidden(account,did));
     }
@@ -164,7 +159,6 @@ public final class JgFiltering {
         if(!ready(account) || suppressed(object))return true;
         String scope=dialog(account,object.getDialogId());
         String actor=sender(object.messageOwner);
-        // JG: group pushes sometimes carry only the chat as their fallback sender.
         boolean known=!actor.isEmpty() && !(object.isFcmMessage() && object.getDialogId()<0
                 && actor.equals(peer(object.messageOwner.peer_id)) && !object.messageOwner.post);
         return policy(account).eventHidden(actor,scope,known);
@@ -192,9 +186,9 @@ public final class JgFiltering {
             for(long id:message.action.users)if(!p.hidden("u"+id,chat)){visible=true;break;}
             if(!visible)return true;
         }
-        if(p.hidden(sender(message),chat))return true; // JG: actor precedence, even mixed membership events.
+        if(p.hidden(sender(message),chat))return true;
         if(message.fwd_from!=null && (p.hidden(peer(message.fwd_from.from_id),chat)
-            || p.chatHidden(peer(message.fwd_from.from_id)) || p.chatHidden(peer(message.fwd_from.saved_from_peer))))return true; // JG: replies-service/forward origin.
+            || p.chatHidden(peer(message.fwd_from.from_id)) || p.chatHidden(peer(message.fwd_from.saved_from_peer))))return true;
         TLRPC.MessageAction action=message.action;
         if(action instanceof TLRPC.TL_messageActionChatDeleteUser)
             return p.hidden("u"+action.user_id,chat);
@@ -233,13 +227,16 @@ public final class JgFiltering {
         String chat=peer(object.messageOwner.peer_id);
         return reply.reply_from!=null && policy(object.currentAccount).hidden(peer(reply.reply_from.from_id),chat);
     }
-    // JG: getDialogsArray is called during layout/binding. Rebuild only on native dialog events,
-    // policy changes or a source size change; never rescan the dialog list for each row/frame.
     private static final java.util.HashMap<Integer,java.util.IdentityHashMap<ArrayList<TLRPC.Dialog>,DialogProjection>> dialogCaches=new java.util.HashMap<>();
     private static final class DialogProjection {
         final int size;final JgFilterRules policy;final ArrayList<TLRPC.Dialog> visible;
         DialogProjection(int size,JgFilterRules policy,ArrayList<TLRPC.Dialog> visible){this.size=size;this.policy=policy;this.visible=visible;}
     }
+    static synchronized void trimCaches() {
+        dialogCaches.clear();
+        JgFilteredMentions.trimCaches();
+    }
+
     public static synchronized void invalidateDialogs(int account){dialogCaches.remove(account);}
     public static synchronized ArrayList<TLRPC.Dialog> dialogs(int account,ArrayList<TLRPC.Dialog> source) {
         if(source==null)return null;
@@ -265,7 +262,6 @@ public final class JgFiltering {
             }
         }
         if(projectOrder) {
-            // JG: keep folder/pinned slots intact, including custom folder pins.
             java.util.HashSet<Long> pinned=new java.util.HashSet<>();
             for(MessagesController.DialogFilter f:controller.selectedDialogFilter)if(f!=null && f.dialogs==source)
                 for(int i=0;i<f.pinnedDialogs.size();i++)pinned.add(f.pinnedDialogs.keyAt(i));
@@ -275,13 +271,12 @@ public final class JgFiltering {
             int next=0;
             for(int i=0;i<result.size();i++){TLRPC.Dialog d=result.get(i);if(!d.pinned && !(d instanceof TLRPC.TL_dialogFolder) && !pinned.contains(d.id))result.set(i,moving.get(next++));}
         }
-        if(cache.size()>=32)cache.clear();
+        if(cache.size()>=(JgPerformance.tier() >= JgPerformance.LOW ? 8 : 32))cache.clear();
         cache.put(source,new DialogProjection(source.size(),policy,result));
         return result;
     }
-    // JG: display-only counters. Do not write projected values into native dialog/storage state.
     public static int unread(int account,long did,long topic,int raw) {
-        if(DialogObject.isFolderDialogId(did))return raw; // JG: caller already projected the archive's child dialogs.
+        if(DialogObject.isFolderDialogId(did))return raw;
         return JgFilteredMentions.unread(account,did,topic,raw).count;
     }
     public static int unreadDialogs(int account,int folder,int raw) {
@@ -304,7 +299,7 @@ public final class JgFiltering {
             && (unread(account,d.id,0,d.unread_count)>0 || d.unread_mark))count++;
         return count;
     }
-    public static void refreshWidgets(int account) { // JG: widget preferences/Binder work stays off UI.
+    public static void refreshWidgets(int account) {
         QUEUE.postRunnable(() -> ChatsWidgetProvider.refreshFiltering(account));
     }
     private JgFiltering() {}

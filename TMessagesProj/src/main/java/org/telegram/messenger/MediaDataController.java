@@ -3727,7 +3727,6 @@ public class MediaDataController extends BaseController {
         return updated;
     }
 
-    // JG: project already received search results again without rescanning server history.
     public void jgRefreshFiltering() {
         updateSearchResults();
         lastReturnedNum=Math.max(0,Math.min(lastReturnedNum,searchResultMessages.size()-1));
@@ -3744,7 +3743,7 @@ public class MediaDataController extends BaseController {
         HashSet<Integer> messageIds = new HashSet<>();
         for (int i = 0; i < searchServerResultMessages.size(); ++i) {
             MessageObject m = searchServerResultMessages.get(i);
-            if (JgFiltering.suppressed(m)) continue; // JG
+            if (JgFiltering.suppressed(m)) continue;
             if ((!m.hasValidGroupId() || m.isPrimaryGroupMessage) && !messageIds.contains(m.getId())) {
                 MessageObject prev = null;
                 for (int j = 0; j < previousSearchResultMessages.size(); ++j) {
@@ -3765,7 +3764,7 @@ public class MediaDataController extends BaseController {
         }
         for (int i = 0; i < searchLocalResultMessages.size(); ++i) {
             MessageObject m = searchLocalResultMessages.get(i);
-            if (JgFiltering.suppressed(m)) continue; // JG
+            if (JgFiltering.suppressed(m)) continue;
             if (!messageIds.contains(m.getId())) {
                 MessageObject prev = null;
                 for (int j = 0; j < previousSearchResultMessages.size(); ++j) {
@@ -4118,7 +4117,7 @@ public class MediaDataController extends BaseController {
                                     if (lastReturnedNum >= searchResultMessages.size()) {
                                         lastReturnedNum = searchResultMessages.size() - 1;
                                     }
-                                    lastReturnedNum=Math.max(0,lastReturnedNum); // JG: prior page could be fully hidden.
+                                    lastReturnedNum=Math.max(0,lastReturnedNum);
                                     MessageObject messageObject = searchResultMessages.get(lastReturnedNum);
                                     getNotificationCenter().postNotificationName(NotificationCenter.chatSearchResultsAvailable, guid, messageObject.getId(), getMask(), messageObject.getDialogId(), lastReturnedNum, getSearchCount(), jumpToMessage);
                                 } else if (isSaved) {

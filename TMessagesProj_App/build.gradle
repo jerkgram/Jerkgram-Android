@@ -144,7 +144,6 @@ android {
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
     defaultConfig {
-        // JG: service credentials come from the encrypted build configuration.
         manifestPlaceholders += rootProject.ext.jgManifestKeys
         minSdkVersion 23
         targetSdkVersion 36

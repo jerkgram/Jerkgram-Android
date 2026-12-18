@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory;
 import org.telegram.tgnet.TLRPC;
 import java.io.File;
 
-// JG: diagnostic only. File metadata/bounds on store queue; bind only reads prepared objects.
 public final class JgGhostPhotoDiagnostics {
     private static String sizes(TLRPC.Message message) {
         StringBuilder result = new StringBuilder("[");
@@ -37,7 +36,6 @@ public final class JgGhostPhotoDiagnostics {
         }
     }
 
-    // JG: exact photo endpoints/outcome; delegates to the byte-preserving, opened-file photo copier.
     static boolean copy(int account, int mid, File source, File destination) {
         long expected = source.length();
         try {
@@ -47,7 +45,6 @@ public final class JgGhostPhotoDiagnostics {
             return true;
         } catch (Throwable t) {
             String reason = t.getClass().getSimpleName();
-            // JG: only copier's fixed diagnostic messages/errno, never arbitrary exception data.
             String detail = t.getMessage();
             if (detail != null && detail.startsWith("Snapshot ")) {
                 reason += ":" + detail;
@@ -62,6 +59,7 @@ public final class JgGhostPhotoDiagnostics {
     }
 
     static void copyResult(int account, int mid, File source, File destination, long bytes, String result) {
+        if (!JgLog.isVerboseEnabled() && !result.startsWith("FAIL")) return;
         JgLog.force("JG capture copy mid=" + mid + ": a=" + account
                 + " src=" + (source != null ? source.getAbsolutePath() : "NONE")
                 + " dst=" + (destination != null ? destination.getAbsolutePath() : "NONE")
@@ -69,6 +67,7 @@ public final class JgGhostPhotoDiagnostics {
     }
 
     static void expect(int account, JgDeletedMessagesStore.DeletedMessage snapshot) {
+        if (!JgLog.isVerboseEnabled()) return;
         try {
             File destination = snapshot.mediaPath != null ? new File(snapshot.mediaPath) : null;
             JgLog.force("JG ghost photo mid=" + snapshot.messageId + ": a=" + account
@@ -81,12 +80,14 @@ public final class JgGhostPhotoDiagnostics {
     }
 
     static void capture(int account, int mid, TLRPC.Message message, File source, File destination) {
+        if (!JgLog.isVerboseEnabled()) return;
         JgLog.force("JG ghost photo capture a" + account + " mid=" + mid + " sizes=" + sizes(message)
                 + " original=" + file(source != null ? source.getAbsolutePath() : null)
                 + " copy=" + file(destination != null ? destination.getAbsolutePath() : null));
     }
 
     static void prepare(int account, JgDeletedMessagesStore.DeletedMessage snapshot, TLRPC.Message message) {
+        if (!JgLog.isVerboseEnabled()) return;
         JgLog.force("JG ghost photo prepare a" + account + " mid=" + snapshot.messageId
                 + " sizes=" + sizes(message) + " dbBytes=" + snapshot.mediaSize
                 + " copy=" + file(snapshot.mediaPath) + " original=" + file(snapshot.localPath));
@@ -102,7 +103,7 @@ public final class JgGhostPhotoDiagnostics {
 
     // Diagnostic signature prevents repeat logs on same-cell/same-media binds. Zero file I/O.
     public static String bind(MessageObject message, ImageReceiver image, TLRPC.PhotoSize selected, String previous) {
-        if (!JgLog.isVerboseEnabled()) return null; // JG: avoid diagnostic strings on every recycled-cell bind.
+        if (!JgLog.isVerboseEnabled()) return null;
         if (message == null || !message.jgDeleted || message.type != MessageObject.TYPE_PHOTO) return null;
         String signature = "a" + message.currentAccount + " mid=" + message.getId()
                 + " ImageLocation={media=" + location(image.getMediaLocation())

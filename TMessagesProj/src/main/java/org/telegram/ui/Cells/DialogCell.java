@@ -1296,11 +1296,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private static final float BADGE_DRAWABLE_SIZE = 16;
     private static final float BADGE_DRAWABLE_OFFSET = (BADGE_SIZE - BADGE_DRAWABLE_SIZE) / 2f;
 
-    private MessageObject jgMaskedPreview, jgPreviewOriginal; // JG: cell-local, never persisted.
+    private MessageObject jgMaskedPreview, jgPreviewOriginal;
     private org.telegram.messenger.JgFilterRules jgPreviewPolicy;
-    private long jgMentionRevision = -1; // JG
+    private long jgMentionRevision = -1;
     public void buildLayout() {
-        // JG: native fields remain untouched; unknown payloads cannot create badges.
         int jgVisibleUnread=org.telegram.messenger.JgFiltering.unread(currentAccount,currentDialogId,forumTopic==null?0:forumTopic.id,unreadCount);
         int jgVisibleReactions=org.telegram.messenger.JgFilteredMentions.reactions(currentAccount,currentDialogId,forumTopic==null?0:forumTopic.id,reactionMentionCount).count;
         org.telegram.messenger.JgFilterRules policy=org.telegram.messenger.JgFiltering.policy(currentAccount);
@@ -1312,7 +1311,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         jgPreviewPolicy=policy;
         if(message==jgMaskedPreview && jgPreviewOriginal!=null && jgPreviewOriginal.getDialogId()==currentDialogId)message=jgPreviewOriginal;
         boolean jgHiddenPreview=org.telegram.messenger.JgFiltering.hidden(message);
-        if(jgHiddenPreview && isDialogCell && currentDialogFolderId==0) { // JG: actual local predecessor, not a blank technical card.
+        if(jgHiddenPreview && isDialogCell && currentDialogFolderId==0) {
             jgPreviewOriginal=message;
             message=jgMaskedPreview=org.telegram.messenger.JgFilteredMentions.preview(currentAccount,currentDialogId,message);
             lastMessageDate=message==null?0:message.messageOwner.date;
@@ -2173,7 +2172,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
             }
 
-            // JG: no synthetic DELETED sender, placeholder, thumbnail or timestamp for a hidden preview.
             if (jgHiddenPreview && draftMessage == null && TextUtils.isEmpty(printingString)) {
                 messageString = "";
                 messageNameString = null;

@@ -17,6 +17,10 @@ public abstract class GlassDrawable extends Drawable {
 
     public abstract boolean shouldHaveDisplayList();
 
+    public boolean canReuseOnScroll() {
+        return false;
+    }
+
     public void getBoundsWithPaddingInset(@NonNull Rect rect) {
         rect.set(getBounds());
     }

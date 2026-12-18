@@ -5,22 +5,40 @@ import org.telegram.tgnet.NativeByteBuffer;
 import org.telegram.tgnet.TLRPC;
 import java.util.LinkedHashMap;
 
-// JG: a bounded local display projection, never a replacement for server unread state.
-// Called on UI; disk work runs on the owning account's storage queue. Unknown senders
-// cannot produce a mention badge. Paged local reads never fetch remotely or mark anything read.
 public final class JgFilteredMentions {
     public static final class Result {
         public final int count, nextId;
         Result(int count, int nextId) { this.count=count; this.nextId=nextId; }
     }
     private static final Result NONE = new Result(0,0);
-    private static long revision;
+    private static final boolean[] scheduled = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
+    private static final boolean[] badge = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
+    private static void refresh(int account, boolean updateBadge) {
+        badge[account] |= updateBadge;
+        if (scheduled[account]) return;
+        scheduled[account] = true;
+        long user = UserConfig.getInstance(account).getClientUserId();
+        AndroidUtilities.runOnUIThread(() -> {
+            scheduled[account] = false;
+            boolean refreshBadge = badge[account];
+            badge[account] = false;
+            if (user == 0 || user != UserConfig.getInstance(account).getClientUserId()) return;
+            if (refreshBadge) NotificationsController.getInstance(account).updateBadge();
+            JgFiltering.refreshWidgets(account);
+            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
+        }, 32);
+    }
+
+    static void trimCaches() {
+        previews.clear();
+        counts.clear();
+    }
+
+    private static volatile long revision;
     public static long revision(){return revision;}
     public static Result get(int account,long dialog,long topic,int rawCount) {
         return project(account,dialog,topic,rawCount,2);
     }
-    // JG: unread/reaction projection uses local payloads, not server aggregate counts.
-    // Work is keyset-paged on storageQueue; an incomplete/unknown result produces no badge.
     private static final java.util.Map<String,CountEntry> counts=java.util.Collections.synchronizedMap(
         new LinkedHashMap<String,CountEntry>(32,.75f,true) {
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,CountEntry> e){return size()>2048;}
@@ -33,7 +51,7 @@ public final class JgFilteredMentions {
             this.user=user;this.policy=policy;this.raw=raw;this.top=top;this.read=read;
         }
     }
-    public static void invalidateReactions(int account,long dialog) { // JG: equal totals may have a different actor.
+    public static void invalidateReactions(int account,long dialog) {
         String prefix=account+":"+dialog+":";
         synchronized(counts){counts.keySet().removeIf(key->key.startsWith(prefix)&&key.endsWith(":1"));}
     }
@@ -43,7 +61,6 @@ public final class JgFilteredMentions {
         JgFilterRules policy=JgFiltering.policy(account);
         if(!JgFiltering.ready(account) || JgFiltering.chatHidden(account,dialog))return NONE;
         if(!policy.filtersSenders(JgFiltering.dialog(account,dialog)))return new Result(raw,0);
-        // JG: forum badges count visible topics, not messages from hidden participants.
         if(topic==0 && MessagesController.getInstance(account).isForum(dialog)) {
             java.util.ArrayList<TLRPC.TL_forumTopic> topics=MessagesController.getInstance(account).getTopicsController().getTopics(-dialog);
             int visible=0;
@@ -62,7 +79,6 @@ public final class JgFilteredMentions {
         CountEntry old=counts.get(key);
         if(old!=null && old.user==user && old.policy==policy && old.raw==raw && old.top==top && old.read==read)return old.result;
         CountEntry pending=new CountEntry(user,policy,raw,top,read);
-        // JG: retain the last verified projection while a new event is read; hidden spam cannot flicker badges.
         if(old!=null && old.user==user && old.policy==policy)pending.result=new Result(Math.min(raw,old.result.count),old.result.nextId);
         counts.put(key,pending);
         page(account,dialog,topic,kind,key,pending);
@@ -104,15 +120,12 @@ public final class JgFilteredMentions {
             AndroidUtilities.runOnUIThread(()->{
                 if(counts.get(key)!=pending || UserConfig.getInstance(account).getClientUserId()!=pending.user || JgFiltering.policy(account)!=pending.policy)return;
                 pending.result=new Result(Math.min(pending.raw,pending.count),pending.next);
-                NotificationsController.getInstance(account).updateBadge(); // JG: async projection must refresh launcher counts too.
                 revision++;
-                JgFiltering.refreshWidgets(account);
+                refresh(account, true);
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.jgFilteredMentionsLoaded,account,dialog,topic);
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
             });
         });
     }
-    // JG: find an actual previous visible message; never synthesize a replacement preview.
     private static final java.util.Map<String,PreviewEntry> previews=java.util.Collections.synchronizedMap(
         new LinkedHashMap<String,PreviewEntry>(32,.75f,true) {
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,PreviewEntry> e){return size()>512;}
@@ -131,7 +144,7 @@ public final class JgFilteredMentions {
         PreviewEntry old=previews.get(key);
         if(old!=null && old.user==user && old.policy==policy && old.id==source.getId() && old.date==source.messageOwner.date)return old.result;
         PreviewEntry entry=new PreviewEntry(user,policy,source);
-        if(old!=null && old.user==user && old.policy==policy)entry.result=old.result; // JG: stable preview during hidden activity.
+        if(old!=null && old.user==user && old.policy==policy)entry.result=old.result;
         previews.put(key,entry);
         previewPage(account,dialog,key,entry);
         return entry.result;
@@ -163,9 +176,8 @@ public final class JgFilteredMentions {
                 entry.result=result==null?null:new MessageObject(account,result,false,false);
                 revision++;
                 JgFiltering.invalidateDialogs(account);
-                JgFiltering.refreshWidgets(account);
+                refresh(account, false);
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.jgFilteredMentionsLoaded,account,dialog,0L);
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
             });
         });
     }

@@ -11,7 +11,6 @@ import androidx.core.app.NotificationCompat;
 import org.telegram.messenger.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-// JG: one explicit, user-visible export. No periodic worker, wake lock or restart loop.
 public final class ChatExportService extends Service {
     private static final String CHANNEL = "jg_chat_export";
     private static final int NOTICE = 9147;
@@ -19,7 +18,7 @@ public final class ChatExportService extends Service {
     public static boolean isRunning() { return activeService != null; }
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private Thread worker;
-    private boolean running; // JG: held until the UI-thread completion callback, not just worker exit.
+    private boolean running;
     private ChatExportOptions options;
     private long lastNotice;
     private String lastPhase;

@@ -8,7 +8,6 @@ import org.telegram.ui.Components.*;
 import java.util.ArrayList;
 import static org.telegram.messenger.LocaleController.getString;
 
-// JG: shared inline controls inherit the enclosing settings card's glass surface.
 public final class JgTransferControls {
     public static void add(ArrayList<UItem> items, BaseFragment fragment) {
         int account = fragment.getCurrentAccount();
@@ -21,7 +20,6 @@ public final class JgTransferControls {
         slider.setOptions(mode == 3 ? 2 : mode == 0 ? 0 : 1,
                 getString(R.string.JgTransferOff), getString(R.string.JgTransferFast), getString(R.string.JgTransferUltra));
         slider.setCallback(index -> {
-            // JG: retain the old automatic preference when changing the speed for the first time.
             if (settings.getInt(JgLocalPremium.DOWNLOAD, 1) == 2) {
                 settings.setBoolean(JgLocalPremium.DOWNLOAD_WIFI, settings.getBoolean(JgLocalPremium.DOWNLOAD_WIFI, true));
             }

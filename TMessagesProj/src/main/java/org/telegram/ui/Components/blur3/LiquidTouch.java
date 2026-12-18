@@ -7,7 +7,6 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
-// JG: observe dispatch, never replace listeners or consume Telegram gestures.
 public final class LiquidTouch {
     private LiquidTouch() {}
     @SuppressWarnings("unchecked")
@@ -43,7 +42,6 @@ public final class LiquidTouch {
         }
     }
 
-    // JG: discover hit surfaces once on DOWN. MOVE must not walk an entire chat/list.
     private static final class Gesture {
         final ArrayList<WeakReference<View>> targets = new ArrayList<>();
         final android.graphics.Matrix transform = new android.graphics.Matrix();

@@ -28,19 +28,17 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
+import org.telegram.messenger.JgPerformance;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import me.vkryl.core.reference.ReferenceList;
 
-// JG: one peer-avatar backdrop, never a screenshot of the glass/cards themselves (no feedback loop).
 public final class JgProfileBackdrop extends View implements NotificationCenter.NotificationCenterDelegate {
     private final Theme.ResourcesProvider resourcesProvider;
     private final Paint tint = new Paint();
     private final Rect oldBounds = new Rect();
     private Drawable wallpaper;
-    private int surface, recordedWidth, recordedHeight;
+    private int surface, recordedWidth, recordedHeight, recordedScale;
     private boolean dark, blur;
-    // JG: native decoder invalidations identify new video frames. A cached source must
-    // be recorded again for those frames, not only when the image first finishes loading.
     private final ImageReceiver avatar = new ImageReceiver(this) {
         @Override public void invalidate() {
             imageDirty = true;
@@ -54,7 +52,6 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
     private int observedAccount = -1;
     private int avatarAccount = -1, followAccount = -1;
     private boolean imageDirty = true;
-    // JG: only attached surfaces participate in runtime appearance updates.
     private static final ReferenceList<JgProfileBackdrop> attachedBackdrops = new ReferenceList<>();
     private BaseFragment owner;
     private boolean attached, visible = true;
@@ -76,7 +73,6 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         resourcesProvider = provider;
         node = Build.VERSION.SDK_INT >= 31 ? new GlassSourceRenderNode(fallback) : null;
         avatar.setAspectFit(false);
-        // JG: retain the still cover while the native decoder prepares its first frame.
         avatar.setCrossfadeAlpha((byte) 1);
         avatar.setCrossfadeWithOldImage(true);
         avatar.setCrossfadeDuration(280);
@@ -125,9 +121,6 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         updateAnimation();
     }
 
-    // JG: resolve the authorized full Photo, including personal/fallback photos and chats.
-    // TYPE_VIDEO_BIG on getForUserOrChat does not support chat videos and gates user
-    // previews by Premium, so use the same Photo/VideoSize path as the native viewer.
     private TLRPC.Photo videoPhoto() {
         MessagesController controller = MessagesController.getInstance(avatarAccount);
         if (peer instanceof TLRPC.User) {
@@ -164,8 +157,6 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         return photo != null && photo.id == id && FileLoader.getClosestVideoSizeWithSize(photo.video_sizes, 1000) != null;
     }
 
-    // JG: the gallery can have the complete current avatar before UserFull/ChatFull.
-    // Inspect its first/current photo only; never scan or load avatar history for a backdrop.
     private static TLRPC.Photo galleryVideo(MessagesController controller, long dialogId, long photoId) {
         MessagesController.DialogPhotos gallery = controller.getDialogPhotos(dialogId);
         if (gallery.photos.isEmpty()) return null;
@@ -179,7 +170,6 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         ImageLocation video = null;
         TLRPC.Photo fullPhoto = canAnimate() ? videoPhoto() : null;
         if (fullPhoto != null) {
-            // JG: use the actual avatar video, as ProfileGalleryView does, rather than its small preview.
             TLRPC.VideoSize size = FileLoader.getClosestVideoSizeWithSize(fullPhoto.video_sizes, 1000);
             if (size != null) video = ImageLocation.getForPhoto(size, fullPhoto);
         }
@@ -187,10 +177,6 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         if (android.text.TextUtils.equals(avatarKey, key)) return;
         avatarKey = key;
         avatar.setAllowStartAnimation(canAnimate());
-        // JG: ImageLoader parses underscore-separated filters as numeric dimensions.
-        // Keep the native avatar streaming filter; isolate decoder ownership through
-        // the receiver's cache-key prefix, never by inventing a decoder filter.
-        // Static covers must keep a null prefix (there is no media key to prefix).
         avatar.setUniqKeyPrefix(video == null ? null : "jgbackdrop_" + avatarAccount + "_"
                 + (owner != null ? owner.getClassGuid() : 0) + "_");
         avatar.setImage(video, "avatar", photo, "160_160_b", null, null, null, 0, null,
@@ -226,20 +212,22 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         Drawable next = Theme.getCachedWallpaperNonBlocking(); // Cached only: no disk/decode in draw.
         int color = Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider);
         boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        boolean useBlur = SharedConfig.chatBlurEnabled();
+        boolean useBlur = SharedConfig.chatBlurEnabled() && JgPerformance.tier() != JgPerformance.EMERGENCY;
+        int scale = useBlur ? JgPerformance.downsample() : JgPerformance.animated() ? 1 : 2;
         int width = getWidth(), height = getHeight();
         if (width <= 0 || height <= 0) return;
-        boolean presentationChanged = wallpaper != next || surface != color || dark != isDark || blur != useBlur
+        if (node != null && node.inRecording()) return;
+        boolean presentationChanged = recordedScale != scale || wallpaper != next || surface != color || dark != isDark || blur != useBlur
                 || recordedWidth != width || recordedHeight != height;
-        boolean blurChanged = blur != useBlur || recordedWidth == 0;
-        if (!imageDirty && !presentationChanged) return;
+        boolean blurChanged = recordedScale != scale || blur != useBlur || recordedWidth == 0;
+        if (!imageDirty && !presentationChanged && (node == null || !node.needUpdateDisplayList(width, height))) return;
+        recordedScale = scale;
         imageDirty = false;
         wallpaper = next; surface = color; dark = isDark; blur = useBlur;
         recordedWidth = width; recordedHeight = height;
         if (node != null) {
             if (blurChanged) {
-                // JG: a blurred wallpaper needs neither a full-screen texture nor a full-size lens.
-                node.setRecordingDownsample(useBlur ? 4 : 1);
+                node.setRecordingDownsample(scale);
                 node.setBlur(useBlur ? AndroidUtilities.dpf2(40) : 0);
             }
             Canvas recording = node.beginRecording(width, height);
@@ -267,22 +255,21 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
             int width = iw > 0 ? Math.round(iw * scale) : recordedWidth;
             int height = ih > 0 ? Math.round(ih * scale) : recordedHeight;
             int x = (recordedWidth - width) / 2, y = (recordedHeight - height) / 2;
-            wallpaper.setBounds(x, y, x + width, y + height);
-            // A theme wash keeps text legible even with a very bright wallpaper in dark mode.
-            int layer = canvas.saveLayerAlpha(0, 0, recordedWidth, recordedHeight, 144);
-            wallpaper.draw(canvas);
-            canvas.restoreToCount(layer);
-            wallpaper.setBounds(oldBounds);
+            int save = canvas.save();
+            try {
+                wallpaper.setBounds(x, y, x + width, y + height);
+                wallpaper.draw(canvas);
+            } finally {
+                wallpaper.setBounds(oldBounds);
+                canvas.restoreToCount(save);
+            }
+            canvas.drawColor((surface & 0x00ffffff) | (111 << 24));
         }
-        // JG: draw even during loading: ImageReceiver keeps crossfadeImage/cover
-        // until animation.hasBitmap(). hasNotThumb() misses that retained cover.
         avatar.setImageCoords(0, 0, recordedWidth, recordedHeight);
         avatar.draw(canvas);
-        // JG: a light theme needs a light wash even over a very dark avatar.
         tint.setColor(dark ? surface : android.graphics.Color.WHITE);
         tint.setAlpha(dark ? 88 : 196);
         canvas.drawRect(0, 0, recordedWidth, recordedHeight, tint);
-        // JG: account-local decorative wash, never a server Premium badge.
         int localTint = org.telegram.messenger.JgLocalPremium.backdropTint(avatarAccount);
         if (localTint != 0) canvas.drawColor(localTint);
     }
@@ -318,21 +305,17 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.didSetNewTheme);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.didSetNewWallpapper);
         avatar.onDetachedFromWindow();
-        // JG: back-stack fragments can retain the View; release the GPU display list now.
-        if (node != null) node.discardDisplayList();
+        if (node != null && !node.inRecording()) node.discardDisplayList();
+        wallpaper = null;
+        recordedWidth = recordedHeight = recordedScale = 0;
         imageDirty = true;
         super.onDetachedFromWindow();
     }
 
-    // JG: playback is driven exclusively by the native avatar decoder, with no
-    // artificial pan/zoom, animator or timer. Invisible/paused surfaces stop decoding.
     private boolean canAnimate() {
-        return JgAppearance.enabled() && attached && visible && getWindowVisibility() == VISIBLE && isShown()
+        return JgPerformance.animated() && JgAppearance.enabled() && attached && visible && getWindowVisibility() == VISIBLE && isShown()
                 && owner != null && !owner.isPaused() && avatarAccount >= 0
                 && JgSettingsStore.account(avatarAccount).getBoolean(JgSettingsStore.Keys.ANIMATED_BACKGROUND, true)
-                // JG: this explicit media preference is independent of UI animation scale
-                // and chat video autoplay. A cached full Photo can contain video even when
-                // the abbreviated peer.photo.has_video flag is stale.
                 && !LiteMode.isPowerSaverApplied();
     }
 
@@ -369,7 +352,10 @@ public final class JgProfileBackdrop extends View implements NotificationCenter.
     }
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.jgAppearanceChanged) updateAnimation();
+        if (id == NotificationCenter.jgAppearanceChanged) {
+            updateAnimation();
+            if (!JgPerformance.animated()) bindAvatar();
+        }
         if (id == NotificationCenter.userInfoDidLoad) {
             if (account != avatarAccount || !(peer instanceof TLRPC.User) || args.length == 0
                     || !Long.valueOf(((TLRPC.User) peer).id).equals(args[0])) return;

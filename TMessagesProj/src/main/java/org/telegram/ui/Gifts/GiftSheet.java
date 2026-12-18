@@ -238,7 +238,6 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             avatarImageView.setForUserOrChat(chat, avatarDrawable);
         }
         topPadding = 0.10f;
-        // JG: the scrolling avatar/balance must not draw through the fixed title/status area.
         clipToActionBar = true;
 
         // Gift Premium header
@@ -3118,7 +3117,6 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
     }
 
     public static class CardBackground extends Drawable {
-        // JG: use the owning profile's native glass source for gift tiles.
         private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable jgCardGlass;
         private static SharedBackgroundDrawables staticSharedBackgroundDrawables = new SharedBackgroundDrawables();
 

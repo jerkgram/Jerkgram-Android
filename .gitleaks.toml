@@ -1,4 +1,4 @@
-# JG: only unchanged upstream cryptographic test vectors and known parser code.
+# Exceptions for upstream test vectors and parser fixtures.
 [extend]
 useDefault = true
 

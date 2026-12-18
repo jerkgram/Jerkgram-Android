@@ -1,6 +1,5 @@
 package org.telegram.messenger;
 
-// JG: normal GIF/video ghosts share stock explicit downloads, never auto-stream previews.
 public final class JgGhostVisual {
     public static boolean isGhost(MessageObject message) {
         return message != null && message.jgDeleted && !message.isSecretMedia()
