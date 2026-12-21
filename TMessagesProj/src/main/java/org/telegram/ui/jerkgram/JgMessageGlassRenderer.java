@@ -29,6 +29,13 @@ public final class JgMessageGlassRenderer {
     public boolean draw(Canvas canvas, Path shape, Rect bounds, Paint nativeFill,
                         boolean dark, boolean ghost, boolean selected, boolean outgoing, int color,
                         GlassSource wallpaper, int originY, float radius) {
+        return draw(canvas, shape, bounds, nativeFill, dark, ghost, selected, outgoing, color,
+                wallpaper, originY, radius, false);
+    }
+
+    public boolean draw(Canvas canvas, Path shape, Rect bounds, Paint nativeFill,
+                        boolean dark, boolean ghost, boolean selected, boolean outgoing, int color,
+                        GlassSource wallpaper, int originY, float radius, boolean scrolling) {
         if (!canvas.isHardwareAccelerated()) return false;
         int quality = JgPerformance.tier();
         if (quality >= JgPerformance.LOW || Build.VERSION.SDK_INT < 31 || wallpaper == null
@@ -41,10 +48,10 @@ public final class JgMessageGlassRenderer {
         boolean allowLiquid = quality == JgPerformance.HIGH && Build.VERSION.SDK_INT >= 33
                 && LiquidGlassEffect.supported() && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
         int scale = JgPerformance.downsample();
-        if (gpu != null && ((gpu.liquid != null) != allowLiquid || gpu.scale != scale)) release();
+        if (gpu != null && (gpu.allowLiquid != allowLiquid || gpu.scale != scale)) release();
         if (gpu == null) gpu = new Api31(allowLiquid, scale);
         return gpu.draw(canvas, shape, bounds, nativeFill.getAlpha(), dark, ghost, selected,
-                color, wallpaper, originY, radius);
+                color, wallpaper, originY, radius, scrolling);
     }
 
     public void release() {
@@ -54,8 +61,8 @@ public final class JgMessageGlassRenderer {
 
     @RequiresApi(31)
     private static final class Api31 {
-        private final RenderNode background = new RenderNode("JgBubbleWallpaper");
-        private final RenderNode surface;
+        private final boolean allowLiquid;
+        private RenderNode background, surface;
         private LiquidGlassEffect liquid;
         private final Paint overlay = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix lastMatrix = new Matrix();
@@ -68,12 +75,11 @@ public final class JgMessageGlassRenderer {
 
         Api31(boolean allowLiquid, int scale) {
             this.scale = scale;
-            surface = allowLiquid ? new RenderNode("JgBubbleGlass") : null;
-            liquid = allowLiquid ? LiquidGlassEffect.create(surface) : null;
+            this.allowLiquid = allowLiquid;
         }
 
         boolean draw(Canvas canvas, Path shape, Rect bounds, int alpha, boolean dark, boolean ghost,
-                     boolean selected, int nativeColor, GlassSource wallpaper, int originY, float radius) {
+                     boolean selected, int nativeColor, GlassSource wallpaper, int originY, float radius, boolean scrolling) {
             if (alpha == 0) return true;
             int material = dark ? (ghost ? 0xff20232a : 0xff353a46) : ColorUtils.blendARGB(nativeColor, Color.WHITE, .60f);
             if (ghost && !dark) material = ColorUtils.blendARGB(material, Color.BLACK, .24f);
@@ -86,7 +92,7 @@ public final class JgMessageGlassRenderer {
             int tintAlpha = (opacity * alpha + 127) / 255;
             if (tintAlpha < alpha) {
                 float backdropAlpha = (alpha - tintAlpha) / (255f - tintAlpha);
-                if (!drawBackdrop(canvas, shape, bounds, backdropAlpha, dark, wallpaper, originY, radius)) {
+                if (!drawBackdrop(canvas, shape, bounds, backdropAlpha, dark, wallpaper, originY, radius, scrolling)) {
                     return false;
                 }
             }
@@ -96,13 +102,32 @@ public final class JgMessageGlassRenderer {
         }
 
         private boolean drawBackdrop(Canvas canvas, Path shape, Rect bounds, float alpha, boolean dark,
-                                     GlassSource wallpaper, int originY, float radius) {
+                                     GlassSource wallpaper, int originY, float radius, boolean scrolling) {
             int width = bounds.width(), height = bounds.height();
             GlassSourceBitmap source = wallpaper instanceof GlassSourceBitmap ? (GlassSourceBitmap) wallpaper : null;
             Bitmap bitmap = source == null ? null : source.getBitmap();
             if (source != null && (bitmap == null || bitmap.isRecycled())) return false;
-            final int generation = bitmap == null ? 0 : bitmap.getGenerationId();
             final int x = bounds.left, y = bounds.top + originY;
+            // The chat already owns a blurred, opaque crop. Moving it needs no per-cell recording.
+            if (source != null && source.isPreBlurred() && alpha == 1f && (scrolling || !allowLiquid)) {
+                int save = canvas.save();
+                try {
+                    canvas.clipPath(shape);
+                    canvas.translate(0, -originY);
+                    source.draw(canvas, x, y, x + width, y + height);
+                } finally {
+                    canvas.restoreToCount(save);
+                }
+                return true;
+            }
+            if (background == null) {
+                background = new RenderNode("JgBubbleWallpaper");
+                if (allowLiquid) {
+                    surface = new RenderNode("JgBubbleGlass");
+                    liquid = LiquidGlassEffect.create(surface);
+                }
+            }
+            final int generation = bitmap == null ? 0 : bitmap.getGenerationId();
             float nextBlur = source != null && source.isPreBlurred() ? 0 : AndroidUtilities.dpf2(10);
             if (blurRadius != nextBlur) {
                 background.setRenderEffect(nextBlur == 0 ? null
@@ -186,8 +211,10 @@ public final class JgMessageGlassRenderer {
                 surface.setRenderEffect(null);
                 surface.discardDisplayList();
             }
-            background.setRenderEffect(null);
-            background.discardDisplayList();
+            if (background != null) {
+                background.setRenderEffect(null);
+                background.discardDisplayList();
+            }
         }
     }
 }

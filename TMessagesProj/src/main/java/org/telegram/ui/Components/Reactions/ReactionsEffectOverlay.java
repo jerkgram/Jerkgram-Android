@@ -137,7 +137,7 @@ public class ReactionsEffectOverlay {
             Random random = new Random();
             ArrayList<TLRPC.MessagePeerReaction> recentReactions = null;
             if (messageObject != null && messageObject.messageOwner.reactions != null) {
-                recentReactions = messageObject.messageOwner.reactions.recent_reactions;
+                recentReactions = VisibleMessageReactions.forMessage(messageObject).recent_reactions;
             }
             if (recentReactions != null && chatActivity != null && chatActivity.getDialogId() < 0) {
                 for (int i = 0; i < recentReactions.size(); i++) {

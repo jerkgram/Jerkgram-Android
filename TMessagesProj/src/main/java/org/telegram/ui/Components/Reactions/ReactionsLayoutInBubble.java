@@ -181,21 +181,23 @@ public class ReactionsLayoutInBubble {
                 messageObject.messageOwner.reactions = new TLRPC.TL_messageReactions();
             }
 
+            currentAccount = messageObject.currentAccount;
+            TLRPC.MessageReactions visible = VisibleMessageReactions.forMessage(messageObject);
             comparator.dialogId = messageObject.getDialogId();
-            if (messageObject.messageOwner.reactions != null && messageObject.messageOwner.reactions.results != null) {
+            if (visible != null && visible.results != null) {
                 int totalCount = 0;
-                for (int i = 0; i < messageObject.messageOwner.reactions.results.size(); i++) {
-                    totalCount += messageObject.messageOwner.reactions.results.get(i).count;
+                for (int i = 0; i < visible.results.size(); i++) {
+                    totalCount += visible.results.get(i).count;
                 }
                 boolean includeEmptyStarButton = false;
                 boolean includeEmptyLikeButton = forceLikeDislikeReactions;
                 boolean includeEmptyDislikeButton = forceLikeDislikeReactions;
 
                 final TLRPC.ChatFull chatInfo = MessagesController.getInstance(currentAccount).getChatFull(-messageObject.getDialogId());
-                if (!isSmall && !messageObject.messageOwner.reactions.results.isEmpty() && chatInfo != null && chatInfo.paid_reactions_available) {
+                if (!isSmall && !visible.results.isEmpty() && chatInfo != null && chatInfo.paid_reactions_available) {
                     boolean hasPaidReaction = false;
-                    for (int i = 0; i < messageObject.messageOwner.reactions.results.size(); i++) {
-                        TLRPC.ReactionCount reactionCount = messageObject.messageOwner.reactions.results.get(i);
+                    for (int i = 0; i < visible.results.size(); i++) {
+                        TLRPC.ReactionCount reactionCount = visible.results.get(i);
                         if (reactionCount.reaction instanceof TLRPC.TL_reactionPaid) {
                             hasPaidReaction = true;
                         }
@@ -229,7 +231,7 @@ public class ReactionsLayoutInBubble {
                     forcedReactions.add(emoji);
                 }
 
-                for (int i = (-forcedReactions.size()); i < messageObject.messageOwner.reactions.results.size(); i++) {
+                for (int i = (-forcedReactions.size()); i < visible.results.size(); i++) {
                     TLRPC.ReactionCount reactionCount;
                     if (i < 0) {
                         reactionCount = new TLRPC.TL_reactionCount();
@@ -237,7 +239,7 @@ public class ReactionsLayoutInBubble {
                         reactionCount.chosen = false;
                         reactionCount.count = 0;
                     } else {
-                        reactionCount = messageObject.messageOwner.reactions.results.get(i);
+                        reactionCount = visible.results.get(i);
                     }
                     ReactionButton old = null;
                     for (int j = 0; j < oldButtons.size(); ++j) {
@@ -251,7 +253,7 @@ public class ReactionsLayoutInBubble {
                     button.inGroup = messageObject.hasValidGroupId();
                     reactionButtons.add(button);
                     hasPaidReaction = hasPaidReaction || button.paid;
-                    if (!isSmall && !isTag && messageObject.messageOwner.reactions.recent_reactions != null) {
+                    if (!isSmall && !isTag && visible.recent_reactions != null) {
                         ArrayList<TLObject> users = null;
 
                         if (messageObject.getDialogId() > 0 && !UserObject.isReplyUser(messageObject.getDialogId())) {
@@ -282,23 +284,23 @@ public class ReactionsLayoutInBubble {
                                 button.counterDrawable.setCount(0, false);
                             }
                         } else if (reactionCount.count <= 3 && totalCount <= 3) {
-                            for (int j = 0; j < messageObject.messageOwner.reactions.recent_reactions.size(); j++) {
-                                TLRPC.MessagePeerReaction recent = messageObject.messageOwner.reactions.recent_reactions.get(j);
-                                if(org.telegram.messenger.JgFiltering.reactionHidden(currentAccount,messageObject.getDialogId(),recent.peer_id))continue;
-                                VisibleReaction visibleReactionPeer = VisibleReaction.fromTL(recent.reaction);
-                                VisibleReaction visibleReactionCount = VisibleReaction.fromTL(reactionCount.reaction);
+                            for (int j = 0; j < visible.recent_reactions.size(); j++) {
+                                TLRPC.MessagePeerReaction recent = visible.recent_reactions.get(j);
+                                if (recent == null || recent.peer_id == null || !button.visibleReaction.isSame(recent.reaction)) continue;
                                 TLObject object = MessagesController.getInstance(currentAccount).getUserOrChat(MessageObject.getPeerId(recent.peer_id));
-                                if (visibleReactionPeer.equals(visibleReactionCount) && object != null) {
+                                if (object != null) {
                                     if (users == null) {
                                         users = new ArrayList<>();
                                     }
                                     users.add(object);
                                 }
                             }
-                            button.setUsers(users);
-                            if (users != null && !users.isEmpty()) {
+                            if (users != null && users.size() == reactionCount.count) {
+                                button.setUsers(users);
                                 button.count = 0;
                                 button.counterDrawable.setCount(0, false);
+                            } else {
+                                button.setUsers(null);
                             }
                         }
                     }

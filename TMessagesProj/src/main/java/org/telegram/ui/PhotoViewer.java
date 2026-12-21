@@ -1096,7 +1096,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private VideoPlayerControlFrameLayout videoPlayerControlFrameLayout;
     private String lastControlFrameDuration;
     private Animator videoPlayerControlAnimator;
-    private boolean videoPlayerControlVisible = true;
+    private boolean videoPlayerControlVisible;
     private int[] videoPlayerCurrentTime = new int[2];
     private int[] videoPlayerTotalTime = new int[2];
     private SimpleTextView videoPlayerTime;
@@ -6068,17 +6068,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         });
 
-        bottomLayout = new FrameLayout(activityContext) {
-            @Override
-            protected void dispatchDraw(Canvas canvas) {
-                super.dispatchDraw(canvas);
-            }
-        };
-        bottomLayout.setBackgroundColor(0x7f000000);
+        bottomLayout = new FrameLayout(activityContext);
+        bottomLayout.setBackgroundColor(playerPanelColor());
         containerView.addView(bottomLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.LEFT));
 
         navigationBar = new View(activityContext);
-        navigationBar.setBackgroundColor((sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : 0x7f000000));
+        navigationBar.setBackgroundColor((sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : playerPanelColor()));
         windowView.addView(navigationBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, navigationBarHeight / AndroidUtilities.density, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
 
         pressedDrawable[0] = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x32000000, 0});
@@ -9655,8 +9650,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPreviewFrameAnimation.start();
     }
 
+    private static int playerPanelColor() {
+        if (!org.telegram.ui.jerkgram.JgAppearance.enabled()) return 0x7f000000;
+        return ColorUtils.setAlphaComponent(Color.BLACK, Math.max(96, org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));
+    }
+
     private void createVideoControlsInterface() {
+        if (videoPlayerControlAnimator != null) {
+            videoPlayerControlAnimator.cancel();
+            videoPlayerControlAnimator = null;
+        }
+        videoPlayerControlVisible = false;
         videoPlayerControlFrameLayout = new VideoPlayerControlFrameLayout(containerView.getContext());
+        videoPlayerControlFrameLayout.setVisibility(View.GONE);
+        videoPlayerControlFrameLayout.setAlpha(0f);
         containerView.addView(videoPlayerControlFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.LEFT));
 
         final VideoPlayerSeekBar.SeekBarDelegate seekBarDelegate = new VideoPlayerSeekBar.SeekBarDelegate() {
@@ -11090,7 +11097,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void setVideoPlayerControlVisible(boolean visible, boolean animated) {
-        if (videoPlayerControlVisible != visible) {
+        if (videoPlayerControlVisible != visible || !animated && videoPlayerControlAnimator != null) {
 
             if (visible) {
                 bottomLayout.setTag(1);
@@ -11100,6 +11107,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             if (videoPlayerControlAnimator != null) {
                 videoPlayerControlAnimator.cancel();
+                videoPlayerControlAnimator = null;
             }
             videoPlayerControlVisible = visible;
 
@@ -11117,6 +11125,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 anim.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
+                        if (videoPlayerControlAnimator != animation) return;
+                        videoPlayerControlAnimator = null;
                         if (!visible) {
                             videoPlayerControlFrameLayout.setVisibility(View.GONE);
                         }
@@ -12010,7 +12020,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else if (mode == EDIT_MODE_NONE && fancyShadows && savedState == null) {
             navigationBarColorTo = sendPhotoType == SELECT_TYPE_STICKER ? 0x66000000 : 0;
         } else {
-            navigationBarColorTo = sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : 0x7f000000;
+            navigationBarColorTo = sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : playerPanelColor();
         }
         showEditCaption(editing && savedState == null && mode == EDIT_MODE_NONE, true);
         showStickerMode((mode == EDIT_MODE_NONE || mode == EDIT_MODE_STICKER_MASK || mode == EDIT_MODE_PAINT && stickerEmpty) && sendPhotoType == SELECT_TYPE_STICKER, true);
@@ -14674,6 +14684,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             boolean jgProtectedSave = org.telegram.messenger.JgProtectedContent.allow(newMessageObject,
                     org.telegram.messenger.JgSettingsStore.Keys.PROTECTED_SAVE);
             if (isVideo && !isLivePhoto) {
+                bottomLayout.setBackgroundColor(playerPanelColor());
                 bottomLayout.setVisibility(View.VISIBLE);
                 bottomLayout.setTag(1);
             } else {
@@ -15347,7 +15358,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         actionBarContainer.setTextShadows(fancyShadows);
         navigationBar.setVisibility(fancyShadows && sendPhotoType != SELECT_TYPE_STICKER ? View.GONE : View.VISIBLE);
         if (currentEditMode == EDIT_MODE_NONE) {
-            navigationBar.setBackgroundColor(fancyShadows ? (sendPhotoType == SELECT_TYPE_STICKER ? 0x66000000 : 0) : (sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : 0x7f000000));
+            navigationBar.setBackgroundColor(fancyShadows ? (sendPhotoType == SELECT_TYPE_STICKER ? 0x66000000 : 0) : (sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : playerPanelColor()));
         }
         if (title != null) {
             if (animated) {
@@ -16050,6 +16061,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             updateMinMax(scale);
             releasePlayer(false);
+        }
+        if (!isVideo && !isEmbedVideo && videoPlayerControlFrameLayout != null) {
+            setVideoPlayerControlVisible(false, false);
         }
         if (isLivePhoto && sendPhotoType == SELECT_TYPE_STICKER) {
             isLivePhoto = false;
@@ -21709,7 +21723,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     if (fancyShadows) {
                         navigationBar.setVisibility(View.GONE);
                         navigationBar.setAlpha(0f);
-                        navigationBar.setBackgroundColor((sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : 0x7f000000));
+                        navigationBar.setBackgroundColor((sendPhotoType == SELECT_TYPE_STICKER ? 0xFF000000 : playerPanelColor()));
                     }
                     qualityChooseView.setVisibility(View.INVISIBLE);
                     qualityPicker.setVisibility(View.INVISIBLE);

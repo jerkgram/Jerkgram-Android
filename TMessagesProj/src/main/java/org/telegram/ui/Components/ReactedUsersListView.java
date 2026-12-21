@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.ui.Components.Reactions.VisibleMessageReactions;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
@@ -58,6 +59,15 @@ public class ReactedUsersListView extends FrameLayout {
     private String offset;
     public boolean isLoading, isLoaded, canLoadMore = true;
     private boolean onlySeenNow;
+    private Runnable onFilteredReactions;
+    private Runnable onEmptyFilteredList;
+    private int emptyPages;
+
+    public ReactedUsersListView setOnFilteredReactions(Runnable changed, Runnable empty) {
+        onFilteredReactions = changed;
+        onEmptyFilteredList = empty;
+        return this;
+    }
 
     private OnHeightChangedListener onHeightChangedListener;
     private OnProfileSelectedListener onProfileSelectedListener;
@@ -231,9 +241,9 @@ public class ReactedUsersListView extends FrameLayout {
                 r.peer_id = new TLRPC.TL_peerUser();
                 r.peer_id.user_id = ((TLRPC.User) p.user).id;
             } else  if (p.user instanceof TLRPC.Chat) {
-                r.peer_id = new TLRPC.TL_peerChat();
-                r.peer_id.chat_id = ((TLRPC.Chat) p.user).id;
+                r.peer_id = MessagesController.getInstance(currentAccount).getPeer(-((TLRPC.Chat) p.user).id);
             }
+            if (org.telegram.messenger.JgFiltering.reactionHidden(currentAccount, message.getDialogId(), r.peer_id)) continue;
             r.date = p.date;
             r.dateIsSeen = true;
             userReactions = new ArrayList<>();
@@ -265,6 +275,7 @@ public class ReactedUsersListView extends FrameLayout {
         isLoading = true;
 
         MessagesController ctrl = MessagesController.getInstance(currentAccount);
+        final TLRPC.MessageReactions requested = message.messageOwner.reactions;
         TLRPC.TL_messages_getMessageReactionsList getList = new TLRPC.TL_messages_getMessageReactionsList();
         getList.peer = ctrl.getInputPeer(message.getDialogId());
         getList.id = message.getId();
@@ -282,31 +293,35 @@ public class ReactedUsersListView extends FrameLayout {
                     MessagesController.getInstance(currentAccount).putUsers(res.users, false);
                     MessagesController.getInstance(currentAccount).putChats(res.chats, false);
 
+                    boolean changed = VisibleMessageReactions.recordPage(message, requested, res.reactions);
                     HashSet<ReactionsLayoutInBubble.VisibleReaction> visibleCustomEmojiReactions = new HashSet<>();
                     for (int i = 0; i < res.reactions.size(); i++) {
-                        userReactions.add(res.reactions.get(i));
-                        long peerId = MessageObject.getPeerId(res.reactions.get(i).peer_id);
+                        TLRPC.MessagePeerReaction peer = res.reactions.get(i);
+                        if (peer == null || peer.peer_id == null || peer.reaction == null
+                                || org.telegram.messenger.JgFiltering.reactionHidden(currentAccount, message.getDialogId(), peer.peer_id)) continue;
+                        userReactions.add(peer);
+                        long peerId = MessageObject.getPeerId(peer.peer_id);
                         ArrayList<TLRPC.MessagePeerReaction> currentUserReactions = peerReactionMap.get(peerId);
                         if (currentUserReactions == null) {
                             currentUserReactions = new ArrayList<>();
                         }
                         for (int k = 0; k < currentUserReactions.size(); k++) {
                             if (currentUserReactions.get(k).reaction == null) {
-                                currentUserReactions.remove(k);
+                                userReactions.remove(currentUserReactions.remove(k));
                                 k--;
                             }
                         }
 
 
-                        ReactionsLayoutInBubble.VisibleReaction visibleReaction = ReactionsLayoutInBubble.VisibleReaction.fromTL(res.reactions.get(i).reaction);
-                        if (visibleReaction.documentId != 0) {
-                            visibleCustomEmojiReactions.add(visibleReaction);
+                        if (filter == null && peer.reaction instanceof TLRPC.TL_reactionCustomEmoji) {
+                            visibleCustomEmojiReactions.add(ReactionsLayoutInBubble.VisibleReaction.fromTL(peer.reaction));
                         }
-                        currentUserReactions.add(res.reactions.get(i));
+                        currentUserReactions.add(peer);
                         peerReactionMap.put(peerId, currentUserReactions);
                     }
 
-                    if (filter == null) {
+                    if (!visibleCustomEmojiReactions.isEmpty()) {
+                        visibleCustomEmojiReactions.addAll(customReactionsEmoji);
                         customReactionsEmoji.clear();
                         customReactionsEmoji.addAll(visibleCustomEmojiReactions);
                         updateCustomReactionsButton();
@@ -332,14 +347,22 @@ public class ReactedUsersListView extends FrameLayout {
                         });
                         anim.start();
 
-                        updateHeight();
-
                         isLoaded = true;
                     }
+                    canLoadMore = res.next_offset != null && !res.next_offset.isEmpty() && !res.next_offset.equals(offset);
                     offset = res.next_offset;
-                    if (offset == null)
-                        canLoadMore = false;
                     isLoading = false;
+                    updateHeight();
+                    if (changed && onFilteredReactions != null && isAttachedToWindow()) {
+                        onFilteredReactions.run();
+                    }
+                    if (userReactions.isEmpty() && isAttachedToWindow()) {
+                        if (canLoadMore && ++emptyPages <= 2) {
+                            load();
+                        } else if (onEmptyFilteredList != null) {
+                            onEmptyFilteredList.run();
+                        }
+                    }
                 } else {
                     isLoading = false;
                 }
@@ -370,7 +393,7 @@ public class ReactedUsersListView extends FrameLayout {
         if (onHeightChangedListener != null) {
             int h;
             int count = userReactions.size();
-            if (count == 0) {
+            if (count == 0 && (!isLoaded || canLoadMore)) {
                 count = predictiveCount;
             }
             int measuredHeight = AndroidUtilities.dp(ITEM_HEIGHT_DP * count);

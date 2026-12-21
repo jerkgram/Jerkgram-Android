@@ -44,13 +44,28 @@ public final class JgFilteredMentions {
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,CountEntry> e){return size()>2048;}
         });
     private static final class CountEntry {
-        final long user; final JgFilterRules policy; final int raw,top,read;
-        volatile Result result=NONE;
-        int count,next; long cursor=Long.MIN_VALUE;
-        CountEntry(long user,JgFilterRules policy,int raw,int top,int read) {
-            this.user=user;this.policy=policy;this.raw=raw;this.top=top;this.read=read;
+        final long user;
+        final JgFilterRules policy;
+        final int sourceCount, top, read;
+        volatile Result result = NONE;
+        boolean queued;
+        int count, next;
+        long cursor = Long.MIN_VALUE;
+
+        CountEntry(long user, JgFilterRules policy, int sourceCount, int top, int read) {
+            this.user = user;
+            this.policy = policy;
+            this.sourceCount = sourceCount;
+            this.top = top;
+            this.read = read;
+        }
+
+        Result capped(int limit) {
+            Result current = result;
+            return current.count <= limit ? current : new Result(limit, current.nextId);
         }
     }
+
     public static void invalidateReactions(int account,long dialog) {
         String prefix=account+":"+dialog+":";
         synchronized(counts){counts.keySet().removeIf(key->key.startsWith(prefix)&&key.endsWith(":1"));}
@@ -76,14 +91,39 @@ public final class JgFilteredMentions {
         TLRPC.Dialog nativeDialog=MessagesController.getInstance(account).dialogs_dict.get(dialog);
         int top=nativeDialog==null?0:nativeDialog.top_message,read=nativeDialog==null?0:nativeDialog.read_inbox_max_id;
         String key=account+":"+dialog+":"+topic+":"+kind;
-        CountEntry old=counts.get(key);
-        if(old!=null && old.user==user && old.policy==policy && old.raw==raw && old.top==top && old.read==read)return old.result;
-        CountEntry pending=new CountEntry(user,policy,raw,top,read);
-        if(old!=null && old.user==user && old.policy==policy)pending.result=new Result(Math.min(raw,old.result.count),old.result.nextId);
-        counts.put(key,pending);
-        page(account,dialog,topic,kind,key,pending);
-        return pending.result;
+        // A chat can display a smaller local remainder than its dialog while scrolling.
+        int sourceCount = kind == 0 && topic == 0 && nativeDialog != null ? nativeDialog.unread_count : raw;
+        CountEntry pending;
+        boolean defer;
+        synchronized (counts) {
+            CountEntry old = counts.get(key);
+            boolean compatible = old != null && old.user == user && old.policy == policy;
+            if (compatible && old.sourceCount == sourceCount && old.top == top && old.read == read) {
+                return old.capped(raw);
+            }
+            pending = new CountEntry(user, policy, sourceCount, top, read);
+            if (compatible) pending.result = old.result;
+            defer = compatible && kind == 0;
+            pending.queued = defer;
+            counts.put(key, pending);
+            if (defer && old.queued) return pending.capped(raw);
+        }
+        if (defer) {
+            AndroidUtilities.runOnUIThread(() -> {
+                CountEntry latest;
+                synchronized (counts) {
+                    latest = counts.get(key);
+                    if (latest == null || !latest.queued) return;
+                    latest.queued = false;
+                }
+                page(account, dialog, topic, kind, key, latest);
+            }, 100);
+        } else {
+            page(account, dialog, topic, kind, key, pending);
+        }
+        return pending.capped(raw);
     }
+
     private static void page(int account,long dialog,long topic,int kind,String key,CountEntry pending) {
         MessagesStorage storage=MessagesStorage.getInstance(account);
         storage.getStorageQueue().postRunnable(()->{
@@ -99,6 +139,7 @@ public final class JgFilteredMentions {
                 cursor=storage.getDatabase().queryFinalized("SELECT m.mid,m.data FROM "+table+" m INDEXED BY uid_mid_read_out_idx_"+table+" WHERE m.uid="+dialog+scope
                     +" AND m.mid>"+pending.cursor+predicate+" ORDER BY m.mid LIMIT 256");
                 while(cursor.next()) {
+                    if ((rows & 15) == 0 && counts.get(key) != pending) return;
                     rows++;int id=cursor.intValue(0);pending.cursor=id;
                     NativeByteBuffer data=cursor.byteBufferValue(1);
                     if(data==null)continue;
@@ -119,7 +160,9 @@ public final class JgFilteredMentions {
             if(rows==256){page(account,dialog,topic,kind,key,pending);return;}
             AndroidUtilities.runOnUIThread(()->{
                 if(counts.get(key)!=pending || UserConfig.getInstance(account).getClientUserId()!=pending.user || JgFiltering.policy(account)!=pending.policy)return;
-                pending.result=new Result(Math.min(pending.raw,pending.count),pending.next);
+                Result previous = pending.result;
+                pending.result = new Result(pending.count, pending.next);
+                if (kind == 0 && previous.count == pending.count && previous.nextId == pending.next) return;
                 revision++;
                 refresh(account, true);
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.jgFilteredMentionsLoaded,account,dialog,topic);

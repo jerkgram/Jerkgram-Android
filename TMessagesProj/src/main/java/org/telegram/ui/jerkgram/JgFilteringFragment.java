@@ -37,7 +37,14 @@ public class JgFilteringFragment extends BaseFragment implements NotificationCen
     }
     private void fill(ArrayList<UItem> items,UniversalAdapter adapter){
         items.add(UItem.asSwitch(1,LocaleController.getString(R.string.JgFilterEnabled)).setChecked(JgFiltering.policy(currentAccount).enabled));
-        items.add(UItem.asShadow(LocaleController.getString(R.string.JgFilterInfo)));
+        CharSequence info = LocaleController.getString(R.string.JgFilterInfo);
+        if (JgAppearance.enabled()) {
+            android.text.SpannableString caption = new android.text.SpannableString(info);
+            caption.setSpan(new android.text.style.ForegroundColorSpan(JgGlass.secondaryText(getResourceProvider())),
+                    0, caption.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            info = caption;
+        }
+        items.add(UItem.asShadow(info));
         if (!chatsOnly) items.add(UItem.asSettingsCell(2,R.drawable.msg_add,LocaleController.getString(R.string.JgFilterAddUser)));
         items.add(UItem.asSettingsCell(3,R.drawable.msg_add,LocaleController.getString(R.string.JgFilterAddChat)));
         items.add(UItem.asSettingsCell(4,R.drawable.msg_search,LocaleController.getString(R.string.Search)));
@@ -47,14 +54,21 @@ public class JgFilteringFragment extends BaseFragment implements NotificationCen
             items.add(UItem.asSettingsCell(7, R.drawable.msg_retry, LocaleController.getString(R.string.JgFilterRestoreAll)));
         }
         rows.clear();ArrayList<String> rules=new ArrayList<>(JgFiltering.policy(currentAccount).rules);Collections.sort(rules);
+        String search = query.toLowerCase(Locale.ROOT);
         for(char kind:new char[]{'G','C','L','E'}){
             if (chatsOnly && kind != 'C') continue;
-            items.add(UItem.asHeader(LocaleController.getString(kind=='G'?R.string.JgFilterUsers:kind=='C'?R.string.JgFilterChats:kind=='L'?R.string.JgFilterInChat:R.string.JgFilterExceptions)));
+            boolean headerAdded = false;
             for(String rule:rules){
                 if(rule.charAt(0)!=kind)continue;
                 String[] parts=rule.split("\\|");String label=name(parts[parts.length-1]);
                 if(parts.length==3)label+=" · "+name(parts[1]);
-                if(!(label+" "+rule).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))continue;
+                if (!search.isEmpty() && !(label+" "+rule).toLowerCase(Locale.ROOT).contains(search)) continue;
+                if (!headerAdded) {
+                    items.add(UItem.asHeader(LocaleController.getString(kind == 'G' ? R.string.JgFilterUsers
+                            : kind == 'C' ? R.string.JgFilterChats
+                            : kind == 'L' ? R.string.JgFilterInChat : R.string.JgFilterExceptions)));
+                    headerAdded = true;
+                }
                 items.add(UItem.asSettingsCell(100+rows.size(),R.drawable.msg_block,label));rows.add(rule);
             }
         }

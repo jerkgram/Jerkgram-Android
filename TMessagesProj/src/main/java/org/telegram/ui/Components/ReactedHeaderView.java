@@ -23,6 +23,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.ui.Components.Reactions.VisibleMessageReactions;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
@@ -158,6 +159,8 @@ public class ReactedHeaderView extends FrameLayout {
 
                         List<UserSeen> usersRes = new ArrayList<>();
                         Runnable callback = () -> {
+                            usersRes.removeIf(user -> org.telegram.messenger.JgFiltering.reactionHidden(
+                                    currentAccount, dialogId, ctrl.getPeer(user.dialogId)));
                             seenUsers.addAll(usersRes);
                             for (UserSeen p : usersRes) {
                                 boolean hasSame = false;
@@ -222,8 +225,15 @@ public class ReactedHeaderView extends FrameLayout {
         }
     }
 
+    private Runnable onFilteredReactions;
+
+    public void setOnFilteredReactions(Runnable callback) {
+        onFilteredReactions = callback;
+    }
+
     private void loadReactions() {
         MessagesController ctrl = MessagesController.getInstance(currentAccount);
+        final TLRPC.MessageReactions requested = message.messageOwner.reactions;
         TLRPC.TL_messages_getMessageReactionsList getList = new TLRPC.TL_messages_getMessageReactionsList();
         getList.peer = ctrl.getInputPeer(message.getDialogId());
         getList.id = message.getId();
@@ -233,9 +243,18 @@ public class ReactedHeaderView extends FrameLayout {
         ConnectionsManager.getInstance(currentAccount).sendRequest(getList, (response, error) -> {
             if (response instanceof TLRPC.TL_messages_messageReactionsList) {
                 TLRPC.TL_messages_messageReactionsList list = (TLRPC.TL_messages_messageReactionsList) response;
-                int c = list.count;
-                int ic = list.users.size();
                 post(() -> {
+                    if (VisibleMessageReactions.recordPage(message, requested, list.reactions)
+                            && onFilteredReactions != null && isAttachedToWindow()) {
+                        onFilteredReactions.run();
+                    }
+                    TLRPC.MessageReactions visible = VisibleMessageReactions.forMessage(message);
+                    int c = list.count;
+                    if (visible != null && visible != message.messageOwner.reactions) {
+                        int total = 0;
+                        for (TLRPC.ReactionCount count : visible.results) total += count.count;
+                        c = Math.min(c, total);
+                    }
                     String str;
                     if (seenUsers.isEmpty() || seenUsers.size() < c) {
                         str = LocaleController.formatPluralString("ReactionsCount", c);
@@ -255,9 +274,9 @@ public class ReactedHeaderView extends FrameLayout {
                     }
                     titleView.setText(str);
                     boolean showIcon = true;
-                    if (message.messageOwner.reactions != null && message.messageOwner.reactions.results.size() == 1 && !list.reactions.isEmpty()) {
+                    if (visible != null && visible.results.size() == 1 && c > 0) {
                         for (TLRPC.TL_availableReaction r : MediaDataController.getInstance(currentAccount).getReactionsList()) {
-                            if (r.reaction.equals(list.reactions.get(0).reaction)) {
+                            if (visible.results.get(0).reaction instanceof TLRPC.TL_reactionEmoji && r.reaction.equals(((TLRPC.TL_reactionEmoji) visible.results.get(0).reaction).emoticon)) {
                                 reactView.setImage(ImageLocation.getForDocument(r.center_icon), "40_40_lastreactframe", "webp", null, r);
                                 reactView.setVisibility(VISIBLE);
                                 reactView.setAlpha(0);
@@ -274,6 +293,7 @@ public class ReactedHeaderView extends FrameLayout {
                         iconView.animate().alpha(1f).start();
                     }
                     for (TLRPC.User u : list.users) {
+                        if (org.telegram.messenger.JgFiltering.reactionHidden(currentAccount, dialogId, ctrl.getPeer(u.id))) continue;
                         if (message.messageOwner.from_id != null && u.id != message.messageOwner.from_id.user_id) {
                             boolean hasSame = false;
                             for (int i = 0; i < users.size(); i++) {
@@ -288,6 +308,7 @@ public class ReactedHeaderView extends FrameLayout {
                         }
                     }
                     for (TLRPC.Chat u : list.chats) {
+                        if (org.telegram.messenger.JgFiltering.reactionHidden(currentAccount, dialogId, ctrl.getPeer(-u.id))) continue;
                         if (message.messageOwner.from_id != null && u.id != message.messageOwner.from_id.user_id) {
                             boolean hasSame = false;
                             for (int i = 0; i < users.size(); i++) {

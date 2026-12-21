@@ -164,17 +164,23 @@ public class BlurredBackgroundProviderImpl {
                 .build();
     }
 
+    private static int chatPanelTint(boolean dark, boolean blurred) {
+        int minimumAlpha = blurred ? 80 : 190;
+        return ColorUtils.setAlphaComponent(dark ? Color.BLACK : Color.WHITE,
+                Math.max(minimumAlpha, org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));
+    }
+
     public static BlurredBackgroundProvider bottomPanelChatActivity(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
                 .setBackgroundColor((r, isDark) -> {
-                    if (!checkBlurEnabled(resourcesProvider)) {
+                    boolean blurred = checkBlurEnabled(resourcesProvider);
+                    if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
+                        return chatPanelTint(isDark, blurred);
+                    }
+                    if (!blurred) {
                         return ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_messagePanelBackground, r), 255);
                     }
 
-                    if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
-                        return ColorUtils.setAlphaComponent(isDark ? Color.BLACK : Color.WHITE,
-                                Math.max(96, org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));
-                    }
                     final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
                     final int colorBg = Theme.getColor(Theme.key_chat_messagePanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);
@@ -231,15 +237,15 @@ public class BlurredBackgroundProviderImpl {
                 }
             }
                 .setBackgroundColor((r, isDark) -> {
-                    if (!checkBlurEnabled(resourcesProvider)) {
+                    boolean blurred = checkBlurEnabled(resourcesProvider);
+                    if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
+                        return chatPanelTint(isDark, blurred);
+                    }
+                    if (!blurred) {
                         return ColorUtils.setAlphaComponent(Theme.getColor(isDark ?
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
                     }
 
-                    if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
-                        return ColorUtils.setAlphaComponent(isDark ? Color.BLACK : Color.WHITE,
-                                Math.max(96, org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));
-                    }
                     final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
                     final int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);

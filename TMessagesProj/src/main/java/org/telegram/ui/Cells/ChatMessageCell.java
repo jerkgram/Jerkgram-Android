@@ -1057,6 +1057,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     MessageObject.GroupedMessages currentMessagesGroup;
     MessageObject.GroupedMessagePosition currentPosition;
     private boolean groupPhotoInvisible;
+    private org.telegram.messenger.JgFilterRules reactionPolicy;
     public final ReactionsLayoutInBubble reactionsLayoutInBubble = new ReactionsLayoutInBubble(this);
     public final GiveawayMessageCell giveawayMessageCell = new GiveawayMessageCell(this);
     public final GiveawayResultsMessageCell giveawayResultsMessageCell = new GiveawayResultsMessageCell(this);
@@ -6301,6 +6302,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         mediaSpoilerRevealProgress = 0f;
         TLRPC.Message newReply = messageObject.hasValidReplyMessageObject() ? messageObject.replyMessageObject.messageOwner : null;
         boolean messageIdChanged = currentMessageObject == null || currentMessageObject.getId() != messageObject.getId();
+        org.telegram.messenger.JgFilterRules policy = messageObject.messageOwner.reactions != null || groupedMessages != null
+                ? org.telegram.messenger.JgFiltering.policy(messageObject.currentAccount) : null;
+        boolean refreshReactions = currentMessageObject != messageObject || policy != reactionPolicy;
         boolean messageChanged = currentMessageObject != messageObject || messageObject.forceUpdate || (isRoundVideo && isPlayingRound != (MediaController.getInstance().isPlayingMessage(currentMessageObject) && delegate != null && !delegate.keyboardIsOpened()));
         boolean dataChanged = currentMessageObject != null && currentMessageObject.getId() == messageObject.getId() && lastSendState == MessageObject.MESSAGE_SEND_STATE_EDITING && messageObject.isSent() ||
                 currentMessageObject == messageObject && (isUserDataChanged() || photoNotSet) ||
@@ -6393,7 +6397,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (messageObject.updateSideMenuEnabled(isSideMenuEnabled)) {
             messageChanged = true;
         }
-        if (messageChanged || dataChanged || groupChanged || pollChanged || widthChanged && messageObject.isPoll() || isPhotoDataChanged(messageObject) || pinnedBottom != bottomNear || pinnedTop != topNear) {
+        if (messageChanged || refreshReactions || dataChanged || groupChanged || pollChanged || widthChanged && messageObject.isPoll() || isPhotoDataChanged(messageObject) || pinnedBottom != bottomNear || pinnedTop != topNear) {
             postRunnableHolder.clear();
 
             if (stickerSetIcons != null) {
@@ -6771,7 +6775,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             boolean canChangeRadius = true;
 
 
-            if (messageIdChanged || messageObject.reactionsChanged || wasPlayingRound != isPlayingRound) {
+            if (messageIdChanged || refreshReactions || groupChanged || messageObject.reactionsChanged || wasPlayingRound != isPlayingRound) {
+                reactionPolicy = policy;
                 messageObject.reactionsChanged = false;
                 boolean isTag = messageObject.messageOwner != null && messageObject.messageOwner.reactions != null && messageObject.messageOwner.reactions.reactions_as_tags;
                 if (messageObject.shouldDrawReactions() && !messageObject.isExpiredStory() && (currentPosition == null || ((currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0))) {
@@ -13066,7 +13071,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 boolean drawTimeOld = drawTime;
                 boolean groupPhotoVisible = photoImage.getVisible();
-                drawTime = groupPhotoVisible || currentMessageObject.shouldDrawReactionsInLayout() && currentMessageObject.hasReactions();
+                drawTime = groupPhotoVisible || currentMessageObject.shouldDrawReactionsInLayout() && !reactionsLayoutInBubble.isEmpty;
                 if (currentPosition != null && drawTimeOld != drawTime) {
                     ViewGroup viewGroup = (ViewGroup) getParent();
                     if (viewGroup != null) {

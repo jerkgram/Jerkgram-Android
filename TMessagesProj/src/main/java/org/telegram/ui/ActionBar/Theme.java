@@ -1863,6 +1863,10 @@ public class Theme {
             return Theme.isCurrentThemeDark();
         }
 
+        default boolean isMessageGlassScrolling() {
+            return false;
+        }
+
         default org.telegram.utils.glass.source.GlassSource getMessageGlassSource() {
             return null;
         }

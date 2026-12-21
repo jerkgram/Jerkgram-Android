@@ -7008,7 +7008,15 @@ public class ChatActivity extends BaseFragment implements
                     }
                     scrollingFloatingDate = false;
                     scrollingFloatingTopic = false;
+                    boolean restoreGlass = scrollingChatListView && org.telegram.ui.jerkgram.JgAppearance.enabled()
+                            && org.telegram.messenger.JgPerformance.tier() == org.telegram.messenger.JgPerformance.HIGH;
                     scrollingChatListView = false;
+                    if (restoreGlass) {
+                        for (int i = 0; i < chatListView.getChildCount(); i++) {
+                            View child = chatListView.getChildAt(i);
+                            if (child instanceof ChatMessageCell) child.invalidate();
+                        }
+                    }
                     checkTextureViewPosition = false;
                     hideFloatingDateView(true);
                     hideFloatingTopicView(true);
@@ -21974,6 +21982,7 @@ public class ChatActivity extends BaseFragment implements
             if (args.length == 0 || (Integer) args[0] != currentAccount || isFinished) return;
             showMentionDownButton(newMentionsCount>0,false);
             updateReactionsMentionButton(false);
+            if (scrimPopupWindow != null) closeMenu();
             if(org.telegram.messenger.JgFiltering.chatHidden(currentAccount,dialog_id)) {finishFragment();return;}
             if(!firstMessagesLoaded){firstLoadMessages();return;}
             savePositionForTopicChange(getTopicId());
@@ -25430,22 +25439,22 @@ public class ChatActivity extends BaseFragment implements
                 }
             });
         } else if (id == NotificationCenter.didUpdateReactions) {
-            if (isInScheduleMode()) {
+            long did = (Long) args[0];
+            if (isInScheduleMode() || did != dialog_id && did != mergeDialogId) {
                 return;
             }
-            long did = (Long) args[0];
             doOnIdle(() -> {
                 int msgId = (Integer) args[1];
                 if (filteredMessagesDict != null) {
                     MessageObject messageObject = filteredMessagesDict.get(msgId);
-                    if (messageObject != null) {
+                    if (messageObject != null && messageObject.getDialogId() == did) {
                         MessageObject.updateReactions(messageObject.messageOwner, (TLRPC.TL_messageReactions) args[2]);
                         messageObject.forceUpdate = true;
                         messageObject.reactionsChanged = true;
                     }
                 }
                 MessageObject messageObject = messagesDict[did == dialog_id ? 0 : 1].get(msgId);
-                if (messageObject != null) {
+                if (messageObject != null && messageObject.getDialogId() == did) {
                     MessageObject.updateReactions(messageObject.messageOwner, (TLRPC.TL_messageReactions) args[2]);
                     messageObject.forceUpdate = true;
                     messageObject.reactionsChanged = true;
@@ -33793,7 +33802,8 @@ public class ChatActivity extends BaseFragment implements
 
             List<TLRPC.TL_availableReaction> availableReacts = getMediaDataController().getEnabledReactionsList();
             final boolean isEphemeral = message != null && message.isEphemeral();
-            final boolean isReactionsViewAvailable = !isEphemeral && !suggestEdit && !isSecretChat() && !isInScheduleMode() && currentUser == null && primaryMessage.hasReactions() && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat) && !availableReacts.isEmpty() && primaryMessage.messageOwner.reactions.can_see_list && !primaryMessage.isSecretMedia();
+            final TLRPC.MessageReactions menuReactions = org.telegram.ui.Components.Reactions.VisibleMessageReactions.forMessage(primaryMessage);
+            final boolean isReactionsViewAvailable = !isEphemeral && !suggestEdit && !isSecretChat() && !isInScheduleMode() && currentUser == null && menuReactions != null && !menuReactions.results.isEmpty() && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat) && !availableReacts.isEmpty() && menuReactions.can_see_list && !primaryMessage.isSecretMedia();
             final boolean isReactionsAvailable;
             if (suggestEdit || isEphemeral) {
                 isReactionsAvailable = false;
@@ -33869,15 +33879,15 @@ public class ChatActivity extends BaseFragment implements
 
                 if (isReactionsViewAvailable) {
                     ReactedHeaderView reactedView = new ReactedHeaderView(contentView.getContext(), currentAccount, primaryMessage, dialog_id);
+                    Runnable refreshReactions = () -> updateMessageAnimated(primaryMessage, true);
+                    reactedView.setOnFilteredReactions(refreshReactions);
 
                     boolean hasReactionsFromOtherUsers = false;
                     int count = 0;
-                    if (primaryMessage.messageOwner.reactions != null) {
-                        for (TLRPC.ReactionCount r : primaryMessage.messageOwner.reactions.results) {
-                            count += r.count;
-                            if (r.count > 1 || !r.chosen) {
-                                hasReactionsFromOtherUsers = true;
-                            }
+                    for (TLRPC.ReactionCount r : menuReactions.results) {
+                        count += r.count;
+                        if (r.count > 1 || !r.chosen) {
+                            hasReactionsFromOtherUsers = true;
                         }
                     }
                     final boolean canDeleteReactions = hasReactionsFromOtherUsers && ChatObject.canUserDoAdminAction(currentChat, ChatObject.ACTION_DELETE_MESSAGES);
@@ -33889,7 +33899,7 @@ public class ChatActivity extends BaseFragment implements
                         tapAndHoldView = null;
                     }
 
-                    boolean hasHeader = count > 10 && primaryMessage.messageOwner.reactions.results.size() > 1;
+                    boolean hasHeader = count > 10 && menuReactions.results.size() > 1;
                     ReactedUsersListView.ContainerLinerLayout linearLayout = new ReactedUsersListView.ContainerLinerLayout(contentView.getContext());
                     linearLayout.hasHeader = hasHeader;
                     linearLayout.setOrientation(LinearLayout.VERTICAL);
@@ -33904,7 +33914,7 @@ public class ChatActivity extends BaseFragment implements
                     int[] foregroundIndex = new int[1];
                     ReactedUsersListView reactedUsersListView = null;
                     if (hasHeader) {
-                        List<TLRPC.ReactionCount> counters = primaryMessage.messageOwner.reactions.results;
+                        List<TLRPC.ReactionCount> counters = menuReactions.results;
                         LinearLayout tabsView = new LinearLayout(contentView.getContext());
                         tabsView.setOrientation(LinearLayout.HORIZONTAL);
                         ViewPager pager = new ViewPager(contentView.getContext());
@@ -33984,7 +33994,8 @@ public class ChatActivity extends BaseFragment implements
                                 if (index >= 0) {
                                     reactionCount = counters.get(index);
                                 }
-                                ReactedUsersListView v = new ReactedUsersListView(container.getContext(), themeDelegate, currentAccount, message, reactionCount, false, true)
+                                ReactedUsersListView v = new ReactedUsersListView(container.getContext(), themeDelegate, currentAccount, primaryMessage, reactionCount, false, true)
+                                        .setOnFilteredReactions(refreshReactions, null)
                                         .setSeenUsers(reactedView.getSeenUsers())
                                         .setOnCustomEmojiSelectedListener((reactedUsersListView1, customEmojiStickerSets) -> {
                                             if (getParentActivity() == null || getContext() == null) return;
@@ -34075,6 +34086,7 @@ public class ChatActivity extends BaseFragment implements
                         linearLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
 
                         reactedUsersListView = new ReactedUsersListView(contentView.getContext(), themeDelegate, currentAccount, primaryMessage, null, false, true)
+                                .setOnFilteredReactions(refreshReactions, null)
                                 .setSeenUsers(reactedView.getSeenUsers())
                                 .setOnCustomEmojiSelectedListener((reactedUsersListView1, customEmojiStickerSets) -> {
                                     if (getParentActivity() == null || getContext() == null) return;
@@ -46188,6 +46200,11 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
+        public boolean isMessageGlassScrolling() {
+            return scrollingChatListView;
+        }
+
+        @Override
         public GlassSource getMessageGlassSource() {
             GlassSource source = navbarContentSourceWallpaper.getSource();
             while (source instanceof org.telegram.utils.glass.source.GlassSourceWrapped) {
@@ -48134,6 +48151,7 @@ public class ChatActivity extends BaseFragment implements
                 final LinearLayout linearLayout = new LinearLayout(getContext());
                 linearLayout.setOrientation(LinearLayout.VERTICAL);
                 linearLayout.addView(new ReactedUsersListView(getParentActivity(), themeDelegate, currentAccount, messageObject, reaction, false, false)
+                    .setOnFilteredReactions(() -> updateMessageAnimated(messageObject, true), () -> closeMenu())
                     .setOnCustomEmojiSelectedListener((reactedUsersListView1, customEmojiStickerSets) -> {
                         if (getParentActivity() == null || getContext() == null) return;
                         EmojiPacksAlert alert = new EmojiPacksAlert(ChatActivity.this, getParentActivity(), themeDelegate, customEmojiStickerSets) {

@@ -7385,13 +7385,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             };
 
-            Drawable bg = null;
-            if (view.getParent() instanceof RecyclerListView) {
-                bg = ((RecyclerListView) view.getParent()).getClipBackground(view);
-            }
-
-            ItemOptions.makeOptions(this, view)
-                    .setScrimViewBackground(bg)
+            profileRowOptions(view)
                     .setLongPressSelectionEnabled(false)
                     .addIf(!self, R.drawable.msg_block, getString(org.telegram.messenger.JgFiltering.actionLabel(currentAccount,"G|u"+user.id)),
                         () -> org.telegram.messenger.JgFiltering.toggle(currentAccount,"G|u"+user.id))
@@ -7675,8 +7669,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return true;
             }
 
-            final ItemOptions o = ItemOptions.makeOptions(this, view);
-            o.setScrimViewBackground(listView.getClipBackground(view));
+            final ItemOptions o = profileRowOptions(view);
             o.setLongPressSelectionEnabled(false);
             if (user.id == getUserConfig().getClientUserId()) {
                 final String key = "Jg_HideOwnPhone_" + user.id;
@@ -7685,9 +7678,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     JgSettingsStore.account(currentAccount).setBoolean(key, !hidden);
                     if (listAdapter != null) listAdapter.notifyDataSetChanged();
                 });
-            }
-            if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
-                o.setScrimViewBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
             }
             if (position == phoneRow) {
                 if (userInfo != null && userInfo.phone_calls_available) {
@@ -7782,8 +7772,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return;
                 }
 
-                ItemOptions.makeOptions(this, view)
-                    .setScrimViewBackground(listView.getClipBackground(view))
+                profileRowOptions(view)
                     .setLongPressSelectionEnabled(false)
                     .add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
                         AndroidUtilities.addToClipboard(finalText);
@@ -16590,9 +16579,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     }
 
+    private ItemOptions profileRowOptions(View row) {
+        ItemOptions options = ItemOptions.makeOptions(this, row);
+        if (org.telegram.ui.jerkgram.JgAppearance.enabled()) {
+            return options.setJgLiveBackdrop().setDrawScrim(false);
+        }
+        if (row.getParent() instanceof RecyclerListView) {
+            options.setScrimViewBackground(((RecyclerListView) row.getParent()).getClipBackground(row));
+        }
+        return options;
+    }
+
     private boolean editNotes(View view, int position) {
-        final ItemOptions o = ItemOptions.makeOptions(this, view);
-        o.setScrimViewBackground(listView.getClipBackground(view));
+        final ItemOptions o = profileRowOptions(view);
         o.setLongPressSelectionEnabled(false);
         o.addIf(userInfo != null, R.drawable.msg_copy, getString(R.string.Copy), () -> {
             if (userInfo == null) return;
@@ -16676,8 +16675,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             copiedText = getString(R.string.BirthdayCopied);
         }
 
-        final ItemOptions itemOptions = ItemOptions.makeOptions(this, cell);
-        itemOptions.setScrimViewBackground(listView.getClipBackground(cell));
+        final ItemOptions itemOptions = profileRowOptions(cell);
         itemOptions.setLongPressSelectionEnabled(false);
         itemOptions.setGravity(Gravity.LEFT);
 

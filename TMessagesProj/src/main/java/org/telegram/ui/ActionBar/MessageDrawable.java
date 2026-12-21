@@ -700,7 +700,7 @@ public class MessageDrawable extends Drawable {
             boolean rendered = jgActiveRenderer != null && jgActiveRenderer.draw(canvas, path, bounds, p,
                     dark, jgGhost, isSelected, isOut, dark ? p.getColor() : getColor(isOut ? Theme.key_chat_outBubble : Theme.key_chat_inBubble),
                     provider == null ? null : provider.getMessageGlassSource(),
-                    jgBackdropTop, rad);
+                    jgBackdropTop, rad, provider != null && provider.isMessageGlassScrolling());
             if (!rendered) jgGlassEffect.draw(canvas, path, bounds, p, dark, jgGhost, isSelected, jgBackdropPaint(), isOut);
             else jgGlassEffect.drawHighlights(canvas, path, bounds, p.getAlpha(), dark, jgGhost, isOut);
         } else {
