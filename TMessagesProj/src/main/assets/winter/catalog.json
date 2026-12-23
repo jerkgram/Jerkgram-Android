@@ -1,0 +1,993 @@
+{
+  "clips": {
+    "JGEx1-argent2-Ambient-Lustre.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 88,
+      "sha256": "e4006ea9c040f1b90be9028ddcb91fe0aee39d8244e55481415be198aa04b64d",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Ambient-Pearl.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 98,
+      "sha256": "f3c830a4651e55a5984daea03c8ec776adec5ae11aecb81a5363ae94c0225433",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Ambient-Tide.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 120,
+      "sha256": "d2e771549a5c15c0e9ab244a58b42240ce47a79336282910ea90c17f1bc873d5",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Entry.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 70,
+      "sha256": "69da6b0166fc6eff7f790b4bae4a3c08168a78ef3e7121c01fc65ae9c4690c23",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Hide.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 48,
+      "sha256": "247cfddd28688ebe12ed75499982c698cd3aeab5b8d74e95ee4aa20e05585887",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Idle.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 1,
+      "sha256": "f49a757f2d5f29f05b68a47d646452e1d19f7f703052624ddde7b3d17a5da443",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Restore.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 64,
+      "sha256": "b45345578f05c95c5acaaea811a89e9fc5de8bfba1a5e30e00fe288389c5ba28",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Tap-Current.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 130,
+      "sha256": "60cb4abf0ada1918a7f6614012473cca7fc2f0bb2217b010dfbe969a050ceefc",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Tap-Gravity.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 122,
+      "sha256": "dacd962835f8977b18264d89a35294a458c3dc4150568a378727c58734ad221b",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-argent2-Tap.tgs": {
+      "art": "argent2",
+      "fps": 60,
+      "in": 0,
+      "out": 112,
+      "sha256": "6c9281210c69f39e5eb38bb16dbaee4cb450dc35fe904c4d185fc67c307e21e9",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Ambient-Glint.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 96,
+      "sha256": "b98a0254d85b3348fab0b32c41aafb184911250ba44ae9b90d5a552abc0c0ee7",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Ambient-Hinge.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 144,
+      "sha256": "155f511a44552f68a75d65e0f65f5b55f9b97db72e74bdbcc5ff9652b881e898",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Ambient-Trace.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 132,
+      "sha256": "6c67c69e0348f3e357ab02789c252cdaabb804978e5d7b055ad176c26d96f6a3",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Entry.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 60,
+      "sha256": "734f7614b0897e9fc1fbd4bdb106e28630a8da7fe4159d5463585b3b3af51a34",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Hide.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 61,
+      "sha256": "6a34e1f62f01f8504cc097b44e966d3d2bfcc679df8fdf605a1e71e968fa6687",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Idle.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 180,
+      "sha256": "0b46407f37056c3124a82a7ac9d5ae6f835e2f109402a94d508bc363b2421341",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Restore.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 61,
+      "sha256": "52fffadef47b541bd5d136fa06dde12fc0ad2432b6c2e7eb0aef1e6d04b6ed7c",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Tap-Orbit.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 138,
+      "sha256": "43039d1f3ddda0008bdf1ab533ab0cd06954cb215e3d8a1297e92acd7c2e88bd",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Tap-Snap.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 114,
+      "sha256": "5f5496623dd475095019079be30ae7410c56af6093b403b17e10f09013bc79db",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-cross-Tap.tgs": {
+      "art": "cross",
+      "fps": 60,
+      "in": 0,
+      "out": 120,
+      "sha256": "bf27ac76bde81a0dee7a7bd66bf6e333aecd21137e4c8d59dfd938d013d7c65b",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Ambient-Breeze.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 119,
+      "sha256": "7be20249ecc84518dccfa20fe9ce2fd86014ff944d85b23001a4421df7128330",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Ambient-Dew.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 104,
+      "sha256": "b9e856456603c98ca7722365b54455d6f5e2f213a0bde9967e706e5198838c34",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Ambient-Glint.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 92,
+      "sha256": "6d19c7fca57acebe3b9debd04fb561dc2dba1ae4a5d0c649c759384c10d2b78d",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Entry.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 79,
+      "sha256": "16e45a67775e3920a7b903459a474e4ad922c5a8c138908d293eabedf63c90a0",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Hide.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 50,
+      "sha256": "f66d33d2a3ab26ca02d177c24ac06ced8be1c33d70d86e301d65158c7c1e00af",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Idle.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 1,
+      "sha256": "c8b1afa7f28094ab77df35a12153b82f1a7cfbecd33f2fc6e0f5c1a55c22405f",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Restore.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 69,
+      "sha256": "cf756e180a263d232acfa3f1fd2dbb530b1897528561338c63fc48c9c37ac735",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Tap-Gust.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 145,
+      "sha256": "5154804c4cf083da033617cc55f094ceafc1b3efa9674d523d8a2778eb99a873",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Tap-Ripple.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 132,
+      "sha256": "18d90f7606c090638db9b5ca7c1307f648998013c92658a7b1fd2d825fbbb022",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-kasumi-Tap.tgs": {
+      "art": "kasumi",
+      "fps": 60,
+      "in": 0,
+      "out": 125,
+      "sha256": "0d3a0f28f10ffa802ce168850c370ca66ad02842639a608d4bf2d2a01caea953",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Ambient-Cable.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 132,
+      "sha256": "fdb6cf2a5f02456beb7dc528bba5fd60eacf7835f7d868225fb5d67a2287ebb5",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Ambient-Scan.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 96,
+      "sha256": "48784c8414990b5832b6d7191141b03c3421d2c9875e3dd5d8119756801f94d1",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Ambient-Sleep.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 144,
+      "sha256": "4099ac720006ad84c1aadd84bfd64f12f51450f2e6719babf9ba349d770a6b5a",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Entry.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 60,
+      "sha256": "94475a60398d1a317e2623c0041746de5acf6cd4cbd7d1448964a860a1c4d1b2",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Hide.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 61,
+      "sha256": "439af29de62d35360e268a282d6c23eddb6b24d1943b7f851a5640f40eb0589b",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Idle.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 180,
+      "sha256": "b0c9bbb3a70f349f8d08a8481dfb77cebe62290fa43ba959fd58761987363a81",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Restore.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 61,
+      "sha256": "8905981daf92d39fbf49a2fd22ad10aff5ee0529168b65a2f6f901047e34fc10",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Tap-Pulse.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 114,
+      "sha256": "153c54725598feb5ca90304b15552e9a8a3fdfceb2530387a7342e27829ac3a5",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Tap-Rewind.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 138,
+      "sha256": "ba39b94ea68e47f8221fef2f13b51d3c114585f963124da54d5e7bb240eb020a",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGEx1-wired-Tap.tgs": {
+      "art": "wired",
+      "fps": 60,
+      "in": 0,
+      "out": 120,
+      "sha256": "143af877e6c4c03f2f195b39c3315a54aa773588955a5bd0d2ffe6d55f1eba2c",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Ambient-Bow.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 66,
+      "sha256": "97b08cba3dedead2688aafa5a2e297a44f8930bb5f9bb71c9e16237e0c1df112",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Ambient-Glint.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 62,
+      "sha256": "4798cb24a21b7c0d3b6c46ba3b0b13d846abfa7aa83ceb10852af1aa7d5d0625",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Ambient-Swing.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 78,
+      "sha256": "7d57ce738ccfe3cce15dbc8ecff3065f808990652ca8f8da034cfda2f37a0e68",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Entry.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 54,
+      "sha256": "675e459ac316b2d9a864dc65570b0d9edea4a75d4bcf3c8cf404a6ad2b3d66d1",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Hide.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 42,
+      "sha256": "5f6a09b80d919a89737d5b7d564bc8bec64fadfd4308eeb910b47d2c753054bc",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Idle.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 1,
+      "sha256": "343a254e57293642b6797c48c16f0b6af7bad65c9e20255ecd3d9c2a4b1f75f0",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Restore.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 60,
+      "sha256": "5f5de1c051e87fbb759738a77d7001cf6a9c2fb83d7de8b7086500b59d67e285",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Tap-Glide.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 104,
+      "sha256": "987c62f031726e58a99338f12fdba6b61186585bc3e6cf7ce8b26c2d1f81bef8",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Tap-Spring.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 82,
+      "sha256": "b2a96746ef9e8eccf446d4f1802550d7c52225b4548c4b7e736866cce3c7edbc",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-chime-Tap.tgs": {
+      "art": "chime",
+      "fps": 60,
+      "in": 0,
+      "out": 88,
+      "sha256": "b06ee2da7447031a3ed6e6cc539f1f4f154a173242e0541445a83b9bb1f64190",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Ambient-Drift.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 92,
+      "sha256": "605ef5ab99e92b71038bd37a487d59ebb99c37db825beb6fdaef3fe7ac7ccfcd",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Ambient-Flurry.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 110,
+      "sha256": "d3b56814f6f6cafbefb5b7776066143939c202193684b0741114570d28c5bfa5",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Ambient-Glaze.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 80,
+      "sha256": "0dc7d3d56d0483dc7b747f43044c20c03a6c20a5526621d8562a5122f2d6d77a",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Entry.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 63,
+      "sha256": "5c961a35db6d00b01f2b4816cf9dd1eb4f4cb3a6a2374b26897ea6e978d135bd",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Hide.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 49,
+      "sha256": "56924c90e06b3a75c98f630860f4d6d24bf96e32093263e178c0f9319dcb0e84",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Idle.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 1,
+      "sha256": "3216e3f7f8b6aae1023ea8ab2c6c8df9c9ad7e002d36218181414b31a656cd6a",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Restore.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 68,
+      "sha256": "b7f9d090ccd237eeaf9900c40d90230c2a0ed0d9886215417644f4c0ecc05e78",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Tap-Slide.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 104,
+      "sha256": "d84fa5ab5fe413daf442ce91b8c5437aba7bf5d1eedc61b6d82e2934d1770cc6",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Tap-Vortex.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 123,
+      "sha256": "13e9ba0af161c5261b2386c6f582ed1b070e3ef6983b031859b3dcec37a38973",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-frost-Tap.tgs": {
+      "art": "frost",
+      "fps": 60,
+      "in": 0,
+      "out": 138,
+      "sha256": "742667a27ee080e5d68b94df9e0949457c625b0491f54129c7ecfd3c65fb33ba",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Ambient-Bloom.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 78,
+      "sha256": "283ff55f9d7105c433dd78362036675088d8977c99bde0b4d05a5ac5bd588fcb",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Ambient-Light.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 75,
+      "sha256": "2f7faf44a2dd082267f0655e6625a3161a3fea2953eae6ba01b0f721c8b88c48",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Ambient-Stars.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 89,
+      "sha256": "ff610b0652f1524ff8da780595bd8e0cd1a8183feb380ce8e9d2d2f11726d169",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Entry.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 57,
+      "sha256": "78f9e93f91bb9e0551dd3452125385b4b29219d49bb693e9560d48dd59acd430",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Hide.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 48,
+      "sha256": "1b86d81a8e8105068e664efc947732a6d644ca75067f7a1ee49278520ad58ecd",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Idle.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 1,
+      "sha256": "32b3c7809cd9558a3ebf77365e5103e3e8f0cbfd749fbda6d9a104661b636436",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Restore.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 61,
+      "sha256": "af09210da78a9ee14c951efaf174727a5e58c98e1eeae882546e42f35dae2a61",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Tap-Burst.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 103,
+      "sha256": "c88e8adb183bc369afb0331d9997bb5fac4fce530d5dab2d8ac3f511de70e9fd",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Tap-Orbit.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 114,
+      "sha256": "5a7b4b5d83bcfd9d6354e3fc6b6841cca1ebbf2ef33966d67e0e354eac649fa8",
+      "size": [
+        512,
+        512
+      ]
+    },
+    "JGTrio1-pole-Tap.tgs": {
+      "art": "pole",
+      "fps": 60,
+      "in": 0,
+      "out": 97,
+      "sha256": "cf0da84e63f4b6ae3cc883f9767cb46745e89a102390c1d77cbd20b856e2df28",
+      "size": [
+        512,
+        512
+      ]
+    }
+  },
+  "geometry": {
+    "argent2": {
+      "anchor": [
+        256.0,
+        256.0
+      ],
+      "clipsInSourceOrder": [
+        "JGEx1-argent2-Entry.tgs",
+        "JGEx1-argent2-Idle.tgs",
+        "JGEx1-argent2-Ambient-Lustre.tgs",
+        "JGEx1-argent2-Ambient-Pearl.tgs",
+        "JGEx1-argent2-Ambient-Tide.tgs",
+        "JGEx1-argent2-Tap.tgs",
+        "JGEx1-argent2-Tap-Gravity.tgs",
+        "JGEx1-argent2-Tap-Current.tgs",
+        "JGEx1-argent2-Hide.tgs",
+        "JGEx1-argent2-Restore.tgs"
+      ],
+      "hitAt120": [
+        -70.0,
+        11.0,
+        44.0,
+        44.0
+      ],
+      "motion": [
+        7.0,
+        38.0,
+        437.0,
+        414.0
+      ],
+      "sideAt120": 181.34592680047226
+    },
+    "chime": {
+      "anchor": [
+        416.0,
+        136.0
+      ],
+      "clipsInSourceOrder": [
+        "JGTrio1-chime-Entry.tgs",
+        "JGTrio1-chime-Idle.tgs",
+        "JGTrio1-chime-Ambient-Swing.tgs",
+        "JGTrio1-chime-Ambient-Glint.tgs",
+        "JGTrio1-chime-Ambient-Bow.tgs",
+        "JGTrio1-chime-Tap.tgs",
+        "JGTrio1-chime-Tap-Spring.tgs",
+        "JGTrio1-chime-Tap-Glide.tgs",
+        "JGTrio1-chime-Hide.tgs",
+        "JGTrio1-chime-Restore.tgs"
+      ],
+      "hitAt120": [
+        -69.0,
+        21.0,
+        44.0,
+        44.0
+      ],
+      "motion": [
+        55.0,
+        110.0,
+        379.0,
+        290.0
+      ],
+      "sideAt120": 128.0
+    },
+    "cross": {
+      "anchor": [
+        256.0,
+        256.0
+      ],
+      "clipsInSourceOrder": [
+        "JGEx1-cross-Entry.tgs",
+        "JGEx1-cross-Idle.tgs",
+        "JGEx1-cross-Ambient-Glint.tgs",
+        "JGEx1-cross-Ambient-Trace.tgs",
+        "JGEx1-cross-Ambient-Hinge.tgs",
+        "JGEx1-cross-Tap.tgs",
+        "JGEx1-cross-Tap-Snap.tgs",
+        "JGEx1-cross-Tap-Orbit.tgs",
+        "JGEx1-cross-Hide.tgs",
+        "JGEx1-cross-Restore.tgs"
+      ],
+      "hitAt120": [
+        22.0,
+        15.0,
+        44.0,
+        44.0
+      ],
+      "motion": [
+        229.0,
+        214.0,
+        262.0,
+        228.0
+      ],
+      "sideAt120": 181.34592680047226
+    },
+    "frost": {
+      "anchor": [
+        256.0,
+        256.0
+      ],
+      "clipsInSourceOrder": [
+        "JGTrio1-frost-Entry.tgs",
+        "JGTrio1-frost-Idle.tgs",
+        "JGTrio1-frost-Ambient-Flurry.tgs",
+        "JGTrio1-frost-Ambient-Glaze.tgs",
+        "JGTrio1-frost-Ambient-Drift.tgs",
+        "JGTrio1-frost-Tap.tgs",
+        "JGTrio1-frost-Tap-Slide.tgs",
+        "JGTrio1-frost-Tap-Vortex.tgs",
+        "JGTrio1-frost-Hide.tgs",
+        "JGTrio1-frost-Restore.tgs"
+      ],
+      "hitAt120": [
+        -55.0,
+        -75.0,
+        110.0,
+        55.0
+      ],
+      "motion": [
+        46.0,
+        24.0,
+        440.0,
+        427.0
+      ],
+      "sideAt120": 160.0
+    },
+    "kasumi": {
+      "anchor": [
+        256.0,
+        256.0
+      ],
+      "clipsInSourceOrder": [
+        "JGEx1-kasumi-Entry.tgs",
+        "JGEx1-kasumi-Idle.tgs",
+        "JGEx1-kasumi-Ambient-Glint.tgs",
+        "JGEx1-kasumi-Ambient-Dew.tgs",
+        "JGEx1-kasumi-Ambient-Breeze.tgs",
+        "JGEx1-kasumi-Tap.tgs",
+        "JGEx1-kasumi-Tap-Ripple.tgs",
+        "JGEx1-kasumi-Tap-Gust.tgs",
+        "JGEx1-kasumi-Hide.tgs",
+        "JGEx1-kasumi-Restore.tgs"
+      ],
+      "hitAt120": [
+        -62.0,
+        13.0,
+        44.0,
+        44.0
+      ],
+      "motion": [
+        31.0,
+        77.0,
+        381.0,
+        386.0
+      ],
+      "sideAt120": 181.34592680047226
+    },
+    "pole": {
+      "anchor": [
+        104.0,
+        148.0
+      ],
+      "clipsInSourceOrder": [
+        "JGTrio1-pole-Entry.tgs",
+        "JGTrio1-pole-Idle.tgs",
+        "JGTrio1-pole-Ambient-Light.tgs",
+        "JGTrio1-pole-Ambient-Bloom.tgs",
+        "JGTrio1-pole-Ambient-Stars.tgs",
+        "JGTrio1-pole-Tap.tgs",
+        "JGTrio1-pole-Tap-Burst.tgs",
+        "JGTrio1-pole-Tap-Orbit.tgs",
+        "JGTrio1-pole-Hide.tgs",
+        "JGTrio1-pole-Restore.tgs"
+      ],
+      "hitAt120": [
+        24.0,
+        17.25,
+        44.0,
+        44.0
+      ],
+      "motion": [
+        86.0,
+        54.0,
+        359.0,
+        355.0
+      ],
+      "sideAt120": 128.0
+    },
+    "wired": {
+      "anchor": [
+        256.0,
+        256.0
+      ],
+      "clipsInSourceOrder": [
+        "JGEx1-wired-Entry.tgs",
+        "JGEx1-wired-Idle.tgs",
+        "JGEx1-wired-Ambient-Scan.tgs",
+        "JGEx1-wired-Ambient-Cable.tgs",
+        "JGEx1-wired-Ambient-Sleep.tgs",
+        "JGEx1-wired-Tap.tgs",
+        "JGEx1-wired-Tap-Pulse.tgs",
+        "JGEx1-wired-Tap-Rewind.tgs",
+        "JGEx1-wired-Hide.tgs",
+        "JGEx1-wired-Restore.tgs"
+      ],
+      "hitAt120": [
+        -65.0,
+        16.0,
+        44.0,
+        44.0
+      ],
+      "motion": [
+        61.0,
+        244.0,
+        195.0,
+        189.0
+      ],
+      "sideAt120": 181.34592680047226
+    }
+  }
+}

@@ -20,7 +20,7 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 public final class JgAppearanceSettingsFragment extends BaseFragment {
-    private static final int ANIMATION = 1, GLASS = 2, QUALITY = 3;
+    private static final int ANIMATION = 1, GLASS = 2, QUALITY = 3, WINTER = 4;
 
     private static String[] modes() {
         return new String[]{getString(R.string.Jg_ModeAuto), getString(R.string.Jg_ModeHigh),
@@ -60,6 +60,7 @@ public final class JgAppearanceSettingsFragment extends BaseFragment {
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.Jg_SectionAppearance)));
+        items.add(UItem.asButton(WINTER, getString(R.string.JgWinterTitle)));
         items.add(qualityRow(QUALITY));
         items.add(UItem.asSwitch(GLASS, getString(R.string.Jg_GlassInterface)).setChecked(JgAppearance.enabled()));
         items.add(UItem.asShadow(getString(R.string.Jg_GlassInterfaceAbout)));
@@ -80,6 +81,10 @@ public final class JgAppearanceSettingsFragment extends BaseFragment {
     }
 
     private void onItemClick(UItem item, View view, int position, float x, float y) {
+        if (item.id == WINTER) {
+            org.telegram.ui.jerkgram.winter.WinterSettingsFragment.open(this);
+            return;
+        }
         if (item.id == QUALITY) {
             showQuality(this, () -> list.adapter.update(true));
             return;

@@ -13,9 +13,9 @@ export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
     '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
     "-PJG_BUILD_ABIS=$build_abis" \
     :TMessagesProj_AppStandalone:verifyJerkgramApkSigning \
-    :TMessagesProj_AppStandalone:assembleAfatDebug
+    :TMessagesProj_AppStandalone:assembleAfatRelease
 mkdir -p dist
-source_apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk'
+source_apk='TMessagesProj_AppStandalone/build/outputs/apk/afat/release/app.apk'
 test -s "$source_apk"
 build_revision="$(git rev-parse --short HEAD)"
 staging=$(mktemp -d dist/.apk-XXXXXXXX)

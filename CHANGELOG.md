@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 Stable · Build 4
 
+- **[Winter](docs/WINTER.md)** — Preview snow and tiny planes on your wallpaper. Choose which screens show the effects and set their intensity independently.
+- **Profile decorations** — Pick from the designs available to your account, customize individual profiles and tap a decoration to animate it. Double-tap to hide it for five seconds.
+- **Local filtering** — Chat reaction counts and reaction lists follow local sender visibility rules when Telegram provides the sender.
+- **Photo viewer and profiles** — Video controls stay out of still photos. Profile menus preserve the glass background.
 - **Graphics quality** — Automatic mode adapts effects to available memory and frame times. You can also choose High, Balanced, Low or Emergency in Jerkgram settings.
 - **Chat scrolling** — Long posts reuse text block offsets. The client skips translation checks for distant messages and reuses glass layers during scrolling when the background is unchanged.
 - **Message bubbles** — Text keeps its background when a hardware layer is unavailable. Drawing a cached shadow no longer changes the message bounds.

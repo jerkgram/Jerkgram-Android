@@ -478,6 +478,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int actionBarBackgroundColor;
     private TopView topView;
     private long userId;
+
+    // JG: A visit survives view recreation, header scrolling and avatar refreshes.
+    private final org.telegram.ui.jerkgram.winter.WinterDecoration.Visit winterVisit =
+            new org.telegram.ui.jerkgram.winter.WinterDecoration.Visit();
+    private org.telegram.ui.jerkgram.winter.WinterDecoration winterDecoration;
+    private boolean winterActive;
+
+    public long winterUserId() {
+        return userId;
+    }
+
+    public void setWinterActive(boolean visible) {
+        winterActive = visible;
+        if (winterDecoration != null) {
+            winterDecoration.bind(getUserConfig().getClientUserId(),
+                    visible ? getMessagesController().getUser(userId) : null, visible);
+        }
+    }
     private long chatId;
     private long topicId;
     public boolean saved;
@@ -5564,6 +5582,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarsViewPagerIndicatorView = new PagerIndicatorView(context);
         avatarContainer2.addView(avatarsViewPagerIndicatorView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
+        // JG: The illustration is a sibling of the circular image, outside the avatar clip.
+        winterDecoration = null;
+        if (userId > 0 && !isTopic) {
+            winterDecoration = new org.telegram.ui.jerkgram.winter.WinterDecoration(context, avatarContainer,
+                    winterVisit, () -> isPulledDown || headerTitlesAlpha <= 0 ? 1f : Math.max(0f, (avatarScale - .96f) / .42f),
+                    () -> avatarImage != null && avatarImage.hasStories);
+            avatarContainer2.addView(winterDecoration, LayoutHelper.createFrame(-1, -1));
+        }
         frameLayout.addView(actionBar);
 
         nameTextView = new SimpleTextView(context) {
@@ -11765,6 +11791,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (avatarContainer == null || nameTextView == null || getParentActivity() == null) {
             return;
         }
+        if (winterActive) setWinterActive(true);
         if (jgProfileBackdrop != null) {
             jgProfileBackdrop.setPeer(currentAccount, userId != 0 ? getMessagesController().getUser(userId)
                     : getMessagesController().getChat(chatId));

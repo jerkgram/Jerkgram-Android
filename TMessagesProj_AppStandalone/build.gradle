@@ -80,6 +80,13 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
             ndk.debugSymbolLevel = 'FULL'
         }
+        release {
+            debuggable false
+            jniDebuggable false
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            multiDexEnabled true
+        }
         standalone {
             matchingFallbacks = ['release']
             debuggable false
@@ -94,6 +101,9 @@ android {
         }
     }
 
+    sourceSets.release {
+        manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+    }
     sourceSets.debug {
         manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
     }
@@ -151,7 +161,7 @@ telegramApp {
     apkName = "app.apk"
 }
 
-def apkSigning = android.signingConfigs.debug
+def apkSigning = android.signingConfigs.release
 def pinnedCertificate = rootProject.file('.github/signing-certificate.sha256')
 tasks.register('verifyJerkgramApkSigning') {
     doLast {

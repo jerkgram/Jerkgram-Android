@@ -10,14 +10,17 @@ history, chat export, privacy controls and a customizable Liquid Glass interface
 - **Privacy** — Configure read receipts, online status and typing indicators in Ghost Mode.
 - **Local history** — Review saved copies of deleted messages and earlier edits. The archive can only show content the client has received.
 - **Chat export** — Save a conversation or a date range as HTML or JSON. Choose media types and a destination with Android’s folder picker.
+- **[Winter](docs/WINTER.md)** — Choose snowfall or flight on seven screens, preview decorations and set local profile exceptions.
 - **Appearance** — Customize glass surfaces, profile backgrounds, the call screen and [graphics quality](docs/PERFORMANCE.md).
 - **Media and language** — Adjust transfer speeds, manage local files, translate text and transcribe voice messages. Transcription depends on Telegram permissions and model availability.
 - **Preferences** — Show seconds in message timestamps and manage analytics in settings.
 
 ## Source and releases
 
-The current source version is **Jerkgram 1.0.0 Stable · Build 3**, based on
+The current source version is **Jerkgram 1.1.0 Stable · Build 4**, based on
 [Telegram for Android 13.4.0](docs/SOURCE_PROVENANCE.md).
+Maintainers can use [Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml)
+to prepare a [signed release draft](docs/RELEASING.md) for review.
 The `main` branch may contain changes made after a release. To inspect the
 source for a specific APK, use the tag linked in its release notes and check
 the APK’s SHA-256 and signing certificate against the published values.
@@ -55,6 +58,9 @@ Google, Huawei and other service providers have separate terms.
 
 Jerkgram для Android — неофициальный клиент Telegram с локальным архивом сообщений,
 экспортом переписок и дополнительными настройками приватности и оформления.
+
+В разделе [«Зима»](docs/WINTER.md) доступны снегопад, полёт, украшения профилей и персональные исключения.
+Порядок подготовки подписанного APK и черновика выпуска описан в [инструкции для сопровождающих](docs/RELEASING.md).
 
 Для [самостоятельной сборки](BUILDING.md) нужны исходники с подмодулями и
 собственные API-данные Telegram. Такая сборка устанавливается рядом с официальным

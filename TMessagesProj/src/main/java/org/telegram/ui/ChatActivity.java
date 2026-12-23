@@ -18444,6 +18444,16 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public class ChatActivityFragmentView extends SizeNotifierFrameLayout {
+        // JG: Match wallpaper bounds and search visibility without redrawing the wallpaper per particle frame.
+        private View winterLayer;
+
+        public void setWinterLayer(View layer) {
+            winterLayer = layer;
+            if (layer != null && backgroundView != null) {
+                layer.setVisibility(backgroundView.getVisibility());
+                layer.setClipBounds(backgroundView.getClipBounds());
+            }
+        }
 
         @Override
         public int measureKeyboardHeight() {
@@ -18918,7 +18928,7 @@ public class ChatActivity extends BaseFragment implements
             // the topics panel pushes the chat to the left
             // the wallpaper and its top and bottom fades stay: they show behind the panel's rounded corners;
             // the chat's menu stays too: it is opened over the panel, from its button
-            final float push = child != topicsPanel && child != backgroundView && child != chatActivityFadeView && !(child instanceof SimpleActionBarMenuOverlay) ? getTopicsPanelPush() : 0;
+            final float push = child != topicsPanel && child != backgroundView && child != winterLayer && child != chatActivityFadeView && !(child instanceof SimpleActionBarMenuOverlay) ? getTopicsPanelPush() : 0;
             if (push <= 0) {
                 return drawChildUnpushed(canvas, child, drawingTime);
             }
@@ -19606,7 +19616,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         private boolean isFullSizeIgnoreInsetsChild(View child) {
-            return child != null && (child == backgroundView
+            return child != null && (child == backgroundView || child == winterLayer
                 || child == blurredView || child == searchViewPager
                 || child == fireworksOverlay || child == chatActivityFadeView
                 || child == messagesSearchListContainer
@@ -49521,6 +49531,7 @@ public class ChatActivity extends BaseFragment implements
         final boolean visible = animatorSearchResultAsListVisibility.getFloatValue() < 1
             || searchViewPager != null && searchViewPager.getPositionAnimated() > 0;
         contentView.backgroundView.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        if (contentView.winterLayer != null) contentView.winterLayer.setVisibility(contentView.backgroundView.getVisibility());
     }
 
     private void checkUi_chatListViewVisible() {
@@ -50114,6 +50125,7 @@ public class ChatActivity extends BaseFragment implements
         if (contentView.backgroundView != null) {
             clipBoundsTmp.set(0, topClip, contentView.getMeasuredWidth(), contentView.getMeasuredHeight() - bottomClip);
             contentView.backgroundView.setClipBounds(clipBoundsTmp);
+            if (contentView.winterLayer != null) contentView.winterLayer.setClipBounds(clipBoundsTmp);
         }
         if (chatListView != null) {
             clipBoundsTmp.set(0, topClip, contentView.getMeasuredWidth(), contentView.getMeasuredHeight() - bottomClip);

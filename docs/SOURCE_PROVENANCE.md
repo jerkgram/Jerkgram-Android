@@ -11,13 +11,18 @@ sets the Jerkgram release label. Later changes on `main` appear in the
 
 | Identifier | Value | Source |
 | --- | --- | --- |
-| Jerkgram release | 1.0.0 Stable · Build 3 | [JgReleaseInfo.java](../TMessagesProj/src/main/java/org/telegram/messenger/JgReleaseInfo.java) |
+| Jerkgram release | 1.1.0 Stable · Build 4 | [JgReleaseInfo.java](../TMessagesProj/src/main/java/org/telegram/messenger/JgReleaseInfo.java) |
 | Telegram base | 13.4.0 | [gradle.properties](../gradle.properties) |
-| Android version code | 7374 base, 73749 for afat | [APK verifier](../scripts/verify-apk.py) |
+| Android version code | 7375 base, 73759 for afat | [APK verifier](../scripts/verify-apk.py) |
 
 For a distributed APK, use the public source revision recorded with that
 [release](https://github.com/jerkgram/Jerkgram-Android/releases). The release
 label alone cannot identify the exact source or signing certificate.
+
+The Winter update includes all seven decoration sets. The official build uses
+`afatRelease` with the original package name and signing certificate. A release
+draft contains the public source commit and artifact digest in `build-info.json`.
+An APK produced from another commit can have a different digest.
 
 ## Dependencies and configuration
 

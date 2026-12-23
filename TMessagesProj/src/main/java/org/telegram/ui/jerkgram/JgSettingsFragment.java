@@ -177,6 +177,8 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
         }
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(getString(R.string.Jg_SectionAppearance)));
+        items.add(UItem.asButton(273, getString(R.string.JgWinterTitle)));
+        actions.put(273, () -> org.telegram.ui.jerkgram.winter.WinterSettingsFragment.open(this));
         items.add(JgAppearanceSettingsFragment.qualityRow(272));
         actions.put(272, () -> JgAppearanceSettingsFragment.showQuality(this, () -> listView.adapter.update(true)));
         items.add(UItem.asSwitch(270, getString(R.string.Jg_GlassInterface)).setChecked(JgAppearance.enabled()));

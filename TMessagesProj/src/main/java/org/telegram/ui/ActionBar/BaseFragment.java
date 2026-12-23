@@ -101,6 +101,14 @@ public abstract class BaseFragment {
     protected Bundle arguments;
     protected boolean hasOwnBackground = false;
     private boolean jgSettingsSurface;
+    private org.telegram.ui.jerkgram.winter.WinterScreen winterScreen;
+
+    private void releaseWinterScreen() {
+        if (winterScreen != null) {
+            winterScreen.release();
+            winterScreen = null;
+        }
+    }
 
     public boolean usesJgSettingsSurface() {
         return jgSettingsSurface || org.telegram.ui.jerkgram.JgSettingsSurface.isSettingsRoot(this);
@@ -311,6 +319,7 @@ public abstract class BaseFragment {
     }
 
     private View performCreateViewImpl(Context context) {
+        releaseWinterScreen();
         final View view = finishJgCreateView(createView(context));
 
         final RecyclerListView listViewForGlass = getListViewForSimpleGlass();
@@ -342,6 +351,8 @@ public abstract class BaseFragment {
         }
 
         onViewCreated(view);
+        winterScreen = org.telegram.ui.jerkgram.winter.WinterScreen.bind(this, view);
+        if (winterScreen != null) winterScreen.setActive(!isPaused);
         return view;
     }
 
@@ -420,6 +431,7 @@ public abstract class BaseFragment {
     }
 
     public void clearViews() {
+        releaseWinterScreen();
         if (fragmentView != null) {
             ViewGroup parent = (ViewGroup) fragmentView.getParent();
             if (parent != null) {
@@ -477,6 +489,7 @@ public abstract class BaseFragment {
                     }
                 }
                 if (parentLayout != null && parentLayout.getView().getContext() != fragmentView.getContext()) {
+                    releaseWinterScreen();
                     fragmentView = null;
                     clearSheets();
                 }
@@ -663,6 +676,7 @@ public abstract class BaseFragment {
 
     @CallSuper
     public void onFragmentDestroy() {
+        releaseWinterScreen();
         getConnectionsManager().cancelRequestsForGuid(classGuid);
         getMessagesStorage().cancelTasksForGuid(classGuid);
         isFinished = true;
@@ -702,6 +716,7 @@ public abstract class BaseFragment {
     @CallSuper
     public void onResume() {
         isPaused = false;
+        if (winterScreen != null) winterScreen.setActive(true);
         if (actionBar != null) {
             actionBar.onResume();
         }
@@ -720,6 +735,7 @@ public abstract class BaseFragment {
             simpleMenuOverlay.close(false);
         }
         isPaused = true;
+        if (winterScreen != null) winterScreen.setActive(false);
         try {
             if (visibleDialog != null && visibleDialog.isShowing() && dismissDialogOnPause(visibleDialog)) {
                 visibleDialog.dismiss();
@@ -940,6 +956,7 @@ public abstract class BaseFragment {
 
     public void onBecomeFullyVisible() {
         isFullyVisible = true;
+        if (winterScreen != null) winterScreen.setActive(!isPaused);
         AccessibilityManager mgr = (AccessibilityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (mgr.isEnabled()) {
             ActionBar actionBar = getActionBar();
@@ -985,6 +1002,7 @@ public abstract class BaseFragment {
 
     public void onBecomeFullyHidden() {
         isFullyVisible = false;
+        if (winterScreen != null) winterScreen.setActive(false);
         updateSheetsVisibility();
     }
 

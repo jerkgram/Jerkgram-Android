@@ -3,6 +3,31 @@
 Use the original signed standalone APK and its build record. Keep the distribution
 workflow manual. A source change does not authorize a build or a release.
 
+## One-time setup for maintainers
+
+The existing signing workflow reads `JG_BUILD_CONFIG` from
+[GitHub Actions secrets](https://github.com/jerkgram/Jerkgram-Android/settings/secrets/actions).
+GitHub does not automatically share this value between repositories or return a
+previously saved value. Only a trusted maintainer with the original secure backup
+can provision it. The [restore script](../scripts/restore-private-config.py)
+defines the accepted format. Keep the signing key out of source, chat, logs and
+workflow inputs. Review repository write permissions and workflow changes before
+granting access to signing credentials. The workflow never transfers credentials
+from another repository or falls back to another signing identity.
+
+## Prepare a draft from GitHub
+
+1. Open [Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml) and choose **Run workflow**.
+2. Select `main` and `universal`. Enable **Prepare a draft GitHub Release**. Leave it off for an APK download only.
+3. Confirm that the selected commit is the intended release source. Missing configuration stops the job before the SDK download.
+4. Open [Releases](https://github.com/jerkgram/Jerkgram-Android/releases). Check the draft, its source SHA, APK, checksum, signing fingerprint and build record. Perform the device checks below before selecting **Publish release**.
+
+The workflow signs `afatRelease`, checks the APK and downloads the same artifact
+into a separate job with release write access. It creates a draft for the selected
+commit. The version and build in JgReleaseInfo must have a matching heading in
+CHANGELOG.md. The tag format is `v1.1.0-build.4`. Existing tags are never moved.
+The ordinary build job has read-only repository access. No push triggers a build.
+
 ## Match the binary to the source
 
 1. Record the full source commit, recursive submodule revisions, variant, ABIs

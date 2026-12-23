@@ -50,6 +50,15 @@ def check_elf_16k(data, name):
         raise ValueError(f'No ELF load segments: {name}')
 
 
+def check_distribution_manifest(manifest):
+    if re.search(r'android:debuggable[^\n]*=\(type 0x12\)0x(?:ffffffff|1)\b', manifest):
+        raise ValueError('Refusing to distribute a debuggable APK.')
+    if re.search(r'android:testOnly[^\n]*=\(type 0x12\)0x(?:ffffffff|1)\b', manifest):
+        raise ValueError('testOnly APK cannot be installed using the ordinary Android installer.')
+    if re.search(r'^\s*A: split(?:\([^)]*\))?=', manifest, re.M):
+        raise ValueError('Split APK cannot be distributed as a standalone update.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('architecture', nargs='?', default='arm64-v8a', choices=['arm64-v8a', 'universal'])
@@ -88,10 +97,7 @@ def main():
     if info['versionCode'] != expected_code:
         raise ValueError(f"APK version {info['versionCode']} differs from source version {expected_code}.")
     manifest = run('aapt', 'dump', 'xmltree', apk, 'AndroidManifest.xml')
-    if re.search(r'android:testOnly[^\n]*=\(type 0x12\)0x(?:ffffffff|1)\b', manifest):
-        raise ValueError('testOnly APK cannot be installed using the ordinary Android installer.')
-    if re.search(r'^\s+A: split(?:\([^)]*\))?=', manifest, re.M):
-        raise ValueError('Split APK cannot be distributed as a standalone update.')
+    check_distribution_manifest(manifest)
     run('zipalign', '-c', '-P', '16', '4', apk)
     expected_abis = {'arm64-v8a'} if args.architecture == 'arm64-v8a' else {'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'}
     with zipfile.ZipFile(apk) as archive:

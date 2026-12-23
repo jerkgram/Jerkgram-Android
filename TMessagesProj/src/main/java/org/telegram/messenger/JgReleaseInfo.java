@@ -5,9 +5,9 @@ import android.os.Build;
 
 public class JgReleaseInfo {
 
-    public static final String JERKGRAM_VERSION = "1.0.0 Stable";
+    public static final String JERKGRAM_VERSION = "1.1.0 Stable";
 
-    public static final int JERKGRAM_BUILD = 3;
+    public static final int JERKGRAM_BUILD = 4;
 
     public static String jerkgramVersion() {
         return JERKGRAM_VERSION;

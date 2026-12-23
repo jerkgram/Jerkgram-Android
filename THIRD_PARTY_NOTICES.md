@@ -5,6 +5,13 @@ Telegram-derived files retain their original GPL-2.0-or-later notices and the ro
 tinyasr includes GPL v3; its license text is also in [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt).
 Combined distributions must respect the applicable terms.
 
+## Winter
+
+The [Winter module](docs/WINTER.md) uses Jerkgram Winter 217 r3 assets and
+particle behavior adapted from Swiftgram SGNY revision
+`04e310c425b89525d6b21afd64ce3045c21fb98e`. Original source acknowledgments
+are preserved in the renderer and module documentation.
+
 ## Pinned source dependencies
 
 The commit recorded in the Git tree is authoritative. Initialize recursively.
