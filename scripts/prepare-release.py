@@ -20,9 +20,19 @@ def required(pattern, source):
     return match[1]
 
 
-def release_data(source, properties, changelog, info, pin, commit, apk, digest, size):
+def release_version(source):
     version = required(r'\bJERKGRAM_VERSION\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+) Stable";', source)
     build = int(required(r"\bJERKGRAM_BUILD\s*=\s*([0-9]+);", source))
+    return version, build
+
+
+def release_tag(source):
+    version, build = release_version(source)
+    return f"v{version}-build.{build}"
+
+
+def release_data(source, properties, changelog, info, pin, commit, apk, digest, size):
+    version, build = release_version(source)
     base = int(required(r"^APP_VERSION_CODE=(\d+)$", properties))
     telegram = required(r"^APP_VERSION_NAME=([0-9.]+)$", properties)
     label = f"{version} Stable · Build {build}"
@@ -48,7 +58,7 @@ def release_data(source, properties, changelog, info, pin, commit, apk, digest, 
               f"APK SHA-256 `{digest}`\n\nSigning certificate SHA-256 `{pin}`\n")
     record = {key: info[key] for key in ("package", "versionCode", "versionName", "minSdk",
               "abis", "sha256", "certificateSha256", "bytes", "baselineCompared", "deviceInstallationTested")}
-    record.update(title=f"Jerkgram Android {label}", tag=f"v{version}-build.{build}", commit=commit,
+    record.update(title=f"Jerkgram Android {label}", tag=release_tag(source), commit=commit,
                   apk=apk, variant="afatRelease", source=src, submodules=f"{src}/docs/dependencies.json")
     return record, notes
 

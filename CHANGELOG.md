@@ -10,7 +10,7 @@
 - **Chat scrolling** — Long posts reuse text block offsets. The client skips translation checks for distant messages and reuses glass layers during scrolling when the background is unchanged.
 - **Message bubbles** — Text keeps its background when a hardware layer is unavailable. Drawing a cached shadow no longer changes the message bounds.
 - **Memory** — The client releases inactive image and media caches under memory pressure. Reducing effects temporarily keeps your saved graphics preference intact.
-- **Local history** — The archive loads in pages for the current conversation. Repeated history updates skip unchanged records.
+- **Local history** — Private chats can display locally retained messages after a history clear. The archive loads in pages and skips unchanged records.
 
 See the [performance guide](docs/PERFORMANCE.md) for the comparison procedure and the limits of source-level checks.
 

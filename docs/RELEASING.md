@@ -3,30 +3,38 @@
 Use the original signed standalone APK and its build record. Keep the distribution
 workflow manual. A source change does not authorize a build or a release.
 
-## One-time setup for maintainers
+## Sign an exact copy of the public source
 
-The existing signing workflow reads `JG_BUILD_CONFIG` from
-[GitHub Actions secrets](https://github.com/jerkgram/Jerkgram-Android/settings/secrets/actions).
-GitHub does not automatically share this value between repositories or return a
-previously saved value. Only a trusted maintainer with the original secure backup
-can provision it. The [restore script](../scripts/restore-private-config.py)
-defines the accepted format. Keep the signing key out of source, chat, logs and
-workflow inputs. Review repository write permissions and workflow changes before
-granting access to signing credentials. The workflow never transfers credentials
-from another repository or falls back to another signing identity.
+Keep the original `JG_BUILD_CONFIG` Actions secret in the trusted signing
+repository. GitHub does not share repository secrets across repositories.
+Never transfer keys in source, artifacts, release files or workflow inputs.
 
-## Prepare a draft from GitHub
+1. Mirror the reviewed public `main` commit to a `release/*` branch in the
+   private signing repository. Preserve its Git SHA. Review workflow changes
+   before granting any commit access to the release configuration.
+2. Run **Build APK** on that private branch with **universal**. Leave the
+   draft option off. The workflow checks the public commit before installing
+   the SDK. It verifies the pinned certificate and the signed APK.
+3. Download the original `.apk` artifact and save the SHA-256 from the summary.
+4. In [Releases](https://github.com/jerkgram/Jerkgram-Android/releases), edit
+   the unpublished draft for this build. Target the exact public commit and
+   use the version tag from the changelog, for example `v1.1.0-build.4`.
+   Attach the APK with its original name and select **Save draft**. Leave
+   tag creation until publication.
+5. On public [Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml),
+   select **main**, **universal** and **Prepare or verify the public release draft**.
+   With no signing configuration this checks the uploaded package, signature,
+   version, ABIs, alignment and GitHub asset digest. It adds checksums, a build
+   record and verification details to the draft. Leaving the option off checks
+   the APK without modifying the draft.
+6. Compare the public SHA-256 with the private signing summary. A filename
+   alone cannot establish source provenance. Check the draft and test the
+   update on a device before selecting **Publish release**.
 
-1. Open [Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml) and choose **Run workflow**.
-2. Select `main` and `universal`. Enable **Prepare a draft GitHub Release**. Leave it off for an APK download only.
-3. Confirm that the selected commit is the intended release source. Missing configuration stops the job before the SDK download.
-4. Open [Releases](https://github.com/jerkgram/Jerkgram-Android/releases). Check the draft, its source SHA, APK, checksum, signing fingerprint and build record. Perform the device checks below before selecting **Publish release**.
-
-The workflow signs `afatRelease`, checks the APK and downloads the same artifact
-into a separate job with release write access. It creates a draft for the selected
-commit. The version and build in JgReleaseInfo must have a matching heading in
-CHANGELOG.md. The tag format is `v1.1.0-build.4`. Existing tags are never moved.
-The ordinary build job has read-only repository access. No push triggers a build.
+If the public repository already has its own approved signing configuration,
+the original single-repository workflow can still build a signed APK and
+create a new draft in one run. Existing tags are never moved. Pushes do not
+start builds.
 
 ## Match the binary to the source
 
