@@ -42,5 +42,6 @@ mc=(root/'TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.
 a=mc.index('public boolean processUpdateArray(')
 assert mc.index('JgReceivedMessages.captureUpdates',a)<mc.index('JgDeletedCapture.captureRemote',a)
 ms=(root/'TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java').read_text()
-assert ms.count('JgReceivedMessages.record(this, currentAccount,')==2
+for source in ('messages', 'messages.messages', 'dialogs.messages'):
+ assert f'JgReceivedMessages.record(this, currentAccount, {source});' in ms
 print('PASS legacy placeholder migration: idempotent, empty real message preserved; receipt-before-delete source wiring')

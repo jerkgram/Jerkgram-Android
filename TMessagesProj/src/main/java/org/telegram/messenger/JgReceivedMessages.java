@@ -15,7 +15,7 @@ public final class JgReceivedMessages {
     private static final java.util.Map<SQLiteDatabase, Boolean> initialized =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    private static void ensure(SQLiteDatabase db) throws Exception {
+    static void ensure(SQLiteDatabase db) throws Exception {
         if (initialized.containsKey(db)) return;
         SQLitePreparedStatement table = db.executeFast("CREATE TABLE IF NOT EXISTS jg_received_messages (uid INTEGER NOT NULL, mid INTEGER NOT NULL, is_channel INTEGER NOT NULL, stamp INTEGER NOT NULL, data BLOB NOT NULL, path TEXT, PRIMARY KEY(uid,mid))");
         try { table.step(); } finally { table.dispose(); }
@@ -68,25 +68,27 @@ public final class JgReceivedMessages {
             long user = UserConfig.getInstance(account).getClientUserId();
             storage.getStorageQueue().postRunnable(() -> {
                 if (user != 0 && user == UserConfig.getInstance(account).getClientUserId())
-                    record(storage, account, received, true);
+                    record(storage, account, received, true, true);
             });
         }
     }
 
     public static void record(MessagesStorage storage, int account, ArrayList<TLRPC.Message> messages) {
-        record(storage, account, messages, false);
+        record(storage, account, messages, false, true);
     }
 
     public static void recordDelivery(MessagesStorage storage, int account, ArrayList<TLRPC.Message> messages) {
-        record(storage, account, messages, true);
+        record(storage, account, messages, true, true);
     }
 
-    private static boolean record(MessagesStorage storage, int account, ArrayList<TLRPC.Message> messages, boolean live) {
+    private static boolean record(MessagesStorage storage, int account, ArrayList<TLRPC.Message> messages,
+                                  boolean live, boolean handleMarkers) {
         if (messages == null || messages.isEmpty()
                 || !JgSettingsStore.deletedMessagesEnabled(account)) return true;
         SQLitePreparedStatement state = null;
         SQLiteDatabase db = storage.getDatabase();
         boolean ownTransaction = false;
+        ArrayList<TLRPC.Message> clearMarkers = null;
         boolean success = false;
         try {
             ensure(db);
@@ -98,6 +100,11 @@ public final class JgReceivedMessages {
             if (live) statement = statement.replace("stamp>=?", "(stamp>? OR (stamp=? AND data=?))");
             android.util.SparseIntArray stamps = live ? null : historyStamps(db, messages);
             for (TLRPC.Message message : messages) {
+                if (handleMarkers && message != null && message.action instanceof TLRPC.TL_messageActionHistoryClear) {
+                    if (clearMarkers == null) clearMarkers = new ArrayList<>();
+                    clearMarkers.add(message);
+                    continue;
+                }
                 if (!JgProtectedContent.canArchive(message) || message.id == 0 || message instanceof TLRPC.TL_messageEmpty
                         || MessageObject.isQuickReply(message) || MessageObject.isWelcomeMessage(message)) continue;
                 long did = MessageObject.getDialogId(message);
@@ -143,6 +150,12 @@ public final class JgReceivedMessages {
                 }
             }
         }
+        // process mixed delivery batches only after journaling their originals.
+        if (success && clearMarkers != null) {
+            for (TLRPC.Message marker : clearMarkers) {
+                JgHistoryClear.marker(storage, account, MessageObject.getDialogId(marker), marker.id);
+            }
+        }
         return success;
     }
 
@@ -162,12 +175,12 @@ public final class JgReceivedMessages {
                     message.dialog_id = did;
                     originals.add(message);
                     if (originals.size() == 64) {
-                        if (!record(storage, account, originals, false)) throw new IllegalStateException("Receipt commit failed");
+                        if (!record(storage, account, originals, false, false)) throw new IllegalStateException("Receipt commit failed");
                         originals.clear();
                     }
                 } finally { data.reuse(); }
             }
-            if (!record(storage, account, originals, false)) throw new IllegalStateException("Receipt commit failed");
+            if (!record(storage, account, originals, false, false)) throw new IllegalStateException("Receipt commit failed");
         } finally { cursor.dispose(); }
         JgDeletedMessagesStore store = JgDeletedMessagesStore.getInstance(account);
         long owner = UserConfig.getInstance(account).getClientUserId();
@@ -215,7 +228,7 @@ public final class JgReceivedMessages {
             try {
                 if (generation != store.getMediaGeneration()
                         || owner != UserConfig.getInstance(store.getAccount()).getClientUserId()
-                        || !store.addCaptured(batch)) success.set(false);
+                        || !store.addClearedPage(batch.get(0).dialogId, batch)) success.set(false);
             } catch (Exception e) {
                 success.set(false);
                 FileLog.e(e);

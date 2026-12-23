@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp:
  m('JgLocalSpeech','public class JgLocalSpeech {public static final String ACCESS="speech";public static boolean available(MessageObject o){return false;}}')
  m('NotificationCenter','public class NotificationCenter {public static int jgProtectedChatChanged=1;public static NotificationCenter getGlobalInstance(){return new NotificationCenter();}public void postNotificationName(int id,Object...args){}}')
  m('MessagesController','public class MessagesController {public static MessagesController getInstance(int a){return new MessagesController();}public boolean isPeerNoForwards(long d){return d==-7;}}')
- put('org.telegram.tgnet','TLRPC','public class TLRPC {public static class Message {public boolean noforwards;public long dialog_id;public int ttl,ttl_period;public Media media=new Media();}public static class TL_message_secret extends Message{}public static class Media {public int ttl_seconds;public Object photo,document;}}')
+ put('org.telegram.tgnet','TLRPC','public class TLRPC {public static class TL_messageActionHistoryClear{}public static class Message {public Object action;public boolean noforwards;public long dialog_id;public int ttl,ttl_period;public Media media=new Media();}public static class TL_message_secret extends Message{}public static class Media {public int ttl_seconds;public Object photo,document;}}')
  put('org.telegram.tgnet.tl','TL_stories','public class TL_stories {public static class StoryItem {public Object media;}}')
  m('DialogObject','public class DialogObject {public static boolean isEncryptedDialog(long id){return (id & 0x4000000000000000L)!=0 && id>0;}}')
  m('MessageObject','public class MessageObject {public int currentAccount;public long did=-7;public boolean jgRetainedView,jgDeleted;public org.telegram.tgnet.TLRPC.Message messageOwner=new org.telegram.tgnet.TLRPC.Message();public long getDialogId(){return did;}public static long getDialogId(org.telegram.tgnet.TLRPC.Message m){return m.dialog_id;}public static boolean isSecretMedia(org.telegram.tgnet.TLRPC.Message m){return m!=null&&m.ttl>0;}}')
@@ -53,6 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
  ok(o.messageOwner.ttl_period==60); // archive policy must not rewrite native expiry metadata
  var ordinary=new org.telegram.tgnet.TLRPC.Message();ordinary.dialog_id=7;ordinary.ttl_period=86400;
  ok(JgProtectedContent.canArchive(ordinary));ok(ordinary.ttl_period==86400);
+ ordinary.action=new org.telegram.tgnet.TLRPC.TL_messageActionHistoryClear();ok(!JgProtectedContent.canArchive(ordinary));
  o.messageOwner.ttl_period=0;ok(JgProtectedContent.canArchive(o.messageOwner));
  JgSettingsStore.account(0).setBoolean(JgSettingsStore.Keys.RETAIN_EPHEMERAL,true);
  JgSettingsStore.account(0).setBoolean(JgSettingsStore.Keys.REOPEN_EPHEMERAL,true);

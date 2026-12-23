@@ -62,7 +62,7 @@ public static class Media {public int ttl_seconds;}
 public static class TL_messageEmpty extends Message {}
 public static class TL_message extends Message {}
 ''' + '\n'.join(block(tl, '    public static class ' + n + ' ') for n in peers + actions + ['TL_messageService']) + '}')
-put('org/telegram/messenger/MessageObject.java', '''package org.telegram.messenger;import org.telegram.tgnet.*;public class MessageObject {public boolean jgDeleted;public long dialog;public TLRPC.Message messageOwner;public long getDialogId(){return dialog;}}
+put('org/telegram/messenger/MessageObject.java', '''package org.telegram.messenger;import org.telegram.tgnet.*;public class MessageObject {public boolean jgDeleted;public long dialog;public TLRPC.Message messageOwner;public long getDialogId(){return dialog;}public static long getDialogId(TLRPC.Message m){return m.dialog_id;}}
 ''')
 put('org/telegram/messenger/DialogObject.java', 'package org.telegram.messenger;public class DialogObject {public static boolean isEncryptedDialog(long id){return id==Long.MIN_VALUE;}}')
 put('org/telegram/messenger/UserConfig.java', 'package org.telegram.messenger;public class UserConfig {public long clientUserId;public long getClientUserId(){return clientUserId;}public static UserConfig getInstance(int a){return new UserConfig();}}')
@@ -72,6 +72,10 @@ public static JgDeletedMessagesStore getInstance(int a){return new JgDeletedMess
 public static class DeletedMessage {public int messageId;public byte[] raw;public boolean out;public long senderId,dialogId;}}
 ''')
 put('org/telegram/messenger/JgDeletedIdentity.java', 'package org.telegram.messenger;public class JgDeletedIdentity {public static void restoreOutgoing(int a,org.telegram.tgnet.TLRPC.Message m,boolean o,long s,long d){}}')
+policy = (src / 'messenger/JgProtectedContent.java').read_text()
+put('org/telegram/messenger/JgProtectedContent.java', '''package org.telegram.messenger;import org.telegram.tgnet.*;public class JgProtectedContent {
+static boolean ephemeral(TLRPC.Message m){return false;}
+''' + block(policy, '    public static boolean canArchive(') + '}')
 put('org/telegram/messenger/JgDeletedCapture.java', '''package org.telegram.messenger;import org.telegram.tgnet.*;public class JgDeletedCapture {
 ''' + block(capture, '    static CapturedMessage fromMessage(') + block(capture, '    private static boolean isCapturable(') + block(capture, '    private static long getSenderPeerId(') + block(capture, '    public static final class CapturedMessage') + '''
 static String describeMessage(TLRPC.Message m){return m.action!=null?"action":"text";}static void attachMediaInfo(CapturedMessage c,TLRPC.Message m){}public static boolean accepts(MessageObject m){return isCapturable(m);}}
@@ -88,12 +92,20 @@ static void check(boolean b){if(!b)throw new AssertionError();}
 public static void main(String[] args){TLRPC.MessageAction[] actions={new TLRPC.TL_messageActionPinMessage(),new TLRPC.TL_messageActionChatEditTitle(),new TLRPC.TL_messageActionChatDeleteUser(),new TLRPC.TL_messageActionSetMessagesTTL(),new TLRPC.TL_messageActionHistoryClear()};
 actions[1].title="group title";actions[2].user_id=4000000001L;((TLRPC.TL_messageActionSetMessagesTTL)actions[3]).period=86400;((TLRPC.TL_messageActionSetMessagesTTL)actions[3]).flags=1;((TLRPC.TL_messageActionSetMessagesTTL)actions[3]).auto_setting_from=4000000002L;
 for(int i=0;i<actions.length;i++)for(boolean outgoing:new boolean[]{true,false}){TLRPC.TL_messageService m=new TLRPC.TL_messageService();m.id=900+i;m.date=1791667800;m.out=outgoing;m.action=actions[i];m.flags=256|8|33554432;m.ttl_period=86400;m.from_id=new TLRPC.TL_peerUser();m.from_id.user_id=4000000003L;m.peer_id=new TLRPC.TL_peerChannel();m.peer_id.channel_id=4328334106L;m.reply_to=new TLRPC.MessageReplyHeader();m.reply_to.id=899;
-MessageObject obj=new MessageObject();obj.dialog=-4328334106L;obj.messageOwner=m;check(JgDeletedCapture.accepts(obj));JgDeletedCapture.CapturedMessage c=JgDeletedCapture.fromMessage(obj.dialog,m);check(c!=null&&c.messageId==m.id&&c.dialogId==obj.dialog&&c.senderId==4000000003L&&c.msgType.equals("action")&&m.message==null);
+MessageObject obj=new MessageObject();obj.dialog=-4328334106L;obj.messageOwner=m;
+if(m.action instanceof TLRPC.TL_messageActionHistoryClear){
+ check(!JgDeletedCapture.accepts(obj)&&JgDeletedCapture.fromMessage(obj.dialog,m)==null);
+ byte[] legacy=JgDeletedMessagesStore.serializeMessage(m);
+ JgGhostMedia old=JgGhostMedia.prepared(legacy);
+ check(!old.rendered()&&old.message.action instanceof TLRPC.TL_messageActionHistoryClear);
+ continue;
+}
+check(JgDeletedCapture.accepts(obj));JgDeletedCapture.CapturedMessage c=JgDeletedCapture.fromMessage(obj.dialog,m);check(c!=null&&c.messageId==m.id&&c.dialogId==obj.dialog&&c.senderId==4000000003L&&c.msgType.equals("action")&&m.message==null);
 JgGhostMedia first=JgGhostMedia.prepared(c.raw);check(first.fromRaw&&first.mode.equals("SERVICE")&&first.rendered()&&!first.mediaExists()&&first.message instanceof TLRPC.TL_messageService&&first.message.action.getClass()==m.action.getClass()&&first.message.from_id.user_id==m.from_id.user_id&&first.message.peer_id.channel_id==m.peer_id.channel_id&&first.message.out==m.out&&first.message.date==m.date&&first.message.reply_to.id==899&&first.message.ttl_period==86400);
 JgGhostMedia second=JgGhostMedia.prepared(JgDeletedMessagesStore.serializeMessage(first.message));check(second.message!=first.message&&second.message.action!=first.message.action&&Arrays.equals(c.raw,JgDeletedMessagesStore.serializeMessage(second.message)));
 if(i==1)check(second.message.action.title.equals("group title"));if(i==2)check(second.message.action.user_id==4000000001L);if(i==3)check(((TLRPC.TL_messageActionSetMessagesTTL)second.message.action).auto_setting_from==4000000002L);
 obj.jgDeleted=true;check(!JgDeletedCapture.accepts(obj));obj.jgDeleted=false;obj.dialog=Long.MIN_VALUE;check(JgDeletedCapture.accepts(obj));obj.dialog=99;obj.messageOwner=new TLRPC.TL_messageEmpty();check(!JgDeletedCapture.accepts(obj)&&JgDeletedCapture.fromMessage(99,obj.messageOwner)==null);}
-check(NativeByteBuffer.released==20);System.out.println("PASS: production service TL/SerializedData capture->restore->detached round trip for pin/title/member/TTL/history-clear; incoming/outgoing, 64-bit peers, ID/date/reply/TTL flags, payload preservation; empty/repeated-ghost guards and secret capture; native buffers released");}}
+check(NativeByteBuffer.released==18);System.out.println("PASS: production service TL/SerializedData capture->restore->detached round trip for pin/title/member/TTL and rejection of clear markers; incoming/outgoing, 64-bit peers, ID/date/reply/TTL flags, payload preservation; empty/repeated-ghost guards and secret capture; native buffers released");}}
 ''')
 subprocess.run(['javac', '-d', str(d / 'classes')] + [str(p) for p in d.rglob('*.java')], check=True)
 subprocess.run(['java', '-cp', str(d / 'classes'), 'org.telegram.messenger.Test'], check=True)

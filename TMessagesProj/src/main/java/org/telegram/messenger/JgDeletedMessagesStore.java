@@ -129,7 +129,45 @@ public class JgDeletedMessagesStore {
         return true;
     }
 
+    // the same cutoff can arrive via updates, getHistory and dialog previews.
+    // Skip duplicate text writes. Repair only a verified clear marker.
+    boolean addClearedPage(long did, ArrayList<JgDeletedCapture.CapturedMessage> page) {
+        if (page.isEmpty()) return true;
+        SQLiteDatabase database = getDatabase();
+        if (database == null) return false;
+        StringBuilder ids = new StringBuilder();
+        for (JgDeletedCapture.CapturedMessage item : page) {
+            if (item.dialogId != did) throw new IllegalArgumentException("Mixed archive dialogs");
+            if (ids.length() != 0) ids.append(',');
+            ids.append(item.messageId);
+        }
+        android.util.SparseBooleanArray existing = new android.util.SparseBooleanArray();
+        android.util.SparseBooleanArray markers = new android.util.SparseBooleanArray();
+        try (Cursor cursor = database.rawQuery("SELECT message_id,CASE WHEN msg_type='action' THEN raw END"
+                + " FROM deleted_messages WHERE dialog_id=? AND message_id IN (" + ids + ")"
+                + " AND content_never_loaded=0 AND raw IS NOT NULL", new String[]{String.valueOf(did)})) {
+            while (cursor.moveToNext()) {
+                int mid = cursor.getInt(0);
+                TLRPC.Message old = cursor.isNull(1) ? null : deserializeMessage(cursor.getBlob(1));
+                if (old != null && old.action instanceof TLRPC.TL_messageActionHistoryClear) markers.put(mid, true);
+                else existing.put(mid, true);
+            }
+        }
+        ArrayList<JgDeletedCapture.CapturedMessage> missing = new ArrayList<>();
+        for (JgDeletedCapture.CapturedMessage item : page) {
+            // incomplete media copies are retried by copyMediaFiles even for existing rows.
+            if ((!existing.get(item.messageId) || item.mediaType != null) && !isDismissed(did, item.messageId)) {
+                missing.add(item);
+            }
+        }
+        return missing.isEmpty() || addCaptured(missing, markers);
+    }
+
     public boolean addCaptured(@NonNull ArrayList<JgDeletedCapture.CapturedMessage> captured) {
+        return addCaptured(captured, null);
+    }
+
+    private boolean addCaptured(ArrayList<JgDeletedCapture.CapturedMessage> captured, android.util.SparseBooleanArray markers) {
         captured = new ArrayList<>(captured);
         java.util.Iterator<JgDeletedCapture.CapturedMessage> iterator = captured.iterator();
         while (iterator.hasNext()) {
@@ -191,8 +229,10 @@ public class JgDeletedMessagesStore {
                     }
                     item.alreadyStored = insertResult == -1;
                     if (item.alreadyStored && !item.contentNeverLoaded) {
+                        boolean marker = markers != null && markers.get(item.messageId);
                         int repaired = database.update("deleted_messages", values,
-                                "dialog_id = ? AND message_id = ? AND (content_never_loaded != 0 OR raw IS NULL)",
+                                marker ? "dialog_id = ? AND message_id = ? AND msg_type='action'"
+                                        : "dialog_id = ? AND message_id = ? AND (content_never_loaded != 0 OR raw IS NULL)",
                                 new String[]{String.valueOf(item.dialogId), String.valueOf(item.messageId)});
                         if (repaired > 0) item.alreadyStored = false;
                     }
@@ -722,7 +762,8 @@ public class JgDeletedMessagesStore {
         if (database == null) return page;
         boolean secret = DialogObject.isEncryptedDialog(dialogId);
         boolean empty = window.oldestId() == Integer.MAX_VALUE;
-        int first = empty ? (secret ? Integer.MIN_VALUE : 0) : window.oldestId();
+        // a cleared private history has no older native message to anchor the archive.
+        int first = empty || window.includeOlder ? (secret ? Integer.MIN_VALUE : 0) : window.oldestId();
         int last = empty ? (secret ? -1 : Integer.MAX_VALUE) : window.newestId();
         if (after != null) {
             if (secret) first = after + 1;
@@ -735,7 +776,7 @@ public class JgDeletedMessagesStore {
                 null, null, secret ? "message_id ASC" : "message_id DESC", String.valueOf(limit + 1))) {
             while (cursor.moveToNext()) {
                 if (page.rows.size() == limit) {
-                    if (!empty) page.next = page.rows.get(limit - 1).messageId;
+                    if (!empty || window.includeOlder) page.next = page.rows.get(limit - 1).messageId;
                     break;
                 }
                 page.rows.add(readDeletedMessage(cursor));

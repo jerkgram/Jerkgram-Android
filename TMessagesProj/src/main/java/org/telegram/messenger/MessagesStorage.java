@@ -79,6 +79,8 @@ import me.vkryl.core.BitwiseUtils;
 public class MessagesStorage extends BaseController {
 
     private DispatchQueue2 storageQueue;
+    // storageQueue owns the last confirmed private clear boundaries.
+    final android.util.LruCache<Long, JgHistoryClear> jgHistoryClears = new android.util.LruCache<>(64);
     private SQLiteDatabase database;
     private File cacheFile;
     private File walCacheFile;
@@ -806,6 +808,7 @@ public class MessagesStorage extends BaseController {
     }
 
     private void cleanupInternal(boolean deleteFiles) {
+        jgHistoryClears.evictAll();
         if (deleteFiles) {
             reset();
         } else {
@@ -4603,8 +4606,8 @@ public class MessagesStorage extends BaseController {
                         return;
                     }
                 }
-                if (JgSettingsStore.deletedMessagesEnabled(currentAccount)
-                        && !JgReceivedMessages.archiveDialog(this, currentAccount, did)) {
+                final boolean archiveEnabled = JgSettingsStore.deletedMessagesEnabled(currentAccount);
+                if (archiveEnabled && !JgReceivedMessages.archiveDialog(this, currentAccount, did)) {
                     FileLog.e("JG dialog cleanup deferred: archive commit failed");
                     return;
                 }
@@ -4695,15 +4698,6 @@ public class MessagesStorage extends BaseController {
                         state6.dispose();
                         state6 = null;
                         updateWidgets(did);
-                if (JgSettingsStore.deletedMessagesEnabled(currentAccount)) {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (archiveOwner == getUserConfig().getClientUserId()
-                                && archiveGeneration == archiveStore.getMediaGeneration()) {
-                            getNotificationCenter().postNotificationName(NotificationCenter.jgDeletedMediaReady,
-                                    did, 0, archiveGeneration);
-                        }
-                    });
-                }
                     }
                     cursor.dispose();
                     cursor = null;
@@ -4726,6 +4720,10 @@ public class MessagesStorage extends BaseController {
                 if (messagesOnly != 2) JgBotHistory.removed(currentAccount, did, null, Integer.MAX_VALUE, messagesOnly == 0 || messagesOnly == 3);
                 resetAllUnreadCounters(false);
                 updateWidgets(did);
+                // notify after the actual clear, outside the cache-only branch.
+                if (archiveEnabled) {
+                    JgHistoryClear.notifyReady(currentAccount, did, archiveOwner, archiveGeneration);
+                }
             } catch (Exception e) {
                 checkSQLException(e);
             } finally {
@@ -17838,6 +17836,8 @@ public class MessagesStorage extends BaseController {
         SQLiteCursor cursor = null;
         try {
             database.beginTransaction();
+            // a dialog preview may be the only copy delivered before a remote clear.
+            JgReceivedMessages.record(this, currentAccount, dialogs.messages);
             LongSparseArray<TLRPC.Message> new_dialogMessage = new LongSparseArray<>(dialogs.messages.size());
             for (int a = 0; a < dialogs.messages.size(); a++) {
                 TLRPC.Message message = dialogs.messages.get(a);

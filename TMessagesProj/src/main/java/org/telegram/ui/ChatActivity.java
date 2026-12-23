@@ -14688,6 +14688,15 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
 
+        if (scroll && totalItemCount - lastVisibleItem <= checkLoadCount) {
+            JgArchiveRead older = jgArchiveReads[0];
+            if (older != null && older.waitingForScroll && !older.cancelled && older.history == jgHistoryGeneration
+                    && older.source == dialog_id && older.account == currentAccount) {
+                older.waitingForScroll = false;
+                older.enqueue();
+            }
+        }
+
         AndroidUtilities.runOnUIThread(() -> {
             if (totalItemCount - firstVisibleItemFinal - visibleItemCountFinal <= checkLoadCount && !loading) {
                 if (!endReached[0]) {
@@ -22052,7 +22061,7 @@ public class ChatActivity extends BaseFragment implements
                 final long expected = jgHistoryGeneration;
                 final long expectedDialog = dialog_id;
                 final long expectedStoreGeneration = (Long) args[2];
-                final JgGhostMedia.Window window = new JgGhostMedia.Window(messages, mediaDialog, true);
+                final JgGhostMedia.Window window = new JgGhostMedia.Window(messages, mediaDialog, true, DialogObject.isUserDialog(mediaDialog));
                 jgLoadArchive(account, expectedDialog, mediaDialog, index, window, true, expected, expectedStoreGeneration);
                 return;
             }
@@ -22086,7 +22095,8 @@ public class ChatActivity extends BaseFragment implements
     private void jgLoadArchive(int account, long dialog, long source, int index, JgGhostMedia.Window window,
                                boolean live, long history, long storeGeneration) {
         if (index < 0 || index > 1 || isFinished) return;
-        int slot = index + (live ? 2 : 0);
+        // a private clear and its matching history response share a single cursor.
+        int slot = index + (live && !DialogObject.isUserDialog(source) ? 2 : 0);
         JgArchiveRead previous = jgArchiveReads[slot];
         if (previous != null) previous.cancelled = true;
         JgArchiveRead read = new JgArchiveRead(this, account, dialog, source, index, window, live, history, storeGeneration);
@@ -22102,6 +22112,7 @@ public class ChatActivity extends BaseFragment implements
         final boolean live;
         final JgGhostMedia.Window window;
         volatile boolean cancelled;
+        boolean waitingForScroll;
         Integer after;
 
         JgArchiveRead(ChatActivity chat, int account, long dialog, long source, int index, JgGhostMedia.Window window,
@@ -22131,10 +22142,13 @@ public class ChatActivity extends BaseFragment implements
                             || chat.currentAccount != account || chat.dialog_id != dialog
                             || (index == 0 ? chat.dialog_id : chat.mergeDialogId) != source
                             || generation != store.getMediaGeneration() || !JgSettingsStore.deletedMessagesEnabled(account)) return;
-                    chat.jgInjectTombstonesOnUi(dialog, account, index, page.rows, live, history);
+                    if (!DialogObject.isEncryptedDialog(source) && !JgSettingsStore.deletedMessagesInChat(account)) return;
+                    chat.jgInjectTombstonesOnUi(dialog, account, index, page.rows, live || window.includeOlder, history);
                     if (page.next != null && !cancelled && !chat.isFinished && chat.jgHistoryGeneration == history) {
                         after = page.next;
-                        enqueue();
+                        // do not drain a long archive into an empty chat in one pass.
+                        waitingForScroll = window.includeOlder && after <= window.oldestId();
+                        if (!waitingForScroll) enqueue();
                     }
                 });
             } catch (Exception error) {
@@ -22173,7 +22187,8 @@ public class ChatActivity extends BaseFragment implements
                 if (tm.dialogId != snapshotDialogId) continue;
                 if (!live && currentWindow.oldestId() != Integer.MAX_VALUE
                         && !currentWindow.includes(tm.messageId)) continue;
-                injected |= jgInjectTombstone(tm, loadIndexLocal, 0, live);
+                // use the window at page start, not ghosts inserted earlier in this batch.
+                injected |= jgInjectTombstone(tm, loadIndexLocal, 0, currentWindow == null || currentWindow.oldestId() == Integer.MAX_VALUE);
                 if (tm.groupId != 0) {
                     jgTouchedGroups.add(tm.groupId);
                     MessageObject groupMember = messagesDict[loadIndexLocal].get(tm.messageId);
@@ -23258,20 +23273,6 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (chatMode == MODE_DEFAULT && !isThreadChat() && !isTopic && JgSettingsStore.deletedMessagesEnabled(currentAccount)) {
-            final long jgDialogId = dialog_id;
-            final int jgAccount = currentAccount;
-            final int jgLoadIndex = loadIndex;
-            final long jgSnapshotDialogId = did;
-            final long jgGeneration = jgHistoryGeneration;
-            final JgGhostMedia.Window jgWindow = new JgGhostMedia.Window(messages,
-                    jgSnapshotDialogId, forwardEndReached[jgLoadIndex]);
-            for (MessageObject incoming : messArr) {
-                if (incoming.getDialogId() == jgSnapshotDialogId) jgWindow.include(incoming.getId());
-            }
-            jgLoadArchive(jgAccount, jgDialogId, jgSnapshotDialogId, jgLoadIndex, jgWindow, false,
-                    jgGeneration, JgDeletedMessagesStore.getInstance(jgAccount).getMediaGeneration());
-        }
         for (int a = 0; a < messArr.size(); a++) {
             MessageObject obj = messArr.get(a);
             if (obj.replyMessageObject != null) {
@@ -24079,6 +24080,22 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
             }
+        }
+
+        // resolve the restore window after native pagination has set its end flags.
+        if (chatMode == MODE_DEFAULT && !isThreadChat() && !isTopic && JgSettingsStore.deletedMessagesEnabled(currentAccount)
+                && (DialogObject.isEncryptedDialog(did) || JgSettingsStore.deletedMessagesInChat(currentAccount))) {
+            boolean cleared = false;
+            for (MessageObject incoming : messArr) {
+                if (incoming.getDialogId() == did && incoming.messageOwner.action instanceof TLRPC.TL_messageActionHistoryClear) {
+                    cleared = true;
+                    break;
+                }
+            }
+            boolean includeOlder = DialogObject.isUserDialog(did) && (cleared || endReached[loadIndex]);
+            JgGhostMedia.Window window = new JgGhostMedia.Window(messages, did, forwardEndReached[loadIndex], includeOlder);
+            jgLoadArchive(currentAccount, dialog_id, did, loadIndex, window, false, jgHistoryGeneration,
+                    JgDeletedMessagesStore.getInstance(currentAccount).getMediaGeneration());
         }
     }
 

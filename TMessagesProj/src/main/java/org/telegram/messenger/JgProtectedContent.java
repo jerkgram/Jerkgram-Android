@@ -65,7 +65,9 @@ public final class JgProtectedContent {
                 && (m.ttl > 0 || m.media.ttl_seconds > 0);
     }
     public static boolean canArchive(TLRPC.Message message) {
-        return message != null && !ephemeral(message)
+        // history-clear actions reuse an original ID and have no message body.
+        return message != null && !(message.action instanceof TLRPC.TL_messageActionHistoryClear)
+                && !ephemeral(message)
                 && !(DialogObject.isEncryptedDialog(MessageObject.getDialogId(message)) && message.ttl > 0);
     }
     public static boolean retain(int account) { return enabled(account, JgSettingsStore.Keys.RETAIN_EPHEMERAL); }

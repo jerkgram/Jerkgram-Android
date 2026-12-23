@@ -40,19 +40,19 @@ subprocess.run(['javac',str(d/'Test.java')],check=True);subprocess.run(['java','
 # Verify production reader/callback contract and actual SQLite composite identity.
 store=(src/'messenger/JgDeletedMessagesStore.java').read_text()
 assert 'message_id >= ? AND message_id <= ?' in store
-assert 'jgLoadArchive(jgAccount, jgDialogId, jgSnapshotDialogId, jgLoadIndex, jgWindow' in ui
+assert 'jgLoadArchive(currentAccount, dialog_id, did, loadIndex, window' in ui
 assert 'store.readGhostPage(source, window, after)' in ui
 assert 'store.readCaptured(snapshotDialogId, capturedList)' in ui
 assert 'MessageObject jgDeletedObject = jgDeletedLoadIndex >= 0 ? messagesDict[jgDeletedLoadIndex].get(msg_id) : null;' in ui
 assert 'obj.getDialogId() != snapshotDialogId' in ui
 assert 'jgHandleDeletedInOpenChat(jgDeletedObjects, scheduled, jgDeletedLoadIndex)' in ui
 assert 'new JgDeletedCapture.CapturedMessage(snapshotDialogId, mid' in ui
-assert 'final long jgSnapshotDialogId = did;' in ui
+assert 'new JgGhostMedia.Window(messages, did, forwardEndReached[loadIndex], includeOlder)' in ui
 assert 'jgHistoryGeneration != expectedGeneration' in ui
 assert 'tm.dialogId != snapshotDialogId' in ui
 assert 'existing.getDialogId() != tm.dialogId || existing.getId() != tm.messageId' in ui
 assert 'new JgGhostMedia.Window(messages,\n                    snapshotDialogId' in ui
-assert 'chat.jgInjectTombstonesOnUi(dialog, account, index, page.rows, live, history)' in ui
+assert 'chat.jgInjectTombstonesOnUi(dialog, account, index, page.rows, live || window.includeOlder, history)' in ui
 assert 'chat.jgHistoryGeneration != history' in ui
 assert 'generation != store.getMediaGeneration()' in ui
 conn=sqlite3.connect(':memory:');conn.execute('CREATE TABLE deleted_messages(dialog_id INT,message_id INT, UNIQUE(dialog_id,message_id))');conn.executemany('INSERT INTO deleted_messages VALUES(?,?)',[(99,100),(99,150),(99,200),(99,250),(88,1),(88,150)]);assert conn.execute('SELECT dialog_id,message_id FROM deleted_messages WHERE dialog_id=? AND message_id>=? AND message_id<=? ORDER BY message_id DESC',(99,100,200)).fetchall()==[(99,200),(99,150),(99,100)]

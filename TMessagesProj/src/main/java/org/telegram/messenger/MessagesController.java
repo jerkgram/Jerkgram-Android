@@ -9902,10 +9902,14 @@ public class MessagesController extends BaseController implements NotificationCe
                 req.limit = count;
                 req.offset_id = max_id;
                 req.offset_date = offset_date;
+                // only a complete private timeline can establish an empty history.
+                final JgHistoryClear historyCheck = mode == ChatActivity.MODE_DEFAULT && !isTopic && threadMessageId == 0
+                        ? JgHistoryClear.beforeRequest(currentAccount, dialogId, req) : null;
 //                req.hash = hash;
                 int reqId = getConnectionsManager().sendRequest(req, (response, error) -> {
                     if (response != null) {
                         TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                        if (historyCheck != null) historyCheck.onResponse(res);
                         removeDeletedMessagesFromArray(dialogId, res.messages);
                         if (res.messages.size() > count) {
                             res.messages.remove(0);
@@ -10236,6 +10240,16 @@ public class MessagesController extends BaseController implements NotificationCe
         for (int a = 0; a < size; a++) {
             final TLRPC.Message message = messagesRes.messages.get(a);
             message.dialog_id = dialogId;
+            // network pages are handled before replacing the native rows.
+            if (isCache && mode == ChatActivity.MODE_DEFAULT && !isTopic && threadMessageId == 0
+                    && message.action instanceof TLRPC.TL_messageActionHistoryClear && DialogObject.isUserDialog(dialogId)) {
+                final int boundary = message.id;
+                final MessagesStorage storage = getMessagesStorage();
+                final long owner = getUserConfig().getClientUserId();
+                storage.getStorageQueue().postRunnable(() -> {
+                    if (owner == getUserConfig().getClientUserId()) JgHistoryClear.marker(storage, currentAccount, dialogId, boundary);
+                });
+            }
             final MessageObject messageObject = new MessageObject(currentAccount, message, usersDict, chatsDict, true, false, mode == ChatActivity.MODE_SAVED);
             messageObject.scheduled = mode == 1;
             objects.add(messageObject);
@@ -12189,6 +12203,7 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
         req.limit = 1;
+        final JgHistoryClear historyCheck = JgHistoryClear.beforeRequest(currentAccount, dialog.id, req);
         checkingLastMessagesDialogs.put(dialog.id, true);
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("checkLastDialogMessage for " + dialog.id);
@@ -12225,6 +12240,7 @@ public class MessagesController extends BaseController implements NotificationCe
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (response != null) {
                 TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                if (historyCheck != null) historyCheck.onResponse(res);
                 removeDeletedMessagesFromArray(dialog.id, res.messages);
                 if (!res.messages.isEmpty()) {
                     if (BuildVars.LOGS_ENABLED) {

@@ -32,6 +32,7 @@ public final class JgGhostMedia {
         private int newestId = Integer.MIN_VALUE;
         private final long dialogId;
         private final boolean allowNewer;
+        public final boolean includeOlder;
         private boolean populated;
 
         public Window(java.util.ArrayList<MessageObject> loaded) {
@@ -39,6 +40,11 @@ public final class JgGhostMedia {
         }
 
         public Window(java.util.ArrayList<MessageObject> loaded, long dialogId, boolean allowNewer) {
+            this(loaded, dialogId, allowNewer, false);
+        }
+
+        public Window(java.util.ArrayList<MessageObject> loaded, long dialogId, boolean allowNewer, boolean includeOlder) {
+            this.includeOlder = includeOlder;
             this.dialogId = dialogId;
             this.allowNewer = allowNewer;
             for (MessageObject message : loaded) {
