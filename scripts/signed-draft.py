@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Verify a maintainer's signed upload in an unpublished public release."""
+"""Attach the verified output of this dispatch without publishing the release."""
 import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import runpy
+import shutil
 import subprocess
-import sys
 
 REPO = "jerkgram/Jerkgram-Android"
 RELEASE = runpy.run_path(str(Path(__file__).with_name("prepare-release.py")))
@@ -15,58 +14,37 @@ START = "<!-- verified-apk -->"
 END = "<!-- /verified-apk -->"
 
 
-def api(path, *args, **kwargs):
-    return subprocess.check_output(["gh", "api", f"repos/{REPO}/{path}", *args], **kwargs)
+def api(path, method="GET", **fields):
+    cmd = ["gh", "api", f"repos/{REPO}/{path}", "--method", method]
+    if fields:
+        cmd.extend(["--input", "-"])
+    return json.loads(subprocess.check_output(cmd, input=json.dumps(fields).encode() if fields else None))
 
 
-def candidate(releases, tag, commit):
-    hits = [r for r in releases if r["tag_name"] == tag]
-    if len(hits) != 1 or not hits[0]["draft"] or hits[0]["target_commitish"] != commit:
-        raise ValueError(f"Expected an unpublished draft for {tag} targeting {commit}")
-    draft = hits[0]
-    apks = [a for a in draft["assets"] if a["name"].lower().endswith(".apk")]
-    if len(apks) != 1:
-        raise ValueError("Attach exactly one signed universal APK from the release builder and save as draft.")
-    apk = apks[0]
-    match = re.fullmatch(r"Jerkgram-universal-([0-9a-f]{7,40})\.apk", apk["name"])
-    if not match or not commit.startswith(match[1]) or apk["state"] != "uploaded":
-        raise ValueError("Use the original APK filename for this source commit.")
-    if not re.fullmatch(r"sha256:[a-f0-9]{64}", apk.get("digest") or ""):
-        raise ValueError("Missing GitHub asset digest.")
-    return draft, apk
-
-
-def current(tag, commit):
-    if json.loads(api(f"git/matching-refs/tags/{tag}")):
-        raise ValueError("The release tag is already in use.")
-    page = 1
-    while True:
-        releases = json.loads(api(f"releases?per_page=100&page={page}"))
-        if len(releases) < 100 or any(r["tag_name"] == tag for r in releases):
-            return candidate(releases, tag, commit)
-        page += 1
-
-
-def identity(draft, apk):
-    return dict(release=draft["id"], asset=apk["id"], name=apk["name"],
-                digest=apk["digest"].split(":")[1], size=apk["size"])
-
-
-def download(tmp, draft, apk):
-    folder = tmp / "candidate"
-    folder.mkdir()
-    path = folder / apk["name"]
-    with path.open("xb") as stream:
-        subprocess.run(["gh", "api", f"repos/{REPO}/releases/assets/{apk['id']}",
-                        "-H", "Accept: application/octet-stream"], stdout=stream, check=True)
-    state = identity(draft, apk)
+def digest(path):
     with path.open("rb") as stream:
-        sha = hashlib.file_digest(stream, "sha256").hexdigest()
-    if sha != state["digest"] or path.stat().st_size != state["size"]:
-        raise ValueError("Signed upload differs from GitHub metadata.")
-    (tmp / "candidate.json").write_text(json.dumps(state))
-    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-        print(f"apk={path.name}\ndigest={sha}", file=out)
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def verified_files(artifacts, record, commit, expected):
+    apk, = artifacts.iterdir()
+    if not apk.is_file() or apk.is_symlink() or digest(apk) != expected:
+        raise ValueError("The APK does not match this workflow run.")
+    info = json.loads((record / "build-info.json").read_text())
+    root = RELEASE["ROOT"]
+    pin = (root / ".github/signing-certificate.sha256").read_text().strip()
+    checked, notes = RELEASE["release_data"](
+        RELEASE["INFO"].read_text(), (root / "gradle.properties").read_text(),
+        (root / "CHANGELOG.md").read_text(), info, pin, commit, info["apk"], expected, apk.stat().st_size)
+    if checked != info:
+        raise ValueError("The build record does not match the release source.")
+    dest = record / checked["apk"]
+    shutil.copyfile(apk, dest)
+    checksum = dest.with_suffix(".apk.sha256")
+    checksum.write_text(f"{expected}  {dest.name}\n")
+    cert = record / "signing-certificate.sha256"
+    cert.write_text(pin + "\n")
+    return checked, notes, [dest, checksum, record / "build-info.json", cert]
 
 
 def notes_with_checks(body, notes):
@@ -75,56 +53,76 @@ def notes_with_checks(body, notes):
         if body.count(START) != 1 or body.count(END) != 1 or body.index(START) > body.index(END):
             raise ValueError("Invalid generated metadata section.")
         body = body.split(START, 1)[0] + body.split(END, 1)[1]
-    if not body.strip():
-        body = notes.split("\n\n[Source](", 1)[0]
-    return body.rstrip() + "\n\n" + START + "\n[Source](" + notes.rsplit("\n\n[Source](", 1)[1] + END
+    description, details = notes.rsplit("\n\n[Source](", 1)
+    return (body.strip() or description) + "\n\n" + START + "\n[Source](" + details + END
 
 
-def update(tmp, draft, apk, tag, commit):
-    state = json.loads((tmp / "candidate.json").read_text())
-    folder = tmp / "record"
-    info = json.loads((folder / "build-info.json").read_text())
-    if (identity(draft, apk) != state or info["commit"] != commit or info["tag"] != tag
-            or info["sha256"] != state["digest"] or info["apk"] != state["name"]):
-        raise ValueError("The draft or release record changed during verification.")
-    checksum = folder / (apk["name"] + ".sha256")
-    checksum.write_text(info["sha256"] + "  " + info["apk"] + "\n")
-    files = [checksum, folder / "build-info.json", folder / "signing-certificate.sha256"]
-    expected = {p.name: "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
-    existing = {a["name"]: a.get("digest") for a in draft["assets"]}
-    for name in expected.keys() & existing.keys():
-        if existing[name] != expected[name]:
+def find_draft(tag):
+    refs = api(f"git/matching-refs/tags/{tag}")
+    if any(ref["ref"] == f"refs/tags/{tag}" for ref in refs):
+        raise ValueError("Existing release tags cannot be moved.")
+    page = 1
+    while True:
+        releases = api(f"releases?per_page=100&page={page}")
+        matches = [r for r in releases if r["tag_name"] == tag]
+        if matches:
+            if len(matches) != 1 or not matches[0]["draft"]:
+                raise ValueError("The release already exists or the draft is ambiguous.")
+            return matches[0]
+        if len(releases) < 100:
+            return None
+        page += 1
+
+
+def missing_files(draft, commit, expected):
+    assets = draft["assets"]
+    if assets and draft["target_commitish"] != commit:
+        raise ValueError("A different revision already has files on this draft.")
+    for asset in assets:
+        name = asset["name"]
+        if name.lower().endswith(".apk") and name not in expected:
+            raise ValueError("This draft already contains another APK.")
+        if name in expected and (asset.get("digest") != expected[name] or asset["state"] != "uploaded"):
             raise ValueError(f"Existing release file differs: {name}")
-    missing = [p for p in files if p.name not in existing]
+    return expected.keys() - {a["name"] for a in assets}
+
+
+def attach(info, notes, files):
+    tag, commit = info["tag"], info["commit"]
+    expected = {p.name: "sha256:" + digest(p) for p in files}
+    draft = find_draft(tag)
+    if draft is None:
+        draft = api("releases", "POST", tag_name=tag, target_commitish=commit,
+                    name=info["title"], draft=True)
+    missing = missing_files(draft, commit, expected)
+    if draft["target_commitish"] != commit:
+        old = draft["target_commitish"]
+        body = (draft.get("body") or "").replace(f"/blob/{old}/docs/", f"/blob/{commit}/docs/")
+        draft = api(f"releases/{draft['id']}", "PATCH", target_commitish=commit, body=body)
+    if not draft["draft"] or draft["target_commitish"] != commit:
+        raise ValueError("The release draft does not point to this build.")
     if missing:
-        subprocess.run(["gh", "release", "upload", tag, "--repo", REPO, *missing], check=True)
-    latest, uploaded = current(tag, commit)
-    actual = {a["name"]: a.get("digest") for a in latest["assets"]}
-    if identity(latest, uploaded) != state or not expected.items() <= actual.items():
+        subprocess.run(["gh", "release", "upload", tag, "--repo", REPO,
+                        *(p for p in files if p.name in missing)], check=True)
+    latest = find_draft(tag)
+    if (not latest or latest["id"] != draft["id"] or latest["target_commitish"] != commit
+            or missing_files(latest, commit, expected)):
         raise ValueError("Release files changed or failed digest verification.")
-    body = notes_with_checks(latest["body"], (folder / "notes.md").read_text())
-    api(f"releases/{latest['id']}", "--method", "PATCH", "--input", "-",
-        input=json.dumps({"body": body}).encode())
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-        print(f"[Review the unpublished draft](https://github.com/{REPO}/releases)\n\n"
-              f"Compare this SHA-256 with the signing run before publishing: `{state['digest']}`", file=summary)
+    body = notes_with_checks(latest["body"], notes)
+    result = api(f"releases/{latest['id']}", "PATCH", body=body)
+    return result["html_url"]
 
 
-def main(action):
+def main():
     commit = os.environ["GITHUB_SHA"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if os.environ["GITHUB_REPOSITORY"] != REPO or os.environ["GITHUB_REF"] != "refs/heads/main" or head != commit:
         raise ValueError("Expected the public main checkout.")
-    tag = RELEASE["release_tag"](RELEASE["INFO"].read_text())
-    draft, apk = current(tag, commit)
-    tmp = Path(os.environ["RUNNER_TEMP"])
-    if action == "download":
-        download(tmp, draft, apk)
-    elif action == "update":
-        update(tmp, draft, apk, tag, commit)
-    else:
-        raise ValueError("Expected download or update.")
+    info, notes, files = verified_files(Path("apk"), Path("record"), commit, os.environ["APK_DIGEST"])
+    url = attach(info, notes, files)
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+        print(f"[Review the unpublished draft]({url})\n\nAPK SHA-256 `{info['sha256']}`", file=summary)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()

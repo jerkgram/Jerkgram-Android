@@ -40,7 +40,7 @@ def release_data(source, properties, changelog, info, pin, commit, apk, digest, 
     if changelog.count(heading) != 1:
         raise ValueError(f"Expected one changelog section for {label}")
     notes = changelog.split(heading, 1)[1].split("\n## ", 1)[0].strip()
-    revision = required(r"^Jerkgram-universal-([0-9a-f]{7,40})\.apk$", apk)
+    revision = required(r"\AJerkgram-universal-([0-9a-f]{7,40})\.apk\Z", apk)
     if not notes or not re.fullmatch(r"[a-f0-9]{40}", commit) or not commit.startswith(revision):
         raise ValueError("Missing release notes or APK revision mismatch")
     if (info["package"] != "com.jerkgram.android" or set(info["abis"]) != ABIS

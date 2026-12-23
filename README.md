@@ -19,8 +19,10 @@ history, chat export, privacy controls and a customizable Liquid Glass interface
 
 The current source version is **Jerkgram 1.1.0 Stable · Build 4**, based on
 [Telegram for Android 13.4.0](docs/SOURCE_PROVENANCE.md).
-Maintainers can use [Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml)
-to prepare a [signed release draft](docs/RELEASING.md) for review.
+After [configuring signing](docs/RELEASING.md), maintainers can run
+[Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml)
+on `main` to build the signed APK from source. Select `universal` and enable
+`create_draft` to attach the result to an unpublished release.
 The `main` branch may contain changes made after a release. To inspect the
 source for a specific APK, use the tag linked in its release notes and check
 the APK’s SHA-256 and signing certificate against the published values.
@@ -60,7 +62,10 @@ Jerkgram для Android — неофициальный клиент Telegram с 
 экспортом переписок и дополнительными настройками приватности и оформления.
 
 В разделе [«Зима»](docs/WINTER.md) доступны снегопад, полёт, украшения профилей и персональные исключения.
-Порядок подготовки подписанного APK и черновика выпуска описан в [инструкции для сопровождающих](docs/RELEASING.md).
+После [настройки подписи](docs/RELEASING.md) запустите
+[Build APK](https://github.com/jerkgram/Jerkgram-Android/actions/workflows/build-apk.yml)
+на ветке `main`. Чтобы прикрепить собранный APK к черновику выпуска,
+выберите `universal` и включите `create_draft` у пункта **Attach this build to an unpublished release draft**.
 
 Для [самостоятельной сборки](BUILDING.md) нужны исходники с подмодулями и
 собственные API-данные Telegram. Такая сборка устанавливается рядом с официальным

@@ -1,7 +1,6 @@
-"""Release handoff checks using only synthetic GitHub metadata."""
+"""Source-only checks for the public APK build and its optional release draft."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,69 +9,121 @@ from unittest.mock import patch
 from test_release import script
 
 handoff = script("signed-draft")
+release = handoff.RELEASE
 
 
 class SignedDraft(unittest.TestCase):
     def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
         self.commit = "a" * 40
-        self.tag = "v1.1.0-build.4"
-        self.asset = dict(id=29, name="Jerkgram-universal-aaaaaaaa.apk", state="uploaded",
-                          size=51, digest="sha256:" + "b" * 64)
-        self.draft = dict(id=17, tag_name=self.tag, target_commitish=self.commit,
-                          draft=True, body="Release notes", assets=[self.asset])
+        self.pin = (release["ROOT"] / ".github/signing-certificate.sha256").read_text().strip()
+        self.artifacts = self.root / "apk"
+        self.artifacts.mkdir()
+        self.record = self.root / "record"
+        self.record.mkdir()
+        self.data = b"synthetic release fixture"
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        (self.artifacts / "download").write_bytes(self.data)
+        self.name = "Jerkgram-universal-aaaaaaaa.apk"
+        props = (release["ROOT"] / "gradle.properties").read_text()
+        version = release["required"](r"^APP_VERSION_NAME=([0-9.]+)$", props)
+        code = int(release["required"](r"^APP_VERSION_CODE=(\d+)$", props))
+        fixture = dict(package="com.jerkgram.android", certificateSha256=self.pin, sha256=self.sha,
+                       bytes=len(self.data), abis=sorted(release["ABIS"]), minSdk=23, versionName=version,
+                       versionCode=code * 10 + 9, baselineCompared=False, deviceInstallationTested=False)
+        self.info, self.notes = release["release_data"](
+            release["INFO"].read_text(), props, (release["ROOT"] / "CHANGELOG.md").read_text(),
+            fixture, self.pin, self.commit, self.name, self.sha, len(self.data))
+        (self.record / "build-info.json").write_text(json.dumps(self.info))
 
-    def test_select_unpublished(self):
-        self.assertEqual(handoff.candidate([self.draft], self.tag, self.commit), (self.draft, self.asset))
-        for change in (dict(draft=False), dict(target_commitish="main"), dict(tag_name="other"),
-                       dict(assets=[]), dict(assets=[self.asset, self.asset]),
-                       dict(assets=[dict(self.asset, name="Jerkgram-universal-ccccccc.apk")]),
-                       dict(assets=[dict(self.asset, state="starter")]),
-                       dict(assets=[dict(self.asset, digest=None)])):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                handoff.candidate([dict(self.draft, **change)], self.tag, self.commit)
+    def files(self):
+        return handoff.verified_files(self.artifacts, self.record, self.commit, self.sha)
 
-    def test_preserve_notes(self):
-        generated = "Summary\n\n[Source](https://example.org)\n\nAPK SHA-256 abc\n"
-        updated = handoff.notes_with_checks("Maintainer edits", generated)
-        self.assertIn("Maintainer edits", updated)
-        self.assertIn("[Source]", updated)
-        self.assertEqual(updated, handoff.notes_with_checks(updated, generated))
+    def test_build_first(self):
+        workflow = (release["ROOT"] / ".github/workflows/build-apk.yml").read_text()
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("route=verify", workflow)
+        self.assertNotIn("signed_upload:", workflow)
+        self.assertNotIn("signed-draft.py download", workflow)
+        self.assertIn("secrets.JG_BUILD_CONFIG", workflow)
+        self.assertLess(workflow.index("bash scripts/build-apk.sh"), workflow.index("scripts/signed-draft.py"))
+        self.assertIn("needs: apk", workflow)
+        self.assertIn("artifact-ids: ${{ needs.apk.outputs.apk_id }}", workflow)
 
-    def test_no_upload_on_replacement(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            (path / "record").mkdir()
-            (path / "candidate.json").write_text(json.dumps(handoff.identity(self.draft, self.asset)))
-            (path / "record/build-info.json").write_text("{}")
-            with self.assertRaises(ValueError), patch.object(handoff.subprocess, "run") as call:
-                handoff.update(path, self.draft, dict(self.asset, id=31), self.tag, self.commit)
-            call.assert_not_called()
+    def test_digest_and_binding(self):
+        for key, wrong in (("commit", "e" * 40), ("certificateSha256", "d" * 64),
+                           ("apk", "../wrong.apk"), ("apk", "../\n" + self.name),
+                           ("tag", "stale"), ("bytes", 12)):
+            (self.record / "build-info.json").write_text(json.dumps(dict(self.info, **{key: wrong})))
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.files()
+        (self.record / "build-info.json").write_text(json.dumps(self.info))
+        (self.artifacts / "download").write_bytes(b"replaced")
+        with self.assertRaises(ValueError):
+            self.files()
 
-    def test_retry_matching_assets(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            folder = path / "record"
-            folder.mkdir()
-            identity = handoff.identity(self.draft, self.asset)
-            (path / "candidate.json").write_text(json.dumps(identity))
-            info = dict(commit=self.commit, tag=self.tag, sha256=identity["digest"], apk=identity["name"])
-            (folder / "build-info.json").write_text(json.dumps(info))
-            (folder / "signing-certificate.sha256").write_text("a" * 64)
-            (folder / "notes.md").write_text("Summary\n\n[Source](https://example.org)\n")
-            (folder / (identity["name"] + ".sha256")).write_text(identity["digest"] + "  " + identity["name"] + "\n")
-            for item in folder.iterdir():
-                if item.suffix != ".md":
-                    self.draft["assets"].append(dict(name=item.name, digest="sha256:" + hashlib.sha256(item.read_bytes()).hexdigest()))
-            with patch.object(handoff, "current", return_value=(self.draft, self.asset)), \
-                    patch.object(handoff, "api") as api, patch.object(handoff.subprocess, "run") as call, \
-                    patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(path / "summary")):
-                handoff.update(path, self.draft, self.asset, self.tag, self.commit)
-                call.assert_not_called()
-                self.assertEqual(set(json.loads(api.call_args.kwargs["input"])), {"body"})
-                self.draft["assets"][-1]["digest"] = "sha256:" + "c" * 64
+    def test_create_and_reuse_empty_draft(self):
+        info, notes, files = self.files()
+        self.assertEqual(len(files), 4)
+        self.assertEqual(files[0].read_bytes(), self.data)
+        self.assertIn(self.sha, files[1].read_text())
+        for new in (False, True):
+            draft = dict(id=17, tag_name=info["tag"], target_commitish="b" * 40, draft=True,
+                         body="Maintainer edits", assets=[], html_url="draft-url")
+            releases = [] if new else [draft]
+
+            def api(path, method="GET", **fields):
+                if path.startswith("git/matching-refs"):
+                    return []
+                if method == "GET":
+                    return releases
+                if method == "POST":
+                    self.assertTrue(fields["draft"])
+                    releases.append(draft)
+                else:
+                    self.assertEqual(method, "PATCH")
+                    self.assertNotIn("draft", fields)
+                draft.update(fields)
+                return draft
+
+            def upload(cmd, check):
+                self.assertEqual(cmd[:3], ["gh", "release", "upload"])
+                self.assertTrue(check)
+                self.assertEqual(draft["target_commitish"], self.commit)
+                for p in files:
+                    self.assertIn(p, cmd)
+                    draft["assets"].append(dict(name=p.name, digest="sha256:" + handoff.digest(p), state="uploaded"))
+
+            with patch.object(handoff, "api", side_effect=api), \
+                    patch.object(handoff.subprocess, "run", side_effect=upload) as run:
+                self.assertEqual(handoff.attach(info, notes, files), "draft-url")
+                original = draft["body"]
+                self.assertIn("Maintainer edits", original)
+                self.assertIn(self.sha, original)
+                handoff.attach(info, notes, files)
+                self.assertEqual(draft["body"], original)
+                self.assertEqual(run.call_count, 1)
+                draft["assets"][0]["digest"] = "sha256:" + "f" * 64
                 with self.assertRaises(ValueError):
-                    handoff.update(path, self.draft, self.asset, self.tag, self.commit)
-                self.assertEqual(api.call_count, 1)
+                    handoff.attach(info, notes, files)
+                self.assertEqual(run.call_count, 1)
+
+    def test_conflicts(self):
+        draft = dict(target_commitish=self.commit, assets=[dict(name="another.apk")])
+        with self.assertRaises(ValueError):
+            handoff.missing_files(draft, self.commit, {})
+        with self.assertRaises(ValueError):
+            handoff.missing_files(draft, "e" * 40, {})
+        ref = "refs/tags/" + self.info["tag"]
+        with patch.object(handoff, "api", side_effect=[[dict(ref=ref + "0")], []]):
+            self.assertIsNone(handoff.find_draft(self.info["tag"]))
+        with patch.object(handoff, "api", return_value=[dict(ref=ref)]), self.assertRaises(ValueError):
+            handoff.find_draft(self.info["tag"])
+        with patch.object(handoff, "api", side_effect=[[], [dict(tag_name=self.info["tag"], draft=False)]]), \
+                self.assertRaises(ValueError):
+            handoff.find_draft(self.info["tag"])
 
 
 if __name__ == "__main__":
