@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import android.graphics.BitmapFactory;
+
 import org.telegram.SQLite.SQLitePreparedStatement;
 import org.telegram.tgnet.TLRPC;
 import java.io.File;
@@ -75,15 +77,18 @@ public final class JgReceivedMedia {
                 if (!JgProtectedContent.canArchive(message)) return;
                 message.attachPath = path;
                 File original;
+                final long photoPixels;
                 if (message.media.photo != null) {
-                    int width = 0, height = 0;
-                    for (TLRPC.PhotoSize size : message.media.photo.sizes) {
-                        if (size.w > width) { width = size.w; height = size.h; }
-                    }
                     JgGhostPhoto.Result found = JgGhostPhoto.find(account, message, null, path);
-                    if (width <= 0 || found.width < width || found.height < height) return;
+                    if (found.file == null) return;
+                    TLRPC.PhotoSize largest = JgDeletedMediaDownload.largest(message);
+                    // JG: Telegram may download a display size while a larger variant exists remotely.
+                    if (Math.max(found.width, found.height) < 320 && (largest == null
+                            || found.width < largest.w || found.height < largest.h)) return;
+                    photoPixels = (long) found.width * found.height;
                     original = found.file;
                 } else if (message.media.document != null) {
+                    photoPixels = 0;
                     original = JgGhostDocument.find(account, message, null, path);
                 } else return;
                 if (original == null || original.length() <= 0 || original.length() > JgDeletedMessagesStore.mediaBudgetBytes(account)) return;
@@ -91,7 +96,8 @@ public final class JgReceivedMedia {
                 File dir = store.getMediaDir();
                 if (dir == null) return;
                 File destination = new File(dir, "received_" + did + "_" + mid + "_" + mediaId);
-                if (!destination.isFile() || destination.length() != original.length()) {
+                if (!destination.equals(original) && (photoPixels > 0
+                        || !destination.isFile() || destination.length() != original.length())) {
                     File staging = new File(ApplicationLoader.applicationContext.getCacheDir(), "jg_received_staging");
                     if (!staging.isDirectory() && !staging.mkdirs()) throw new java.io.IOException("Cannot create receipt staging directory");
                     if (!stagingCleaned) {
@@ -113,7 +119,16 @@ public final class JgReceivedMedia {
                         if (user != UserConfig.getInstance(account).getClientUserId() || generation != store.getMediaGeneration()
                                 || !JgSettingsStore.deletedMessagesEnabled(account)
                                 || !JgSettingsStore.account(account).getBoolean(JgSettingsStore.Keys.DELETED_MEDIA, true)) return;
-                        if (staged != null) {
+                        // JG: a larger copy can finish between staging and serial publication.
+                        boolean publish = staged != null;
+                        if (publish && photoPixels > 0 && destination.isFile()) {
+                            BitmapFactory.Options bounds = new BitmapFactory.Options();
+                            bounds.inJustDecodeBounds = true;
+                            BitmapFactory.decodeFile(destination.getAbsolutePath(), bounds);
+                            publish = bounds.outWidth <= 0 || bounds.outHeight <= 0
+                                    || (long) bounds.outWidth * bounds.outHeight < photoPixels;
+                        }
+                        if (publish) {
                             if (!staged.renameTo(destination)) throw new java.io.IOException("Received media commit failed");
                             store.applyMediaBudget();
                         }

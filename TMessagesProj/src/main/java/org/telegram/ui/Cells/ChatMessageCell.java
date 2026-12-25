@@ -9281,6 +9281,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         PointF point = getMessageSize(imageW, imageH, photoWidth, photoHeight);
                         w = (int) point.x;
                         h = (int) point.y;
+                        // JG: leave room for the timestamp, even with only a tiny inline preview.
+                        if (currentMessagesGroup == null && jgLocalPhoto(messageObject)) {
+                            w = Math.min(w, Math.max(dp(112), currentPhotoObject.w));
+                            h = Math.min(h, Math.max(dp(68), currentPhotoObject.h));
+                        }
                     }
                     if (currentPhotoObject != null && "s".equals(currentPhotoObject.type)) {
                         currentPhotoObject = null;
@@ -24590,8 +24595,50 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private org.telegram.ui.Components.JgRetainedMediaOverlay jgRetainedOverlay;
+    private boolean jgLocalPhoto(MessageObject message) {
+        return message != null && message.jgDeleted && message.type == MessageObject.TYPE_PHOTO
+                && currentPhotoObject != null && currentPhotoObject.localPath != null
+                && currentPhotoObject.w > 0 && currentPhotoObject.h > 0;
+    }
+
+    private boolean jgDrawPhotoPixels(Canvas canvas) {
+        if (!jgLocalPhoto(currentMessageObject) || !photoImage.getVisible()) return photoImage.draw(canvas);
+        float width = photoImage.getImageWidth(), height = photoImage.getImageHeight();
+        int sourceW = currentPhotoObject.w, sourceH = currentPhotoObject.h;
+        if (width <= 0 || height <= 0 || (width <= sourceW && height <= sourceH)) {
+            return photoImage.draw(canvas);
+        }
+
+        // JG: captions and album slots can be wider than the retained pixels.
+        float x = photoImage.getImageX(), y = photoImage.getImageY();
+        float inset = drawMediaCheckBox && mediaCheckBox != null ? dp(14) * mediaCheckBox.getProgress() : 0f;
+        float fit = Math.min(1f, Math.min((width - 2 * inset) / sourceW, (height - 2 * inset) / sourceH));
+        if (fit <= 0) return false;
+        float w = sourceW * fit, h = sourceH * fit;
+        int[] corners = photoImage.getRoundRadius();
+        for (int i = 0; i < 4; i++) {
+            radii[2 * i] = radii[2 * i + 1] = corners[i];
+        }
+        rect.set(x + inset, y + inset, x + width - inset, y + height - inset);
+        rectPath.rewind();
+        rectPath.addRoundRect(rect, radii, Path.Direction.CW);
+        int color = Theme.chat_docBackPaint.getColor();
+        Theme.chat_docBackPaint.setColor(getThemedColor(currentMessageObject.isOutOwner()
+                ? Theme.key_chat_outBubble : Theme.key_chat_inBubble));
+        canvas.drawPath(rectPath, Theme.chat_docBackPaint);
+        Theme.chat_docBackPaint.setColor(color);
+        photoImage.setSideClip(0);
+        photoImage.setImageCoords(x + (width - w) / 2f, y + (height - h) / 2f, w, h);
+        try {
+            return photoImage.draw(canvas);
+        } finally {
+            photoImage.setImageCoords(x, y, width, height);
+            photoImage.setSideClip(inset);
+        }
+    }
+
     boolean jgDrawRetainedImage(Canvas canvas) {
-        boolean drawn=photoImage.draw(canvas);
+        boolean drawn = jgDrawPhotoPixels(canvas);
         MessageObject object=currentMessageObject;
         if(drawn && object!=null && object.jgRetainedView
                 && (object.isPhoto() || object.isVideo() || object.isRoundVideo())) {

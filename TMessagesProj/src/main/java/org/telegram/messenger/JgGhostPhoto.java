@@ -10,8 +10,8 @@ public final class JgGhostPhoto {
         public int width, height;
         public String sizes = "[]";
         private long area;
-        private void consider(File candidate) {
-            if (candidate == null || !candidate.isFile() || !candidate.canRead()) return;
+        void consider(File candidate) {
+            if (candidate == null || candidate.equals(file) || !candidate.isFile() || !candidate.canRead()) return;
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(candidate.getAbsolutePath(), bounds);
@@ -24,9 +24,9 @@ public final class JgGhostPhoto {
     public static Result find(int account, TLRPC.Message message, String copy, String original) {
         Result result = new Result();
         try {
+            if (copy != null) result.consider(new File(copy));
             if (message != null) result.consider(JgReceivedMedia.retainedFile(
                     account, MessageObject.getDialogId(message), message.id, message));
-            if (copy != null) result.consider(new File(copy));
             if (original != null) result.consider(new File(original));
             if (message != null && message.attachPath != null && !message.attachPath.isEmpty()) result.consider(new File(message.attachPath));
             if (message != null && message.media != null && message.media.photo != null) {
@@ -38,7 +38,9 @@ public final class JgGhostPhoto {
                     if (size == null) continue;
                     if (sizes.length() > 1) sizes.append(',');
                     sizes.append(size.type).append(' ').append(size.w).append('x').append(size.h);
-                    if (size.location == null || size.bytes != null) continue;
+                    if (size.localPath != null) result.consider(new File(size.localPath));
+                    if (size.location == null || size instanceof TLRPC.TL_photoStrippedSize
+                            || size instanceof TLRPC.TL_photoPathSize) continue;
                     result.consider(JgGhostPaths.mapped(account, size));
                     result.consider(loader.getPathToAttach(size, null, true, false));
                     String base = FileLoader.getAttachFileName(size);

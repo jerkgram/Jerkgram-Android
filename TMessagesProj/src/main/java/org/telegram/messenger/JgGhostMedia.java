@@ -169,18 +169,21 @@ public final class JgGhostMedia {
             if (path == null && usable(snapshot.localPath)) {
                 path = snapshot.localPath;
             }
-            String inlinePhoto = null;
-            try {
-                inlinePhoto = fullPhotoBytes(account, snapshot, message, photoSelection);
-            } catch (Throwable t) {
-                JgLog.force("JG ghost photo full-byte recovery failed mid=" + snapshot.messageId
-                        + " reason=" + t.getClass().getSimpleName());
-            }
-            if (inlinePhoto != null) {
-                String retained = JgDeletedMessagesStore.getInstance(account).retainGhostPhoto(snapshot, new File(inlinePhoto));
-                path = retained != null ? retained : inlinePhoto;
-                mode = retained != null ? "COPY" : "INLINE";
-                photoSelection = JgGhostPhoto.find(account, message, path, snapshot.localPath);
+            if (photoSelection != null && !coversOriginal(message, snapshot, photoSelection.width, photoSelection.height)) {
+                try {
+                    String inlinePhoto = preview(account, snapshot, message, (long) photoSelection.width * photoSelection.height);
+                    if (inlinePhoto != null) {
+                        File candidate = new File(inlinePhoto);
+                        photoSelection.consider(candidate);
+                        if (candidate.equals(photoSelection.file)
+                                && !coversOriginal(message, snapshot, photoSelection.width, photoSelection.height)) {
+                            message.media = photo(inlinePhoto, photoSelection.width, photoSelection.height);
+                            return new JgGhostMedia(message, null, "THUMB", fromRaw);
+                        }
+                    }
+                } catch (Exception e) {
+                    JgLog.w("Ghost photo fallback unavailable: " + e.getClass().getSimpleName());
+                }
             }
             if (photoSelection != null && photoSelection.file != null) {
                 path = photoSelection.file.getAbsolutePath();
@@ -283,16 +286,11 @@ public final class JgGhostMedia {
                 }
             }
             if (photoSelection != null && photoSelection.file == null && JgLog.isVerboseEnabled()) JgGhostPhoto.trace(snapshot.messageId, photoSelection, "THUMB");
-            String preview = preview(account, snapshot, message);
+            String preview = photoSelection == null ? preview(account, snapshot, message) : null;
             if (preview != null) {
                 BitmapFactory.Options bounds = imageBounds(preview);
                 // A real preview is displayed as a still photo, never a fabricated document/video.
                 message.media = photo(preview, bounds.outWidth, bounds.outHeight);
-                if ("photo".equals(snapshot.mediaType) && snapshot.mediaW > 0 && snapshot.mediaH > 0) {
-                    TLRPC.PhotoSize layoutSize = message.media.photo.sizes.get(0);
-                    layoutSize.w = snapshot.mediaW;
-                    layoutSize.h = snapshot.mediaH;
-                }
                 return new JgGhostMedia(message, null, "THUMB", fromRaw);
             }
         } catch (Throwable t) {
@@ -304,32 +302,18 @@ public final class JgGhostMedia {
         return new JgGhostMedia(message, null, "LABEL", fromRaw);
     }
 
-    private static String fullPhotoBytes(int account, JgDeletedMessagesStore.DeletedMessage snapshot,
-                                        TLRPC.Message message, JgGhostPhoto.Result selected) throws Exception {
-        if (!"photo".equals(snapshot.mediaType) || snapshot.thumbB64 == null
-                || snapshot.thumbB64.length() > MAX_THUMB_BYTES * 4 / 3 + 4
-                || message.media == null || message.media.photo == null) return null;
-        long requiredPixels = 0;
-        for (TLRPC.PhotoSize size : message.media.photo.sizes) {
-            if (size != null && !(size instanceof TLRPC.TL_photoStrippedSize)
-                    && !(size instanceof TLRPC.TL_photoPathSize)) {
-                requiredPixels = Math.max(requiredPixels, (long) size.w * size.h);
+    private static boolean coversOriginal(TLRPC.Message message, JgDeletedMessagesStore.DeletedMessage snapshot,
+                                          int width, int height) {
+        long required = (long) snapshot.mediaW * snapshot.mediaH;
+        if (message.media != null && message.media.photo != null) {
+            for (TLRPC.PhotoSize size : message.media.photo.sizes) {
+                if (size != null && !(size instanceof TLRPC.TL_photoStrippedSize)
+                        && !(size instanceof TLRPC.TL_photoPathSize)) {
+                    required = Math.max(required, (long) size.w * size.h);
+                }
             }
         }
-        if (requiredPixels <= 0 || (selected != null && selected.file != null
-                && (long) selected.width * selected.height >= requiredPixels)) return null;
-        byte[] bytes;
-        try { bytes = Base64.decode(snapshot.thumbB64, Base64.NO_WRAP); }
-        catch (IllegalArgumentException ignored) { return null; }
-        if (bytes.length == 0 || bytes.length > MAX_THUMB_BYTES) return null;
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
-                || (long) bounds.outWidth * bounds.outHeight < requiredPixels) return null;
-        if (JgLog.isVerboseEnabled()) JgLog.force("JG ghost photo full bytes mid=" + snapshot.messageId + " bytes=" + bytes.length
-                + " dimensions=" + bounds.outWidth + "x" + bounds.outHeight);
-        return preview(account, snapshot, message);
+        return required > 0 && (long) width * height >= required;
     }
 
     private static void traceVoice(JgDeletedMessagesStore.DeletedMessage snapshot,
@@ -423,6 +407,11 @@ public final class JgGhostMedia {
     }
 
     private static String preview(int account, JgDeletedMessagesStore.DeletedMessage snapshot, TLRPC.Message message) throws Exception {
+        return preview(account, snapshot, message, 0);
+    }
+
+    private static String preview(int account, JgDeletedMessagesStore.DeletedMessage snapshot,
+                                  TLRPC.Message message, long photoPixels) throws Exception {
         byte[] bytes = null;
         if (snapshot.thumbB64 != null && !snapshot.thumbB64.isEmpty()
                 && snapshot.thumbB64.length() <= (MAX_THUMB_BYTES * 4 / 3 + 4)) {
@@ -432,7 +421,8 @@ public final class JgGhostMedia {
                 // A malformed DB preview must not prevent the raw inline preview fallback.
             }
         }
-        bytes = JgGhostPreview.best(account, message, bytes);
+        bytes = photoPixels <= 0 ? JgGhostPreview.best(account, message, bytes)
+                : JgGhostPreview.betterInlinePhoto(message, bytes, photoPixels);
         if (bytes == null) {
             return null;
         }

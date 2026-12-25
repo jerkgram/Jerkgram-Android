@@ -1461,6 +1461,11 @@ public class MessageObject {
                 GroupedMessagePosition position = new GroupedMessagePosition();
                 position.last = (reversed ? a == 0 : a == count - 1);
                 position.aspectRatio = photoSize == null ? 1.0f : photoSize.w / (float) photoSize.h;
+                // JG: preserve the album grid without assigning the original dimensions to a thumbnail.
+                if (messageObject.jgDeleted && messageObject.type == TYPE_PHOTO
+                        && messageObject.jgMediaW > 0 && messageObject.jgMediaH > 0) {
+                    position.aspectRatio = messageObject.jgMediaW / (float) messageObject.jgMediaH;
+                }
 
                 if (position.aspectRatio > 1.2f) {
                     proportions.append("w");

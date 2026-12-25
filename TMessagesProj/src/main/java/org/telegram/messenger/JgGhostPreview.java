@@ -51,6 +51,21 @@ final class JgGhostPreview {
         } catch (Exception ignored) { }
     }
 
+    // JG: the photo resolver already ranked the files. Compare inline bytes only once.
+    static byte[] betterInlinePhoto(TLRPC.Message message, byte[] retained, long pixels) {
+        JgGhostPreview result = new JgGhostPreview();
+        result.pixels = pixels;
+        result.consider(retained);
+        if (message.media != null && message.media.photo != null) {
+            java.util.ArrayList<TLRPC.PhotoSize> sizes = message.media.photo.sizes;
+            for (int i = 0; i < Math.min(64, sizes.size()); i++) {
+                TLRPC.PhotoSize size = sizes.get(i);
+                if (size != null) result.consider(size.bytes);
+            }
+        }
+        return result.best;
+    }
+
     static byte[] best(int account, TLRPC.Message message, byte[] retained) {
         JgGhostPreview result = new JgGhostPreview();
         result.consider(retained);

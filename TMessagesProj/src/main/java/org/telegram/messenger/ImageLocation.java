@@ -15,6 +15,7 @@ public class ImageLocation {
     public TLRPC.TL_fileLocationToBeDeprecated location;
 
     public String path;
+    private String jgLocalPhotoKey;
 
     public SecureDocument secureDocument;
 
@@ -138,6 +139,8 @@ public class ImageLocation {
         if (photoSize.localPath != null) {
             ImageLocation imageLocation = new ImageLocation();
             imageLocation.path = photoSize.localPath;
+            // JG: a recovered original can replace a smaller archived photo at the same path.
+            imageLocation.jgLocalPhotoKey = Utilities.MD5(photoSize.localPath + ":" + photoSize.w + "x" + photoSize.h);
             return imageLocation;
         }
         int dc_id;
@@ -492,7 +495,7 @@ public class ImageLocation {
                 return document.dc_id + "_" + document.id;
             }
         } else if (path != null) {
-            return Utilities.MD5(path);
+            return jgLocalPhotoKey != null ? jgLocalPhotoKey : Utilities.MD5(path);
         }
         return null;
     }
