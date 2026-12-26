@@ -197,6 +197,8 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
                 () -> JgProfileBackdrop.refreshAnimationSettings(currentAccount));
         toggle(items, ITEM_PROFILE_INFO, R.string.Jg_ProfileInfo, account, JgSettingsStore.Keys.PROFILE_INFO, true, null);
         items.add(UItem.asShadow(null));
+        JgAppearanceSettingsFragment.addTabSettings(items);
+        items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(getString(R.string.JgPreciseTime)));
         toggle(items, 280, R.string.JgMessageSeconds, account, JgSettingsStore.Keys.MESSAGE_SECONDS, false, this::refreshTimes);
         toggle(items, 281, R.string.JgLastSeenSeconds, account, JgSettingsStore.Keys.LAST_SEEN_SECONDS, false, this::refreshTimes);
@@ -221,6 +223,10 @@ public class JgSettingsFragment extends BaseFragment implements org.telegram.mes
     }
 
     private void onItemClick(UItem item, View view, int position, float x, float y) {
+        if (JgAppearanceSettingsFragment.toggleTab(item.id)) {
+            listView.adapter.update(true);
+            return;
+        }
         Runnable action = actions.get(item.id);
         if (action != null) { action.run(); return; }
         if (item.id == 94) {

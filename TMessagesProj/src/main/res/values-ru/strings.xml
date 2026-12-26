@@ -385,6 +385,14 @@
     <string name="Jg_ModeBalanced">Баланс</string>
     <string name="Jg_ModeLow">Низкое</string>
     <string name="Jg_ModeEmergency">Аварийный режим</string>
+    <string name="Jg_BottomTabs">Нижняя панель</string>
+    <string name="Jg_HideContactsTab">Скрыть вкладку «Контакты»</string>
+    <string name="Jg_HideNewsTab">Скрыть вкладку «Новости»</string>
+    <string name="Jg_ResetRoundCrop">Сбросить кадрирование кружка</string>
+    <string name="Jg_SendRoundVideo">Отправить кружком</string>
+    <string name="Jg_RoundVideoLimit">Выберите одно видео без подписи, рисунков, спойлера и цены. На шкале можно выбрать фрагмент до 60 секунд.</string>
+    <string name="Jg_RoundVideoForbidden">В этот чат нельзя отправлять видеосообщения.</string>
+    <string name="Jg_SendRegularVideo">Отправить обычным видео</string>
     <string name="Jg_GlassInterface">Прозрачный интерфейс</string>
     <string name="Jg_GlassInterfaceAbout">Стеклянный фон во всех настройках, вложенных меню, профилях и панелях. При выключении панели становятся непрозрачными, а фон с аватаром скрывается. Для всех аккаунтов.</string>
     <string name="Jg_GlassTransparency">Прозрачность панелей</string>

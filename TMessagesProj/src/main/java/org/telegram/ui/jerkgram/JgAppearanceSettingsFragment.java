@@ -21,6 +21,26 @@ import java.util.ArrayList;
 
 public final class JgAppearanceSettingsFragment extends BaseFragment {
     private static final int ANIMATION = 1, GLASS = 2, QUALITY = 3, WINTER = 4;
+    private static final int HIDE_CONTACTS = 274, HIDE_NEWS = 275;
+
+    static void addTabSettings(ArrayList<UItem> items) {
+        JgSettingsStore store = JgSettingsStore.global();
+        items.add(UItem.asHeader(getString(R.string.Jg_BottomTabs)));
+        items.add(UItem.asSwitch(HIDE_CONTACTS, getString(R.string.Jg_HideContactsTab))
+                .setChecked(store.getBoolean(JgSettingsStore.Keys.HIDE_CONTACTS_TAB, false)));
+        items.add(UItem.asSwitch(HIDE_NEWS, getString(R.string.Jg_HideNewsTab))
+                .setChecked(store.getBoolean(JgSettingsStore.Keys.HIDE_NEWS_TAB, false)));
+    }
+
+    static boolean toggleTab(int id) {
+        if (id != HIDE_CONTACTS && id != HIDE_NEWS) return false;
+        String key = id == HIDE_NEWS ? JgSettingsStore.Keys.HIDE_NEWS_TAB : JgSettingsStore.Keys.HIDE_CONTACTS_TAB;
+        JgSettingsStore store = JgSettingsStore.global();
+        store.setBoolean(key, !store.getBoolean(key, false));
+        org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
+                org.telegram.messenger.NotificationCenter.jgAppearanceChanged);
+        return true;
+    }
 
     private static String[] modes() {
         return new String[]{getString(R.string.Jg_ModeAuto), getString(R.string.Jg_ModeHigh),
@@ -78,9 +98,14 @@ public final class JgAppearanceSettingsFragment extends BaseFragment {
         items.add(UItem.asSwitch(ANIMATION, getString(R.string.Jg_AnimatedBackground)).setChecked(
                 JgSettingsStore.account(currentAccount).getBoolean(JgSettingsStore.Keys.ANIMATED_BACKGROUND, true)));
         items.add(UItem.asShadow(getString(R.string.Jg_AnimatedBackgroundAbout)));
+        addTabSettings(items);
     }
 
     private void onItemClick(UItem item, View view, int position, float x, float y) {
+        if (toggleTab(item.id)) {
+            list.adapter.update(true);
+            return;
+        }
         if (item.id == WINTER) {
             org.telegram.ui.jerkgram.winter.WinterSettingsFragment.open(this);
             return;

@@ -22,6 +22,8 @@ public class JgSettingsStore {
         public static final String PROFILE_INFO = "Jg_ProfileInfo";
         public static final String ANIMATED_BACKGROUND = "Jg_AnimatedBackground";
         public static final String GLASS_INTERFACE = "Jg_GlassInterface";
+        public static final String HIDE_CONTACTS_TAB = "Jg_HideContactsTab";
+        public static final String HIDE_NEWS_TAB = "Jg_HideNewsTab";
         public static final String GLASS_TRANSPARENCY = "Jg_GlassTransparency";
         public static final String DELETED_MESSAGES = "Jg_DeletedMessages";
         public static final String DELETED_MESSAGES_IN_CHAT = "Jg_DeletedMessagesInChat";

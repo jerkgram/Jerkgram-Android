@@ -625,6 +625,14 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
         };
 
         ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundWhite, getResourceProvider());
+        // JG: standalone forums need a backdrop too. Keep embedded previews on their host.
+        if (!isInPreviewMode() && !usesJgSettingsSurface() && parentDialogsActivity == null) {
+            org.telegram.ui.jerkgram.JgProfileBackdrop backdrop =
+                    new org.telegram.ui.jerkgram.JgProfileBackdrop(context, getResourceProvider());
+            backdrop.setOwner(this);
+            contentView.addView(backdrop, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            org.telegram.ui.jerkgram.JgGlass.register(contentView, iBlur3FactoryLiquidGlass);
+        }
         actionBar.setAddToContainer(false);
         actionBar.setCastShadows(false);
         actionBar.setClipContent(true);
@@ -1714,7 +1722,9 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
                             canvas.save();
                         }
                         canvas.translate(view.getX(), view.getY());
-                        canvas.drawRect(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight(), paint);
+                        if (!(view instanceof TopicDialogCell) || !org.telegram.ui.jerkgram.JgAppearance.enabled()) {
+                            canvas.drawRect(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight(), paint);
+                        }
                         view.draw(canvas);
                         canvas.restore();
                     }
@@ -3126,7 +3136,9 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
             xOffset = inPreviewMode && checkBox != null ? checkBox.getProgress() * AndroidUtilities.dp(30) : 0;
             canvas.save();
             canvas.translate(xOffset, translateY = -AndroidUtilities.dp(4));
-            canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            // JG: tint the wallpaper once, without an opaque fill over the forum background.
+            canvas.drawColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite),
+                    org.telegram.ui.jerkgram.JgAppearance.panelAlpha()));
             super.onDraw(canvas);
             canvas.restore();
             canvas.save();

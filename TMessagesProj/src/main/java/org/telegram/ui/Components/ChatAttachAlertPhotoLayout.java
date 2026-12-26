@@ -381,6 +381,12 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
     }
 
     public PhotoViewer.PhotoViewerProvider photoViewerProvider = new BasePhotoProvider() {
+        // JG: the chat gallery forwards VideoEditedInfo to the media sender.
+        @Override
+        public boolean supportsGalleryRoundVideo() {
+            return true;
+        }
+
         @Override
         public void onOpen() {
             pauseCameraPreview();
@@ -526,7 +532,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         public void sendButtonPressed(int index, VideoEditedInfo videoEditedInfo, boolean notify, int scheduleDate, int scheduleRepeatPeriod, boolean forceDocument) {
             parentAlert.sent = true;
             MediaController.PhotoEntry photoEntry = getPhotoEntryAtPosition(index);
-            if (photoEntry != null) {
+            final boolean round = videoEditedInfo != null && videoEditedInfo.roundVideo;
+            if (photoEntry != null && !round) {
                 photoEntry.editedInfo = videoEditedInfo;
             }
             if (selectedPhotos.isEmpty() && photoEntry != null) {
@@ -566,6 +573,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 PhotoViewer.getInstance().doneButtonPressed = false;
             }
             AlertsCreator.ensurePaidMessageConfirmation(parentAlert.currentAccount, parentAlert.getDialogId(), getSelectedPhotos().size() + parentAlert.getAdditionalMessagesCount(), payStars -> {
+                if (round) {
+                    if (photoEntry == null || selectedPhotos.size() != 1
+                            || selectedPhotos.get(photoEntry.imageId) != photoEntry) return;
+                    photoEntry.editedInfo = videoEditedInfo;
+                }
                 if (parentAlert != null) {
                     parentAlert.setButtonPressed(true);
                 }

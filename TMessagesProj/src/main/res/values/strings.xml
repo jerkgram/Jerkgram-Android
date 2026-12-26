@@ -11666,6 +11666,14 @@
     <string name="Jg_ModeBalanced">Balanced</string>
     <string name="Jg_ModeLow">Low</string>
     <string name="Jg_ModeEmergency">Emergency</string>
+    <string name="Jg_BottomTabs">Bottom bar</string>
+    <string name="Jg_HideContactsTab">Hide Contacts tab</string>
+    <string name="Jg_HideNewsTab">Hide News tab</string>
+    <string name="Jg_ResetRoundCrop">Reset video message framing</string>
+    <string name="Jg_SendRoundVideo">Send as video message</string>
+    <string name="Jg_RoundVideoLimit">Choose one video without a caption, drawings, spoilers or a media price. The timeline trims it to 60 seconds.</string>
+    <string name="Jg_RoundVideoForbidden">Video messages are not allowed in this chat.</string>
+    <string name="Jg_SendRegularVideo">Send as regular video</string>
     <string name="Jg_GlassInterface">Transparent interface</string>
     <string name="Jg_GlassInterfaceAbout">Glass backgrounds throughout settings, nested menus, profiles and panels. Turning this off makes panels opaque and hides the avatar background. Applies to all accounts.</string>
     <string name="Jg_GlassTransparency">Panel transparency</string>

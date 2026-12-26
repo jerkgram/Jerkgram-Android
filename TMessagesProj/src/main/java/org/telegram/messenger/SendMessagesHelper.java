@@ -11026,7 +11026,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             return;
         }
         for (int a = 0, N = media.size(); a < N; a++) {
-            if (media.get(a).ttl > 0) {
+            SendingMediaInfo item = media.get(a);
+            if (item.ttl > 0 || item.videoEditedInfo != null && item.videoEditedInfo.roundVideo) {
                 groupMedia = false;
                 break;
             }
@@ -11410,10 +11411,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             File temp = new File(originalPath);
                             long startTime = 0;
                             boolean muted = false;
+                            // JG: an imported video note uses the same Telegram attribute as a camera note.
+                            final boolean round = videoEditedInfo != null && videoEditedInfo.roundVideo;
 
                             originalPath += temp.length() + "_" + temp.lastModified();
                             if (videoEditedInfo != null) {
                                 muted = videoEditedInfo.muted;
+                                if (round) originalPath += "_round_";
                                 originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : "");
                                 if (videoEditedInfo.resultWidth != videoEditedInfo.originalWidth) {
                                     originalPath += "_" + videoEditedInfo.resultWidth;
@@ -11422,7 +11426,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             }
                             TLRPC.TL_document document = null;
                             String parentObject = null;
-                            if (!isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia && (videoEditedInfo == null || videoEditedInfo.filterState == null && videoEditedInfo.paintPath == null && videoEditedInfo.mediaEntities == null && videoEditedInfo.cropState == null)) {
+                            if (!round && !isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia && (videoEditedInfo == null || videoEditedInfo.filterState == null && videoEditedInfo.paintPath == null && videoEditedInfo.mediaEntities == null && videoEditedInfo.cropState == null)) {
                                 Object[] sentData = accountInstance.getMessagesStorage().getSentFile(originalPath, !isEncrypted ? MessagesStorage.SENT_FILE_TYPE_VIDEO : MessagesStorage.SENT_FILE_TYPE_VIDEO_ENCRYPTED);
                                 if (sentData != null && sentData[0] instanceof TLRPC.TL_document) {
                                     document = (TLRPC.TL_document) sentData[0];
@@ -11466,7 +11470,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                         FileLog.e(e);
                                     }
                                 }
-                                if (info.thumbPath != null) {
+                                if (!round && info.thumbPath != null) {
                                     thumb = BitmapFactory.decodeFile(info.thumbPath);
                                 }
                                 if (thumb == null) {
@@ -11476,6 +11480,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     }
                                 }
 
+                                if (round && thumb != null) {
+                                    thumb = jgRoundThumbnail(thumb, videoEditedInfo.cropState);
+                                }
                                 TLRPC.PhotoSize size = null;
                                 if (thumb != null) {
                                     int side = isEncrypted || info.ttl != 0 ? 90 : Math.max(thumb.getWidth(), thumb.getHeight());
@@ -11512,8 +11519,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     attributeVideo = new TLRPC.TL_documentAttributeVideo_layer159();
                                 } else {
                                     attributeVideo = new TLRPC.TL_documentAttributeVideo();
-                                    attributeVideo.supports_streaming = true;
+                                    attributeVideo.supports_streaming = !round;
                                 }
+                                attributeVideo.round_message = round;
                                 document.attributes.add(attributeVideo);
                                 if (videoEditedInfo != null && (videoEditedInfo.needConvert() || !info.isVideo)) {
                                     if (info.isVideo && videoEditedInfo.muted) {
@@ -11521,7 +11529,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                         videoEditedInfo.originalWidth = attributeVideo.w;
                                         videoEditedInfo.originalHeight = attributeVideo.h;
                                     } else {
-                                        attributeVideo.duration = (int) (videoEditedInfo.estimatedDuration / 1000);
+                                        attributeVideo.duration = round ? videoEditedInfo.estimatedDuration / 1000.0
+                                                : (int) (videoEditedInfo.estimatedDuration / 1000);
                                     }
                                     int w, h;
                                     int rotation = videoEditedInfo.rotationValue;
@@ -11570,10 +11579,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     document.flags |= 1;
                                 }
                             }
-                            if (cover == null) {
+                            if (!round && cover == null) {
                                 cover = ImageLoader.fileToSize(info.coverPath, false);
                             }
-                            if (cover == null && info.coverPhoto != null) {
+                            if (!round && cover == null && info.coverPhoto != null) {
                                 cover = new ImageLoader.PhotoSizeFromPhoto(info.coverPhoto);
                             }
                             if (videoEditedInfo != null && videoEditedInfo.muted) {
@@ -11612,7 +11621,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             if (parentFinal != null) {
                                 params.put("parentObject", parentFinal);
                             }
-                            if (!muted && groupMediaFinal) {
+                            if (!round && !muted && groupMediaFinal) {
                                 mediaCount++;
                                 params.put("groupId", "" + groupId);
                                 if (!forcedPollDoNotSendFinal && (pollSendParams == null && mediaCount == 10 || a == count -1)) {
@@ -12061,6 +12070,30 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             } catch (Exception e) {
                 FileLog.e(e);
             }
+        }
+    }
+
+    // JG: never attach a full-frame thumbnail to a cropped video note.
+    private static Bitmap jgRoundThumbnail(Bitmap frame, MediaController.CropState crop) {
+        try {
+            if (crop == null) return null;
+            boolean swapped = crop.transformRotation == 90 || crop.transformRotation == 270;
+            int w = swapped ? frame.getHeight() : frame.getWidth();
+            int h = swapped ? frame.getWidth() : frame.getHeight();
+            int side = Math.min(320, crop.transformWidth);
+            Bitmap thumb = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            Matrix matrix = new Matrix();
+            matrix.setTranslate(-frame.getWidth() / 2f, -frame.getHeight() / 2f);
+            if (crop.mirrored) matrix.postScale(swapped ? 1 : -1, swapped ? -1 : 1);
+            matrix.postRotate(crop.transformRotation + crop.cropRotate);
+            matrix.postTranslate(crop.cropPx * w, crop.cropPy * h);
+            matrix.postScale(side * crop.cropScale / (w * crop.cropPw), side * crop.cropScale / (h * crop.cropPh));
+            matrix.postTranslate(side / 2f, side / 2f);
+            new android.graphics.Canvas(thumb).drawBitmap(frame, matrix,
+                    new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+            return thumb;
+        } finally {
+            frame.recycle();
         }
     }
 

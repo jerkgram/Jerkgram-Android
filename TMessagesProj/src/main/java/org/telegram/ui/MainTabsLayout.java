@@ -64,6 +64,11 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         invalidate();
     }
 
+    public void setJgTabPositions(int[] positions) {
+        jgTabPositions = positions.clone();
+        invalidate();
+    }
+
     public void setJgTabPosition(float position) {
         jgTabPosition = position;
         invalidate();

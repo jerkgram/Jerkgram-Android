@@ -942,6 +942,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private ImageView tuneItem;
     private MuteDrawable muteDrawable;
     private ImageView muteButton;
+    // JG: this crop belongs to the open gallery item, never to the shared selection.
+    private ImageView jgRoundButton;
+    private JgRoundVideoCrop jgRoundCrop;
+    private boolean jgRoundAvailable;
+    private boolean jgWasMuted;
+    private android.graphics.ColorFilter jgPreviousCropTint;
+    private float jgPreviousStart, jgPreviousEnd, jgLimitedEnd;
     private LivePhotoButton livePhotoButton;
     private EditCoverButton editCoverButton;
     private ArrayList<HintView2> muteHints;
@@ -3071,6 +3078,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         default void moveCaptionAbove(boolean above) {}
 
+        default boolean supportsGalleryRoundVideo() {
+            return false;
+        }
+
         default boolean isEditingMessage() {
             return false;
         }
@@ -3334,7 +3345,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     childTop = (_b - t) - height + (!inBubbleMode && !AndroidUtilities.isInMultiwindow ? AndroidUtilities.navigationBarHeight : 0);
                 } else if (child == selectedPhotosListView) {
                     childTop = actionBar.getMeasuredHeight() + dp(5);
-                } else if (child == muteButton || child == livePhotoButton || child == editCoverButton) {
+                } else if (child == muteButton || child == jgRoundButton || child == livePhotoButton || child == editCoverButton) {
                     int top;
                     if (videoTimelineViewContainer != null && videoTimelineViewContainer.getVisibility() == VISIBLE) {
                         top = videoTimelineViewContainer.getTop();
@@ -6789,10 +6800,35 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             });
         });
 
+        jgRoundButton = new ImageView(parentActivity);
+        jgRoundButton.setScaleType(ImageView.ScaleType.CENTER);
+        jgRoundButton.setImageResource(R.drawable.jg_round_video);
+        jgRoundButton.setBackground(iBlur3FactoryFrostedLiquidGlass.create(jgRoundButton)
+                .setColorProvider(BlurredBackgroundProviderImpl.photoViewer(null))
+                .setPadding(dp(4)).setRadius(dp(16)));
+        jgRoundButton.setContentDescription(getString(R.string.Jg_SendRoundVideo));
+        jgRoundButton.setVisibility(View.GONE);
+        jgRoundButton.setOnClickListener(v -> jgToggleRound());
+        ScaleStateListAnimator.apply(jgRoundButton);
+        containerView.addView(jgRoundButton, LayoutHelper.createFrame(40, 40, Gravity.LEFT | Gravity.BOTTOM, 50, 0, 0, -4));
+
         muteButton = new ImageView(parentActivity) {
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                jgRoundButton.setVisibility(jgRoundAvailable ? visibility : GONE);
+            }
+
+            @Override
+            public void setAlpha(float alpha) {
+                super.setAlpha(alpha);
+                if (jgRoundAvailable) jgRoundButton.setAlpha(alpha);
+            }
+
             @Override
             public void setTranslationY(float translationY) {
                 super.setTranslationY(translationY);
+                jgRoundButton.setTranslationY(translationY);
                 if (muteHints != null) {
                     for (HintView2 hint : muteHints) {
                         hint.setTranslationY(translationY);
@@ -6816,7 +6852,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         ScaleStateListAnimator.apply(muteButton);
         containerView.addView(muteButton, LayoutHelper.createFrame(40, 40, Gravity.LEFT | Gravity.BOTTOM, 8, 0, 0, -4));
         muteButton.setOnClickListener(v -> {
-            if (isCaptionOpen()) {
+            if (jgRoundCrop != null || isCaptionOpen()) {
                 return;
             }
             muteVideo = !muteVideo;
@@ -7666,6 +7702,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         cropItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
         itemsLayout.addView(cropItem, LayoutHelper.createLinear(48, 48));
         cropItem.setOnClickListener(v -> {
+            if (jgRoundCrop != null) {
+                jgRoundCrop.reset();
+                containerView.invalidate();
+                return;
+            }
             cancelStickerClippingMode();
             if (isCaptionOpen()) {
                 return;
@@ -8097,6 +8138,101 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         AlertsCreator.createScheduleDatePickerDialog(parentActivity, dialogId, (notify, scheduleDate, scheduleRepeatPeriod) -> sendPressed(notify, scheduleDate, scheduleRepeatPeriod), colors);
     }
 
+    private void jgSetRoundAvailable(boolean available) {
+        if (jgRoundAvailable == available || jgRoundButton == null) return;
+        jgRoundAvailable = available;
+        jgRoundButton.setVisibility(available ? muteButton.getVisibility() : View.GONE);
+        if (available) jgRoundButton.setAlpha(isCaptionOpen() ? 0f : 1f);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) editCoverButton.getLayoutParams();
+        lp.leftMargin = lp.rightMargin = dp(available ? 92 : 60);
+        editCoverButton.setLayoutParams(lp);
+    }
+
+    private boolean jgValidateRound(VideoEditedInfo video, boolean asFile) {
+        TLRPC.Chat chat = parentChatActivity.getCurrentChat();
+        TLRPC.UserFull user = parentChatActivity.getCurrentUserInfo();
+        if (chat != null && !ChatObject.canSendRoundVideo(chat) || user != null && user.voice_messages_forbidden) {
+            BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.Jg_RoundVideoForbidden)).show();
+            return false;
+        }
+        Object item = currentIndex >= 0 && currentIndex < imagesArrLocals.size() ? imagesArrLocals.get(currentIndex) : null;
+        MediaController.PhotoEntry entry = item instanceof MediaController.PhotoEntry ? (MediaController.PhotoEntry) item : null;
+        if (asFile || video == null || !jgRoundAvailable || entry == null || !entry.isVideo
+                || video.originalWidth <= 0 || video.originalHeight <= 0 || video.originalDuration <= 0
+                || !TextUtils.equals(entry.path, video.originalPath) || video.estimatedDuration <= 0
+                || placeProvider.getSelectedCount() > (placeProvider.isPhotoChecked(currentIndex) ? 1 : 0)
+                || !TextUtils.isEmpty(getCurrentCaptionText()) || hasCaptionForAllMedia && !TextUtils.isEmpty(captionForAllMedia)
+                || entry.hasSpoiler || entry.starsAmount > 0 || video.paintPath != null || video.mediaEntities != null
+                || video.cropState != null && (video.cropState.cropScale <= 0 || video.cropState.cropPw <= 0 || video.cropState.cropPh <= 0)) {
+            BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.Jg_RoundVideoLimit)).show();
+            return false;
+        }
+        return true;
+    }
+
+    private void jgToggleRound() {
+        if (!jgRoundAvailable || isCaptionOpen() || currentEditMode != EDIT_MODE_NONE || switchingToMode != -1
+                || animationInProgress != 0 || animationStartTime != 0 || placeProvider == null) return;
+        if (jgRoundCrop == null) {
+            VideoEditedInfo video = getCurrentVideoEditedInfo();
+            if (!jgValidateRound(video, false)) return;
+            jgRoundCrop = new JgRoundVideoCrop(containerView, video);
+            scale = animateToScale = 1f;
+            translationX = translationY = animateToX = animateToY = 0;
+            updateMinMax(scale);
+            jgWasMuted = muteVideo;
+            muteVideo = false;
+            jgPreviousEnd = videoTimelineView.getRightProgress();
+            jgPreviousStart = videoTimelineView.getLeftProgress();
+            updateMuteButton();
+            jgLimitedEnd = videoTimelineView.getRightProgress();
+            if (videoTimelineView.getProgress() > jgLimitedEnd) {
+                seekVideoOrWebToProgress(videoTimelineView.getLeftProgress());
+            }
+            jgUpdateRoundTools(true);
+        } else {
+            jgRoundCrop = null;
+            muteVideo = jgWasMuted;
+            jgUpdateRoundTools(false);
+            updateMuteButton();
+            if (jgPreviousEnd > jgLimitedEnd && videoTimelineView.getRightProgress() == jgLimitedEnd
+                    && videoTimelineView.getLeftProgress() == jgPreviousStart) {
+                videoTimelineView.setLeftRightProgress(jgPreviousStart, jgPreviousEnd);
+            }
+        }
+        updateVideoInfo();
+        containerView.invalidate();
+    }
+
+    private void jgUpdateRoundTools(boolean active) {
+        jgRoundButton.setSelected(active);
+        jgRoundButton.setColorFilter(active ? 0xffffcc00 : Color.WHITE, PorterDuff.Mode.SRC_IN);
+        jgRoundButton.setContentDescription(getString(active ? R.string.Jg_SendRegularVideo : R.string.Jg_SendRoundVideo));
+        cropItem.setContentDescription(getString(active ? R.string.Jg_ResetRoundCrop : R.string.CropImage));
+        if (active) {
+            jgPreviousCropTint = cropItem.getColorFilter();
+            cropItem.setColorFilter(0xffffcc00, PorterDuff.Mode.SRC_IN);
+        } else {
+            cropItem.setColorFilter(jgPreviousCropTint);
+            jgPreviousCropTint = null;
+        }
+        muteButton.setEnabled(!active);
+        muteButton.animate().alpha(active ? .4f : 1f).setDuration(150).start();
+        for (View tool : new View[]{paintItem, tuneItem, compressItem, editCoverButton, checkImageView}) {
+            tool.setEnabled(!active);
+            tool.setAlpha(active ? 0.4f : 1f);
+        }
+    }
+
+    private void jgClearRound() {
+        if (jgRoundCrop != null) {
+            jgRoundCrop = null;
+            jgUpdateRoundTools(false);
+            videoTimelineView.setMaxProgressDiff(1f);
+        }
+        jgSetRoundAvailable(false);
+    }
+
     private void sendPressed(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         sendPressed(notify, scheduleDate, scheduleRepeatPeriod, false, false, false);
     }
@@ -8205,8 +8341,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     MessagesController.getNotificationsSettings(currentAccount).edit().putBoolean("silent_" + parentChatActivity.getDialogId(), !notify).commit();
                 }
             }
+            if (jgRoundCrop != null) updateVideoInfo();
             VideoEditedInfo videoEditedInfo = getCurrentVideoEditedInfo();
-            if (!imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
+            if (jgRoundCrop != null) {
+                if (!jgValidateRound(videoEditedInfo, replace || forceDocument)) return;
+                jgRoundCrop.apply(videoEditedInfo);
+            }
+            if (jgRoundCrop == null && !imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
                 Object entry = imagesArrLocals.get(currentIndex);
                 if (entry instanceof MediaController.MediaEditState) {
                     ((MediaController.MediaEditState) entry).editedInfo = videoEditedInfo;
@@ -8214,7 +8355,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (parentChatActivity != null && parentChatActivity.getCurrentChat() != null && sendPhotoType != SELECT_TYPE_STICKER) {
                 boolean isVideo = (isCurrentVideo || videoEditedInfo != null);
-                if (isVideo && !ChatObject.canSendVideo(parentChatActivity.getCurrentChat())) {
+                if (isVideo && jgRoundCrop == null && !ChatObject.canSendVideo(parentChatActivity.getCurrentChat())) {
                     BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.GlobalAttachVideoRestricted)).show();
                     return;
                 }
@@ -14636,6 +14777,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (!init && switchingToIndex == index && !force) {
             return;
         }
+        jgClearRound();
         boolean animateCaption = animated;
         final boolean forward = index >= switchingToIndex;
         int wasIndex = switchingToIndex;
@@ -18318,7 +18460,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             fullscreenedByButton = 0;
             wasRotated = false;
         }
-        if (!doneButtonPressed && !imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
+        if (jgRoundCrop == null && !doneButtonPressed && !imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
             Object entry = imagesArrLocals.get(currentIndex);
             if (entry instanceof MediaController.MediaEditState) {
                 ((MediaController.MediaEditState) entry).editedInfo = getCurrentVideoEditedInfo();
@@ -18811,6 +18953,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void onPhotoClosed(PlaceProviderObject object) {
+        jgClearRound();
         if (doneButtonPressed) {
             releasePlayer(true);
         }
@@ -19098,6 +19241,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (animationInProgress != 0 || animationStartTime != 0) {
             return false;
+        }
+
+        if (jgRoundCrop != null && !isCaptionOpen()) {
+            if (jgRoundCrop.touch(ev, touchSlop)) toggleVideoPlayer();
+            containerView.invalidate();
+            return true;
         }
 
         if (longVideoPlayerRewinder.rewindCount > 0) {
@@ -20073,6 +20222,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             centerImageTransform.preTranslate(containerWidth / 2f + getAdditionX(currentEditMode), containerHeight / 2f + getAdditionY(currentEditMode));
             canvas.translate(translateX, currentTranslationY + (currentEditMode != EDIT_MODE_PAINT ? currentPanTranslationY : 0));
             centerImageTransform.preTranslate(translateX, currentTranslationY + (currentEditMode != EDIT_MODE_PAINT ? currentPanTranslationY : 0));
+            if (jgRoundCrop != null) {
+                jgRoundCrop.drawTransform(canvas, containerWidth, containerHeight,
+                        containerWidth / 2f + getAdditionX(currentEditMode), containerHeight / 2f + getAdditionY(currentEditMode));
+            }
             canvas.scale(currentScale - scaleDiff, currentScale - scaleDiff);
             centerImageTransform.preScale(currentScale - scaleDiff, currentScale - scaleDiff);
             canvas.rotate(currentRotation);
@@ -21413,7 +21566,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     compressItem.setAlpha(1.0f);
                     compressItem.setEnabled(true);
                 }
-                videoTimelineView.setMaxProgressDiff(1.0f);
+                videoTimelineView.setMaxProgressDiff(jgRoundCrop == null ? 1f : Math.min(1f, JgRoundVideoCrop.MAX_MS / videoDuration));
                 videoTimelineView.setMode(VideoTimelinePlayView.MODE_VIDEO);
             }
         }
@@ -21502,6 +21655,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             endTime = (long) (videoCutEnd * videoDuration) * 1000;
         }
 
+        if (jgRoundCrop != null) {
+            width = height = org.telegram.utils.settings.SharedSettings.roundVideoOutputResolution.get().getSize();
+            estimatedDuration = Math.min(estimatedDuration, JgRoundVideoCrop.MAX_MS);
+            estimatedSize = (org.telegram.utils.settings.SharedSettings.roundVideoVideoBitrate.get() + 128000L) * estimatedDuration / 8000;
+        }
         String videoDimension = String.format("%dx%d", width, height);
         String videoTimeSize = String.format("%s, ~%s", AndroidUtilities.formatShortDuration((int) (estimatedDuration / 1000)), AndroidUtilities.formatFileSize(estimatedSize));
         currentSubtitle = String.format("%s, %s", videoDimension, videoTimeSize);
@@ -21870,6 +22028,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
                     updateVideoInfo();
                     updateMuteButton();
+                    jgSetRoundAvailable(isVisible && isCurrentVideo && !isDocumentsPicker && !sendPhotoTypeIsGif
+                            && !usedSurfaceView && TextUtils.equals(videoPath, currentPathObject)
+                            && (sendPhotoType == 0 || sendPhotoType == 4) && parentChatActivity != null
+                            && placeProvider != null && placeProvider.supportsGalleryRoundVideo()
+                            && !placeProvider.isEditingMessage() && !centerImageIsLivePhoto
+                            && videoConvertSupported && compressionsCount > 0 && videoDuration > 0
+                            && originalWidth > 0 && originalHeight > 0);
                 });
             }
         });
@@ -22414,6 +22579,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             canvas.save();
             canvas.translate(containerWidth / 2 + getAdditionX(currentEditMode), containerHeight / 2 + getAdditionY(currentEditMode));
             canvas.translate(translateX, currentTranslationY + (currentEditMode != EDIT_MODE_PAINT ? currentPanTranslationY : 0));
+            if (jgRoundCrop != null) {
+                jgRoundCrop.drawTransform(canvas, containerWidth, containerHeight,
+                        containerWidth / 2f + getAdditionX(currentEditMode), containerHeight / 2f + getAdditionY(currentEditMode));
+            }
             canvas.scale(currentScale - scaleDiff, currentScale - scaleDiff);
             canvas.rotate(currentRotation);
             if (allowCrossfade) {
